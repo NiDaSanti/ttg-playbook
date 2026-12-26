@@ -1,13 +1,36 @@
-import { plays } from './data/plays'
-import { PlayViewer } from './pages/PlayViewer/PlayViewer'
+import { Navigate, Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { NotFound } from './pages/NotFound'
+import { EditorPage } from './pages/PlayEditor/EditorPage'
+import { PlayList } from './pages/PlayList/PlayList'
+import { PlayPage } from './pages/PlayViewer/PlayPage'
+
+function Layout() {
+  return (
+    <>
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  )
+}
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      // The landing page will go here.
+      { path: '/', element: <Navigate to="/plays" replace /> },
+      { path: '/plays', element: <PlayList /> },
+      { path: '/plays/new', element: <EditorPage /> },
+      { path: '/plays/:id', element: <PlayPage /> },
+      { path: '/plays/:id/edit', element: <EditorPage /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+])
 
 function App() {
-  return (
-    <main>
-      <h1>T.T.G</h1>
-      <PlayViewer play={plays[0]} />
-    </main>
-  )
+  return <RouterProvider router={router} />
 }
 
 export default App

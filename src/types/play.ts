@@ -20,6 +20,8 @@ export const playerSchema = z
     side: sideSchema,
     group: groupSchema,
     start: positionSchema,
+    // How the path is drawn. Left out means a route.
+    pathType: z.enum(['route', 'block']).optional(),
     // Empty means the player stands still.
     path: z.array(pathPointSchema),
   })

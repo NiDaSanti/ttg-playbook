@@ -1,0 +1,148 @@
+import type { Draft, DraftPlayer, Speed } from '../types/draft'
+import type { Group, PathPoint, Play, Position, Side } from '../types/play'
+import { FIELD_WIDTH, VIEW_BACK, VIEW_FRONT } from './coords'
+
+export const MAX_PER_SIDE = 11
+
+export const GROUPS: Record<Side, Group[]> = {
+  offense: ['QB', 'RB', 'WR', 'TE', 'OL'],
+  defense: ['DL', 'LB', 'DB'],
+}
+
+// Labels handed out in order as players are added. Linemen go left to right.
+const LABELS: Record<Group, string[]> = {
+  QB: ['Q'],
+  RB: ['R', 'F'],
+  WR: ['X', 'Z', 'H', 'W'],
+  TE: ['Y', 'U'],
+  OL: ['T', 'G', 'C', 'G', 'T'],
+  DL: ['E', 'T', 'T', 'E'],
+  LB: ['M', 'S', 'W'],
+  DB: ['C', 'C', 'FS', 'SS', 'N'],
+}
+
+const YARDS_PER_SECOND: Record<Speed, number> = { slow: 4, normal: 6, fast: 7.5 }
+
+const SNAP = 0.5
+const EDGE = 1
+
+export function newDraft(id: string): Draft {
+  return { id, name: '', category: 'offense', players: [] }
+}
+
+export function sideOf(group: Group): Side {
+  return GROUPS.offense.includes(group) ? 'offense' : 'defense'
+}
+
+export function countSide(players: DraftPlayer[], side: Side): number {
+  return players.filter((player) => player.side === side).length
+}
+
+// Rounds to the nearest half yard and keeps the whole marker on screen.
+export function snapToField({ x, y }: Position): Position {
+  const snap = (value: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, Math.round(value / SNAP) * SNAP))
+  return {
+    x: snap(x, EDGE, FIELD_WIDTH - EDGE),
+    y: snap(y, EDGE - VIEW_BACK, VIEW_FRONT - EDGE),
+  }
+}
+
+function distance(a: Position, b: Position): number {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+export function isSamePosition(a: Position, b: Position): boolean {
+  return a.x === b.x && a.y === b.y
+}
+
+// Moves a player and carries his path along with him.
+export function movePlayer(player: DraftPlayer, start: Position): DraftPlayer {
+  const dx = start.x - player.start.x
+  const dy = start.y - player.start.y
+  return {
+    ...player,
+    start,
+    points: player.points.map(({ x, y }) => snapToField({ x: x + dx, y: y + dy })),
+  }
+}
+
+export function movePoint(player: DraftPlayer, index: number, to: Position): DraftPlayer {
+  return { ...player, points: player.points.map((point, i) => (i === index ? to : point)) }
+}
+
+export type Target = { player: DraftPlayer; pointIndex: number | null }
+
+// What a click or tap landed on: the nearest player, or a path point of the selected one.
+export function findTarget(
+  players: DraftPlayer[],
+  selectedId: string | null,
+  at: Position,
+  radius: number,
+): Target | null {
+  let best: Target | null = null
+  let bestDistance = radius
+  const consider = (position: Position, target: Target) => {
+    const d = distance(position, at)
+    if (d <= bestDistance) {
+      best = target
+      bestDistance = d
+    }
+  }
+  for (const player of players) consider(player.start, { player, pointIndex: null })
+  const selected = players.find((player) => player.id === selectedId)
+  selected?.points.forEach((point, pointIndex) =>
+    consider(point, { player: selected, pointIndex }),
+  )
+  return best
+}
+
+export function createPlayer(players: DraftPlayer[], group: Group, start: Position): DraftPlayer {
+  const unused = [...LABELS[group]]
+  for (const player of players) {
+    const used = player.group === group ? unused.indexOf(player.label) : -1
+    if (used !== -1) unused.splice(used, 1)
+  }
+  const lastId = Math.max(0, ...players.map((player) => Number(player.id.slice(1)) || 0))
+  return {
+    id: `p${lastId + 1}`,
+    label: unused[0] ?? LABELS[group][0],
+    side: sideOf(group),
+    group,
+    start,
+    points: [],
+    pathType: 'route',
+    speed: 'normal',
+  }
+}
+
+// Works out when a player reaches each point, from how fast he runs.
+export function timedPath({ start, points, speed }: DraftPlayer): PathPoint[] {
+  const path: PathPoint[] = [{ ...start, time: 0 }]
+  let time = 0
+  for (const point of points) {
+    const from = path[path.length - 1]
+    if (isSamePosition(from, point)) continue
+    time += distance(from, point) / YARDS_PER_SECOND[speed]
+    path.push({ ...point, time: Math.round(time * 100) / 100 })
+  }
+  return path.length > 1 ? path : []
+}
+
+export function draftToPlay({ id, name, category, players }: Draft): Play {
+  return {
+    id,
+    version: 1,
+    name: name.trim() || 'Untitled play',
+    category,
+    players: players.map((player) => ({
+      id: player.id,
+      label: player.label.trim() || '?',
+      side: player.side,
+      group: player.group,
+      pathType: player.pathType,
+      start: player.start,
+      path: timedPath(player),
+    })),
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "shotgun-rb-screen",
+  "version": 1,
+  "name": "Shotgun RB Screen",
+  "category": "offense",
+  "players": [
+    {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":22.6,"y":-2,"time":0.9},{"x":13,"y":1,"time":2.7}]},
+    {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":24.65,"y":-1.8,"time":0.9},{"x":17.2,"y":2.5,"time":2.5}]},
+    {"id":"c","label":"C","side":"offense","group":"OL","start":{"x":26.65,"y":-1},"pathType":"block","path":[{"x":26.65,"y":-1,"time":0},{"x":26.6,"y":-1.8,"time":0.9},{"x":20,"y":3.5,"time":2.5}]},
+    {"id":"rg","label":"G","side":"offense","group":"OL","start":{"x":28.65,"y":-1},"path":[]},
+    {"id":"rt","label":"T","side":"offense","group":"OL","start":{"x":30.65,"y":-1},"path":[]},
+    {"id":"x","label":"X","side":"offense","group":"WR","start":{"x":8,"y":-1},"path":[{"x":8,"y":-1,"time":0},{"x":8,"y":14,"time":2.4}]},
+    {"id":"h","label":"H","side":"offense","group":"WR","start":{"x":14,"y":-2},"path":[{"x":14,"y":-2,"time":0},{"x":16,"y":12,"time":2.4}]},
+    {"id":"z","label":"Z","side":"offense","group":"WR","start":{"x":45,"y":-2},"path":[{"x":45,"y":-2,"time":0},{"x":45,"y":12,"time":2.4}]},
+    {"id":"y","label":"Y","side":"offense","group":"TE","start":{"x":32.65,"y":-1},"path":[{"x":32.65,"y":-1,"time":0},{"x":33,"y":7,"time":1.6}]},
+    {"id":"qb","label":"Q","side":"offense","group":"QB","start":{"x":26.65,"y":-5},"path":[{"x":26.65,"y":-5,"time":0},{"x":26.65,"y":-8.5,"time":1.9}]},
+    {"id":"rb","label":"R","side":"offense","group":"RB","start":{"x":24,"y":-5.2},"path":[{"x":24,"y":-5.2,"time":0},{"x":23.4,"y":-4.2,"time":0.7},{"x":17.5,"y":-4.2,"time":1.9},{"x":16,"y":-3.4,"time":2.3},{"x":14.6,"y":8,"time":4.3}]}
+  ]
+}

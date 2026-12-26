@@ -1,10 +1,15 @@
 import { useId } from 'react'
 import { toSvg } from '../../engine/coords'
-import type { PathPoint } from '../../types/play'
+import type { Player, Position } from '../../types/play'
 import styles from './Route.module.css'
 
-export function Route({ path }: { path: PathPoint[] }) {
-  const arrowId = useId()
+type RouteProps = {
+  path: Position[]
+  type?: Player['pathType']
+}
+
+export function Route({ path, type = 'route' }: RouteProps) {
+  const endId = useId()
   if (path.length < 2) return null
 
   const points = path
@@ -14,10 +19,11 @@ export function Route({ path }: { path: PathPoint[] }) {
     })
     .join(' ')
 
+  // Routes end in an arrow, blocks end in a flat bar.
   return (
     <>
       <marker
-        id={arrowId}
+        id={endId}
         viewBox="0 0 10 10"
         refX={5}
         refY={5}
@@ -25,9 +31,13 @@ export function Route({ path }: { path: PathPoint[] }) {
         markerHeight={5}
         orient="auto"
       >
-        <path className={styles.arrow} d="M0 0 L10 5 L0 10 z" />
+        {type === 'block' ? (
+          <path className={styles.bar} d="M5 0 V10" />
+        ) : (
+          <path className={styles.arrow} d="M0 0 L10 5 L0 10 z" />
+        )}
       </marker>
-      <polyline className={styles.route} points={points} markerEnd={`url(#${arrowId})`} />
+      <polyline className={styles[type]} points={points} markerEnd={`url(#${endId})`} />
     </>
   )
 }

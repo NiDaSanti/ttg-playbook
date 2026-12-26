@@ -1,17 +1,86 @@
-.name {
-  margin: 0 16px 12px;
+.viewer {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.field {
+  overflow: hidden;
+}
+
+@media (min-width: 700px) {
+  .viewer {
+    padding: 24px 16px;
+  }
+
+  .field {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+  }
+}
+
+.track {
+  height: 4px;
+  background: var(--color-surface-raised);
+}
+
+.progress {
+  height: 100%;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* Three equal columns keep Play centered with or without the third button. */
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: center;
+  justify-items: center;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 20px 16px;
+}
+
+.play,
+.side {
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 .play {
-  display: block;
-  width: calc(100% - 32px);
-  min-height: 48px;
-  margin: 16px;
-  border: 0;
-  border-radius: 8px;
-  font: inherit;
-  font-weight: 700;
-  color: var(--color-text);
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  color: var(--color-on-accent);
   background: var(--color-accent);
-  touch-action: manipulation;
+}
+
+/* A triangle looks off-center unless it's nudged. */
+.playIcon {
+  margin-left: 4px;
+}
+
+.side {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-width: 96px;
+  padding: 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--color-muted);
+  background: transparent;
+}
+
+@media (hover: hover) {
+  .side:hover {
+    color: var(--color-text);
+  }
+
+  .play:hover {
+    background: color-mix(in srgb, var(--color-accent) 88%, white);
+  }
 }

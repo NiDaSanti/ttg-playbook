@@ -1,0 +1,42 @@
+.card {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--color-muted);
+    background: var(--color-surface-raised);
+  }
+}
+
+/* Heavier lines so routes stay visible at this size. */
+.diagram {
+  --path-width: 0.45;
+}
+
+.offense {
+  fill: var(--color-player);
+}
+
+.defense {
+  fill: none;
+  stroke: var(--color-player);
+  stroke-width: 0.5;
+}
+
+.name {
+  display: block;
+  overflow: hidden;
+  padding: 10px 12px;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

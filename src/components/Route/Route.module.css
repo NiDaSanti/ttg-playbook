@@ -1,10 +1,20 @@
-.route {
+.route,
+.block {
   fill: none;
-  stroke: var(--color-accent);
-  stroke-width: 0.25;
+  stroke: var(--color-route);
+  stroke-width: var(--path-width, 0.28);
   stroke-linejoin: round;
 }
 
+.block {
+  stroke: var(--color-block);
+}
+
 .arrow {
-  fill: var(--color-accent);
+  fill: var(--color-route);
+}
+
+.bar {
+  stroke: var(--color-block);
+  stroke-width: 2;
 }

@@ -8,6 +8,10 @@
   fill: var(--color-field);
 }
 
+.band {
+  fill: var(--color-field-band);
+}
+
 /* Stroke widths are in yards, like everything else in the SVG. */
 .line {
   stroke: var(--color-field-line);
@@ -15,6 +19,6 @@
 }
 
 .scrimmage {
-  stroke: var(--color-accent);
-  stroke-width: 0.25;
+  stroke: var(--color-scrimmage);
+  stroke-width: 0.2;
 }

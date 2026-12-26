@@ -1,13 +1,32 @@
-/* All app colors live here. Placeholder values until Los picks the finals. */
+/* Every color and font in the app. Placeholder values until Los picks the finals. */
 :root {
-  --color-black: #000000;
+  /* Brand */
+  --color-black: #0a0a0c;
   --color-red: #d0021b;
   --color-white: #ffffff;
 
+  /* App */
   --color-bg: var(--color-black);
+  --color-surface: #151518;
+  --color-surface-raised: #212126;
+  --color-border: #34343b;
   --color-text: var(--color-white);
+  --color-muted: #a6a6b0;
   --color-accent: var(--color-red);
+  --color-on-accent: var(--color-white);
+  --color-focus: var(--color-white);
 
-  --color-field: #161616;
-  --color-field-line: #6b6b6b;
+  /* Field */
+  --color-field: #17181b;
+  --color-field-band: #1c1e21;
+  --color-field-line: #4b4e55;
+  --color-scrimmage: #c9ccd3;
+  --color-route: #ff3b48;
+  --color-block: #c9ccd3;
+  --color-player: var(--color-white);
+
+  --font-heading: 'Barlow Condensed', system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius: 12px;
 }

@@ -1,0 +1,19 @@
+{
+  "id": "pistol-smash",
+  "version": 1,
+  "name": "Pistol Smash",
+  "category": "offense",
+  "players": [
+    {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"path":[]},
+    {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"path":[]},
+    {"id":"c","label":"C","side":"offense","group":"OL","start":{"x":26.65,"y":-1},"path":[]},
+    {"id":"rg","label":"G","side":"offense","group":"OL","start":{"x":28.65,"y":-1},"path":[]},
+    {"id":"rt","label":"T","side":"offense","group":"OL","start":{"x":30.65,"y":-1},"path":[]},
+    {"id":"x","label":"X","side":"offense","group":"WR","start":{"x":8,"y":-1},"path":[{"x":8,"y":-1,"time":0},{"x":8,"y":5,"time":1.1},{"x":8.8,"y":3.6,"time":1.5}]},
+    {"id":"h","label":"H","side":"offense","group":"WR","start":{"x":14,"y":-2},"path":[{"x":14,"y":-2,"time":0},{"x":14,"y":9,"time":1.9},{"x":5,"y":17,"time":3.7}]},
+    {"id":"z","label":"Z","side":"offense","group":"WR","start":{"x":45,"y":-2},"path":[{"x":45,"y":-2,"time":0},{"x":45,"y":5,"time":1.2},{"x":44.2,"y":3.6,"time":1.6}]},
+    {"id":"y","label":"Y","side":"offense","group":"TE","start":{"x":32.65,"y":-1},"path":[{"x":32.65,"y":-1,"time":0},{"x":33.5,"y":9,"time":1.7},{"x":44,"y":17,"time":3.7}]},
+    {"id":"qb","label":"Q","side":"offense","group":"QB","start":{"x":26.65,"y":-4.5},"path":[{"x":26.65,"y":-4.5,"time":0},{"x":26.65,"y":-6.8,"time":1}]},
+    {"id":"rb","label":"R","side":"offense","group":"RB","start":{"x":26.65,"y":-7.5},"pathType":"block","path":[{"x":26.65,"y":-7.5,"time":0},{"x":24.3,"y":-6.6,"time":0.4},{"x":23.2,"y":-3.4,"time":1.1}]}
+  ]
+}

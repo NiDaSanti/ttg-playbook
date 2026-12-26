@@ -1,18 +1,19 @@
 /* Sizes are in yards. */
 .offense {
   fill: var(--color-bg);
-  stroke: var(--color-text);
-  stroke-width: 0.18;
+  stroke: var(--color-player);
+  stroke-width: 0.2;
 }
 
 .defense {
   fill: none;
-  stroke: var(--color-text);
-  stroke-width: 0.3;
+  stroke: var(--color-player);
+  stroke-width: 0.32;
 }
 
 .label {
-  fill: var(--color-text);
+  fill: var(--color-player);
+  font-family: var(--font-body);
   font-size: 1.1px;
   font-weight: 700;
   text-anchor: middle;

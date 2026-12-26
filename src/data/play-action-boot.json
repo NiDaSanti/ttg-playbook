@@ -1,0 +1,19 @@
+{
+  "id": "play-action-boot",
+  "version": 1,
+  "name": "Play-Action Boot",
+  "category": "offense",
+  "players": [
+    {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":23.65,"y":0.2,"time":1}]},
+    {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":25.65,"y":0.2,"time":1}]},
+    {"id":"c","label":"C","side":"offense","group":"OL","start":{"x":26.65,"y":-1},"pathType":"block","path":[{"x":26.65,"y":-1,"time":0},{"x":27.65,"y":0.2,"time":1}]},
+    {"id":"rg","label":"G","side":"offense","group":"OL","start":{"x":28.65,"y":-1},"pathType":"block","path":[{"x":28.65,"y":-1,"time":0},{"x":29.65,"y":0.2,"time":1}]},
+    {"id":"rt","label":"T","side":"offense","group":"OL","start":{"x":30.65,"y":-1},"pathType":"block","path":[{"x":30.65,"y":-1,"time":0},{"x":31.65,"y":0.2,"time":1}]},
+    {"id":"x","label":"X","side":"offense","group":"WR","start":{"x":8,"y":-1},"path":[{"x":8,"y":-1,"time":0},{"x":8,"y":13,"time":2.2},{"x":6.5,"y":10.5,"time":2.8}]},
+    {"id":"h","label":"H","side":"offense","group":"WR","start":{"x":14,"y":-2},"path":[{"x":14,"y":-2,"time":0},{"x":14.5,"y":0.5,"time":0.6},{"x":5,"y":3,"time":2.3}]},
+    {"id":"z","label":"Z","side":"offense","group":"WR","start":{"x":45,"y":-2},"path":[{"x":45,"y":-2,"time":0},{"x":45,"y":10,"time":1.9},{"x":39,"y":16.5,"time":3.2}]},
+    {"id":"y","label":"Y","side":"offense","group":"TE","start":{"x":32.65,"y":-1},"path":[{"x":32.65,"y":-1,"time":0},{"x":33.6,"y":1.5,"time":0.5},{"x":31,"y":4,"time":1.1},{"x":16,"y":8,"time":3.5}]},
+    {"id":"qb","label":"Q","side":"offense","group":"QB","start":{"x":26.65,"y":-2.8},"path":[{"x":26.65,"y":-2.8,"time":0},{"x":27.4,"y":-4.8,"time":0.7},{"x":22.5,"y":-8,"time":1.7},{"x":15.5,"y":-6.2,"time":2.9}]},
+    {"id":"rb","label":"R","side":"offense","group":"RB","start":{"x":26.65,"y":-7.2},"path":[{"x":26.65,"y":-7.2,"time":0},{"x":29,"y":-5.4,"time":0.7},{"x":30.8,"y":-2.6,"time":1.4}]}
+  ]
+}

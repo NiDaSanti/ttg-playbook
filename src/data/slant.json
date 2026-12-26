@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Slant",
   "category": "offense",
+  "beats": "sam-edge",
   "players": [
     { "id": "lt", "label": "T", "side": "offense", "group": "OL", "start": { "x": 22.65, "y": -1 }, "path": [] },
     { "id": "lg", "label": "G", "side": "offense", "group": "OL", "start": { "x": 24.65, "y": -1 }, "path": [] },
@@ -30,8 +31,19 @@
       "path": [{ "x": 26.65, "y": -5, "time": 0 }, { "x": 26.65, "y": -7, "time": 0.8 }]
     },
     {
-      "id": "rb", "label": "R", "side": "offense", "group": "RB", "start": { "x": 23.5, "y": -5 },
+      "id": "rb", "label": "R", "side": "offense", "group": "RB", "pathType": "block", "start": { "x": 23.5, "y": -5 },
       "path": [{ "x": 23.5, "y": -5, "time": 0 }, { "x": 22.65, "y": -3.5, "time": 0.7 }]
-    }
+    },
+    {"id": "le", "label": "E", "side": "defense", "group": "DL", "start": {"x": 21.6, "y": 1.2}, "path": [{"x": 21.6, "y": 1.2, "time": 0}, {"x": 21.6, "y": 0.7, "time": 0.3}]},
+    {"id": "lt-d", "label": "T", "side": "defense", "group": "DL", "start": {"x": 25.65, "y": 1.2}, "path": [{"x": 25.65, "y": 1.2, "time": 0}, {"x": 25.65, "y": 0.7, "time": 0.3}]},
+    {"id": "rt-d", "label": "T", "side": "defense", "group": "DL", "start": {"x": 29.2, "y": 1.2}, "path": [{"x": 29.2, "y": 1.2, "time": 0}, {"x": 29.2, "y": 0.7, "time": 0.3}]},
+    {"id": "re", "label": "E", "side": "defense", "group": "DL", "start": {"x": 31, "y": 1.2}, "path": [{"x": 31, "y": 1.2, "time": 0}, {"x": 31, "y": 0.7, "time": 0.3}]},
+    {"id": "sam", "label": "S", "side": "defense", "group": "LB", "start": {"x": 35.2, "y": 1.5}, "path": [{"x": 35.2, "y": 1.5, "time": 0}, {"x": 34.8, "y": -2, "time": 0.7}, {"x": 28.2, "y": -6.4, "time": 2.1}]},
+    {"id": "mike", "label": "M", "side": "defense", "group": "LB", "start": {"x": 26.65, "y": 4.5}, "path": [{"x": 26.65, "y": 4.5, "time": 0}, {"x": 24.5, "y": 3, "time": 0.9}]},
+    {"id": "will", "label": "W", "side": "defense", "group": "LB", "start": {"x": 15, "y": 4.5}, "path": [{"x": 15, "y": 4.5, "time": 0}, {"x": 14, "y": 2.8, "time": 0.6}, {"x": 6, "y": 3.6, "time": 1.9}]},
+    {"id": "lc", "label": "C", "side": "defense", "group": "DB", "start": {"x": 8, "y": 6}, "path": [{"x": 8, "y": 6, "time": 0}, {"x": 8.3, "y": 6.5, "time": 0.8}, {"x": 13, "y": 8.6, "time": 1.9}]},
+    {"id": "rc", "label": "C", "side": "defense", "group": "DB", "start": {"x": 45, "y": 6}, "path": [{"x": 45, "y": 6, "time": 0}, {"x": 44.8, "y": 6.5, "time": 0.9}, {"x": 39.9, "y": 8.8, "time": 2}]},
+    {"id": "ss", "label": "SS", "side": "defense", "group": "DB", "start": {"x": 34, "y": 8}, "path": [{"x": 34, "y": 8, "time": 0}, {"x": 33.2, "y": 6.8, "time": 1.2}]},
+    {"id": "fs", "label": "FS", "side": "defense", "group": "DB", "start": {"x": 26.65, "y": 14}, "path": [{"x": 26.65, "y": 14, "time": 0}, {"x": 26.65, "y": 15.5, "time": 1.5}]}
   ]
 }
