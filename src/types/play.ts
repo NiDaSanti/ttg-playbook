@@ -36,20 +36,36 @@ export const playerSchema = z
     { path: ['path'], message: 'Path times must increase' },
   )
 
-export const playSchema = z.object({
-  id: z.string().min(1),
-  version: z.number().int().positive(),
-  name: z.string().min(1),
-  category: z.enum(['offense', 'defense', 'special-teams']),
-  players: z
-    .array(playerSchema)
-    .min(1)
-    .refine((players) => new Set(players.map((p) => p.id)).size === players.length, {
-      message: 'Player ids must be unique',
-    }),
-  // Id of the play this one is the answer to.
-  beats: z.string().min(1).optional(),
-})
+// Who can be thrown to when a blitz comes.
+export function canBeHot(group: Group): boolean {
+  return group === 'WR' || group === 'TE' || group === 'RB'
+}
+
+export const playSchema = z
+  .object({
+    id: z.string().min(1),
+    version: z.number().int().positive(),
+    name: z.string().min(1),
+    category: z.enum(['offense', 'defense', 'special-teams']),
+    players: z
+      .array(playerSchema)
+      .min(1)
+      .refine((players) => new Set(players.map((p) => p.id)).size === players.length, {
+        message: 'Player ids must be unique',
+      }),
+    // Id of the play this one is the answer to.
+    beats: z.string().min(1).optional(),
+    // What the play is, in a sentence or two.
+    description: z.string().optional(),
+    // Id of the player to throw to right away if a blitz comes.
+    hotReceiver: z.string().min(1).optional(),
+  })
+  .refine(
+    ({ hotReceiver, players }) =>
+      hotReceiver === undefined ||
+      players.some((player) => player.id === hotReceiver && canBeHot(player.group)),
+    { path: ['hotReceiver'], message: 'Hot receiver must be a WR, TE or RB in the play' },
+  )
 
 export type Position = z.infer<typeof positionSchema>
 export type PathPoint = z.infer<typeof pathPointSchema>

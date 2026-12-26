@@ -13,7 +13,8 @@ const receiver: DraftPlayer = {
 
 test('snapToField rounds to half yards and stays on screen', () => {
   expect(snapToField({ x: 8.2, y: -1.3 })).toEqual({ x: 8, y: -1.5 })
-  expect(snapToField({ x: -20, y: 90 })).toEqual({ x: 1, y: 24 })
+  expect(snapToField({ x: -20, y: 90 })).toEqual({ x: 1, y: 39 })
+  expect(snapToField({ x: 8, y: 90 }, { back: -10, front: 25 })).toEqual({ x: 8, y: 24 })
 })
 
 describe('timedPath', () => {

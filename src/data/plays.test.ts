@@ -5,6 +5,10 @@ test('play ids are unique', () => {
   expect(new Set(plays.map((play) => play.id)).size).toBe(plays.length)
 })
 
+test.each(plays)('$name has a description', ({ description }) => {
+  expect(description).toBeTruthy()
+})
+
 test('beats points to a real play', () => {
   const ids = plays.map((play) => play.id)
   for (const { beats } of plays) if (beats) expect(ids).toContain(beats)

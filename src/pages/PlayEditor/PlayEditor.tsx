@@ -1,12 +1,14 @@
-import { ArrowLeft, Play as PlayIcon, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Flame, Play as PlayIcon, Trash2, Undo2, X } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { useBlocker } from 'react-router'
 import { Field } from '../../components/Field/Field'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
+import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
 import ui from '../../components/ui/ui.module.css'
-import { FIELD_WIDTH, screenToField, toSvg } from '../../engine/coords'
+import { screenToField, standardView, toSvg } from '../../engine/coords'
 import {
   GROUPS,
   MAX_PER_SIDE,
@@ -21,7 +23,7 @@ import {
 } from '../../engine/draft'
 import { editorReducer, startEditing } from '../../engine/editor'
 import type { Draft, DraftPlayer } from '../../types/draft'
-import type { Group, Position } from '../../types/play'
+import { canBeHot, type Group, type Position } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
 import styles from './PlayEditor.module.css'
 
@@ -47,8 +49,13 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const [adding, setAdding] = useState<Group | null>(null)
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
+  // Set once, so the field doesn't zoom while a player is being dragged.
+  const [view] = useState(() =>
+    standardView(opened.players.flatMap(({ start, points }) => [start, ...points])),
+  )
   const drag = useRef<Drag | null>(null)
   const saved = useRef(false)
+  const nameInput = useRef<HTMLInputElement>(null)
 
   const { players } = draft
   const selected = players.find((player) => player.id === selectedId)
@@ -71,17 +78,24 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
 
   const preview = useMemo(() => draftToPlay(draft), [draft])
 
+  // Where the pointer is on the field, and how much of the field is on screen.
   function pointerPosition(event: PointerEvent<SVGSVGElement>) {
-    return screenToField(
-      event.clientX,
-      event.clientY,
-      event.currentTarget.getBoundingClientRect(),
-    )
+    const field = event.currentTarget
+    const matrix = field.getScreenCTM() ?? new DOMMatrix()
+    const { top, bottom } = field.getBoundingClientRect()
+    return {
+      at: screenToField(event.clientX, event.clientY, matrix),
+      visible: {
+        back: screenToField(0, bottom, matrix).y,
+        front: screenToField(0, top, matrix).y,
+      },
+    }
   }
 
   function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary || event.button !== 0) return
-    const at = pointerPosition(event)
+    setError('')
+    const { at, visible } = pointerPosition(event)
     const radius = adding || selected ? GRAB_RADIUS : SELECT_RADIUS
     const target = findTarget(players, selectedId, at, radius)
 
@@ -93,19 +107,22 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       setAdding(null)
       dispatch({ type: 'select', id: player.id })
     } else if (adding) {
-      dispatch({ type: 'place', group: adding, at: snapToField(at) })
+      dispatch({ type: 'place', group: adding, at: snapToField(at, visible) })
     } else if (selected) {
-      dispatch({ type: 'addPoint', at: snapToField(at) })
+      dispatch({ type: 'addPoint', at: snapToField(at, visible) })
     }
   }
 
   function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
     const current = drag.current
     if (!current || !event.isPrimary) return
-    const at = pointerPosition(event)
+    const { at, visible } = pointerPosition(event)
     const { player, pointIndex, from } = current
     const origin = pointIndex === null ? player.start : player.points[pointIndex]
-    const to = snapToField({ x: origin.x + at.x - from.x, y: origin.y + at.y - from.y })
+    const to = snapToField(
+      { x: origin.x + at.x - from.x, y: origin.y + at.y - from.y },
+      visible,
+    )
     if (isSamePosition(to, current.last)) return
 
     dispatch({
@@ -125,7 +142,12 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   }
 
   function save() {
-    if (!draft.name.trim()) return setError('Give the play a name first.')
+    if (!draft.name.trim()) {
+      // The name box is hidden on a sideways phone while a player is selected.
+      flushSync(() => dispatch({ type: 'select', id: null }))
+      nameInput.current?.focus()
+      return setError('Give the play a name first.')
+    }
     if (players.length === 0) return setError('Add at least one player first.')
     if (!onSave({ ...draft, name: draft.name.trim() }))
       return setError(
@@ -151,6 +173,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
           }
           title={preview.name}
           subtitle="Preview"
+          info={<PlayInfo play={preview} />}
         />
         <main>
           <PlayViewer play={preview} showBothSides />
@@ -206,13 +229,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       </PageHeader>
 
       <main className={styles.editor}>
-        <div className={styles.details}>
-          {error && (
-            <p className={styles.error} role="alert">
-              {error}
-            </p>
-          )}
+        <div className={`${styles.details} ${selected ? styles.whileSelected : ''}`}>
           <input
+            ref={nameInput}
             className={styles.name}
             aria-label="Play name"
             placeholder="Play name"
@@ -222,6 +241,16 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
               setError('')
               dispatch({ type: 'rename', name: event.target.value })
             }}
+          />
+          <input
+            className={styles.name}
+            aria-label="Description"
+            placeholder="What is this play?"
+            maxLength={100}
+            value={draft.description}
+            onChange={(event) =>
+              dispatch({ type: 'describe', description: event.target.value })
+            }
           />
           <div className={styles.segments} role="group" aria-label="Play type">
             {(['offense', 'defense'] as const).map((category) => (
@@ -239,6 +268,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
 
         <div className={styles.canvas}>
           <Field
+            view={view}
             className={styles.field}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -250,23 +280,51 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 key={player.id}
                 path={[player.start, ...player.points]}
                 type={player.pathType}
+                hot={player.hot}
               />
             ))}
             {selected && <Selection player={selected} />}
             {players.map((player) => (
-              <PlayerMarker key={player.id} player={player} />
+              <PlayerMarker key={player.id} player={player} hot={player.hot} />
             ))}
           </Field>
+        </div>
+
+        {error ? (
+          <p className={`${styles.hint} ${styles.error}`} role="alert">
+            {error}
+          </p>
+        ) : (
           <p className={styles.hint} aria-live="polite">
             {hint}
           </p>
-        </div>
+        )}
 
         {/* One set of tools at a time: the selected player's, or adding players. */}
         {selected ? (
           <div className={styles.tools}>
             <div className={styles.toolsHeader}>
-              <h2>Player {selected.label}</h2>
+              <label className={styles.playerLabel}>
+                <h2>Player</h2>
+                <input
+                  className={styles.label}
+                  aria-label="Player label"
+                  maxLength={2}
+                  value={selected.label}
+                  onChange={(event) => change({ label: event.target.value })}
+                />
+              </label>
+              {canBeHot(selected.group) && (
+                <button
+                  type="button"
+                  className={`${ui.button} ${styles.hotButton}`}
+                  aria-label="Hot receiver"
+                  aria-pressed={selected.hot}
+                  onClick={() => dispatch({ type: 'toggleHot' })}
+                >
+                  <Flame size={18} aria-hidden /> Hot
+                </button>
+              )}
               <button
                 type="button"
                 className={ui.button}
@@ -305,15 +363,6 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 ))}
               </div>
             </div>
-            <label className={styles.setting}>
-              <span>Label</span>
-              <input
-                className={styles.label}
-                maxLength={2}
-                value={selected.label}
-                onChange={(event) => change({ label: event.target.value })}
-              />
-            </label>
             <div className={styles.actions}>
               <button
                 type="button"
@@ -373,7 +422,7 @@ function Selection({ player }: { player: DraftPlayer }) {
       <circle className={styles.ring} cx={start.x} cy={start.y} r={1.4} />
       {player.points.map((point, index) => {
         const { x, y } = toSvg(point)
-        return <circle key={index} className={styles.handle} cx={x} cy={y} r={FIELD_WIDTH / 80} />
+        return <circle key={index} className={styles.handle} cx={x} cy={y} r={0.67} />
       })}
     </>
   )

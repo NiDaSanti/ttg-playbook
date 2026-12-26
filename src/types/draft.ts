@@ -14,11 +14,14 @@ export const draftPlayerSchema = z.object({
   points: z.array(positionSchema),
   pathType: z.enum(['route', 'block']),
   speed: speedSchema,
+  // Defaults here and below keep plays saved before these existed.
+  hot: z.boolean().default(false),
 })
 
 export const draftSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
+  description: z.string().default(''),
   category: z.enum(['offense', 'defense']),
   players: z.array(draftPlayerSchema),
 })

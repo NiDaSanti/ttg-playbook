@@ -6,11 +6,13 @@ type PageHeaderProps = {
   start?: ReactNode
   title: ReactNode
   subtitle?: string
+  // Hidden on narrow screens, where there's no room for it.
+  info?: ReactNode
   // Buttons on the right.
   children?: ReactNode
 }
 
-export function PageHeader({ start, title, subtitle, children }: PageHeaderProps) {
+export function PageHeader({ start, title, subtitle, info, children }: PageHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -19,6 +21,7 @@ export function PageHeader({ start, title, subtitle, children }: PageHeaderProps
           <h1 className={styles.title}>{title}</h1>
           {subtitle && <p className={styles.subtitle}>{subtitle}</p>}
         </div>
+        {info && <div className={styles.info}>{info}</div>}
         {children}
       </div>
     </header>

@@ -1,7 +1,11 @@
 .field {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+}
+
+.apron {
+  fill: var(--color-field-apron);
 }
 
 .surface {
@@ -14,6 +18,7 @@
 
 /* Stroke widths are in yards, like everything else in the SVG. */
 .line {
+  fill: none;
   stroke: var(--color-field-line);
   stroke-width: 0.12;
 }
@@ -21,4 +26,10 @@
 .scrimmage {
   stroke: var(--color-scrimmage);
   stroke-width: 0.2;
+}
+
+.sideline {
+  fill: none;
+  stroke: var(--color-scrimmage);
+  stroke-width: 0.3;
 }

@@ -3,6 +3,8 @@
   "version": 1,
   "name": "Shotgun RB Screen",
   "category": "offense",
+  "description": "Let the rush come, then throw short to R behind three linemen on the left.",
+  "hotReceiver": "rb",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":22.6,"y":-2,"time":0.9},{"x":13,"y":1,"time":2.7}]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":24.65,"y":-1.8,"time":0.9},{"x":17.2,"y":2.5,"time":2.5}]},

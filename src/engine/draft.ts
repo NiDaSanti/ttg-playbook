@@ -1,6 +1,6 @@
 import type { Draft, DraftPlayer, Speed } from '../types/draft'
 import type { Group, PathPoint, Play, Position, Side } from '../types/play'
-import { FIELD_WIDTH, VIEW_BACK, VIEW_FRONT } from './coords'
+import { FIELD_WIDTH } from './coords'
 
 export const MAX_PER_SIDE = 11
 
@@ -25,9 +25,15 @@ const YARDS_PER_SECOND: Record<Speed, number> = { slow: 4, normal: 6, fast: 7.5 
 
 const SNAP = 0.5
 const EDGE = 1
+// The deepest a player can be drawn, just inside what a saved play allows.
+const BACK_LIMIT = -14
+const FRONT_LIMIT = 39
+
+// The part of the field on screen, in yards.
+export type Visible = { back: number; front: number }
 
 export function newDraft(id: string): Draft {
-  return { id, name: '', category: 'offense', players: [] }
+  return { id, name: '', description: '', category: 'offense', players: [] }
 }
 
 export function sideOf(group: Group): Side {
@@ -38,13 +44,16 @@ export function countSide(players: DraftPlayer[], side: Side): number {
   return players.filter((player) => player.side === side).length
 }
 
-// Rounds to the nearest half yard and keeps the whole marker on screen.
-export function snapToField({ x, y }: Position): Position {
+// Rounds to the nearest half yard and keeps the whole marker on the field, and
+// on screen if told what's visible.
+export function snapToField({ x, y }: Position, visible?: Visible): Position {
+  const back = Math.max(BACK_LIMIT, visible ? visible.back + EDGE : BACK_LIMIT)
+  const front = Math.min(FRONT_LIMIT, visible ? visible.front - EDGE : FRONT_LIMIT)
   const snap = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, Math.round(value / SNAP) * SNAP))
   return {
     x: snap(x, EDGE, FIELD_WIDTH - EDGE),
-    y: snap(y, EDGE - VIEW_BACK, VIEW_FRONT - EDGE),
+    y: snap(y, back, front),
   }
 }
 
@@ -113,6 +122,7 @@ export function createPlayer(players: DraftPlayer[], group: Group, start: Positi
     points: [],
     pathType: 'route',
     speed: 'normal',
+    hot: false,
   }
 }
 
@@ -129,12 +139,14 @@ export function timedPath({ start, points, speed }: DraftPlayer): PathPoint[] {
   return path.length > 1 ? path : []
 }
 
-export function draftToPlay({ id, name, category, players }: Draft): Play {
+export function draftToPlay({ id, name, description, category, players }: Draft): Play {
   return {
     id,
     version: 1,
     name: name.trim() || 'Untitled play',
     category,
+    description: description.trim() || undefined,
+    hotReceiver: players.find((player) => player.hot)?.id,
     players: players.map((player) => ({
       id: player.id,
       label: player.label.trim() || '?',

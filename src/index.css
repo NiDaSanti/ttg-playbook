@@ -14,6 +14,8 @@
 
 body {
   margin: 0;
+  /* Keeps everything clear of the notch when a phone is on its side. */
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   font: 16px/1.5 var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);

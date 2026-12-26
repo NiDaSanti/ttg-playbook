@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { FIELD_WIDTH, VIEW_HEIGHT, screenToField, toSvg } from './coords'
+import { screenToField, standardView, toSvg, viewAround } from './coords'
 
 describe('toSvg', () => {
   test('puts the deepest visible yard at the top', () => {
@@ -7,25 +7,39 @@ describe('toSvg', () => {
   })
 
   test('puts the backfield at the bottom', () => {
-    expect(toSvg({ x: 8, y: -10 })).toEqual({ x: 8, y: VIEW_HEIGHT })
+    expect(toSvg({ x: 8, y: -10 })).toEqual({ x: 8, y: 35 })
   })
 })
 
-describe('screenToField', () => {
-  // A field drawn at 10 pixels per yard, offset on the page.
-  const box = { left: 20, top: 100, width: FIELD_WIDTH * 10, height: VIEW_HEIGHT * 10 }
-
-  test('reads the top left corner', () => {
-    const point = screenToField(20, 100, box)
-    expect(point.x).toBeCloseTo(0)
-    expect(point.y).toBeCloseTo(25)
+describe('viewAround', () => {
+  test('fits every position with room to spare', () => {
+    const view = viewAround([
+      { x: 5, y: -8 },
+      { x: 47, y: 20 },
+    ])
+    expect(view).toEqual({ x: 2.5, y: 2.5, width: 47, height: 33 })
   })
 
-  test('is the reverse of toSvg', () => {
-    const start = { x: 14, y: 7 }
-    const svg = toSvg(start)
-    const point = screenToField(box.left + svg.x * 10, box.top + svg.y * 10, box)
-    expect(point.x).toBeCloseTo(start.x)
-    expect(point.y).toBeCloseTo(start.y)
+  test('does not zoom in too far on one player, and keeps the player centered', () => {
+    const view = viewAround([{ x: 20, y: 0 }])
+    expect(view.width).toBeGreaterThanOrEqual(36)
+    expect(view.x + view.width / 2).toBe(20)
   })
+})
+
+describe('standardView', () => {
+  test('shows the full width, 25 yards ahead and 10 behind', () => {
+    expect(standardView([{ x: 8, y: 0 }])).toEqual({ x: 0, y: 0, width: 53.3, height: 35 })
+  })
+
+  test('stretches for a deep route', () => {
+    expect(standardView([{ x: 8, y: 37.5 }])).toEqual({ x: 0, y: -15, width: 53.3, height: 50 })
+  })
+})
+
+test('screenToField is the reverse of drawing at a scale and offset', () => {
+  const matrix = { a: 10, d: 10, e: 20, f: 100 }
+  const start = { x: 14, y: 7 }
+  const svg = toSvg(start)
+  expect(screenToField(20 + svg.x * 10, 100 + svg.y * 10, matrix)).toEqual(start)
 })

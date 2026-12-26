@@ -18,8 +18,10 @@
 
   /* Field */
   --color-field: #17181b;
-  --color-field-band: #1c1e21;
-  --color-field-line: #4b4e55;
+  --color-field-band: #202226;
+  --color-field-line: #565a62;
+  /* Out of bounds. */
+  --color-field-apron: #101113;
   --color-scrimmage: #c9ccd3;
   --color-route: #ff3b48;
   --color-block: #c9ccd3;
@@ -29,4 +31,13 @@
   --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --radius: 12px;
+
+  --header-height: 64px;
+}
+
+/* A phone on its side. Height is precious. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --header-height: 48px;
+  }
 }

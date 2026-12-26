@@ -59,6 +59,14 @@ describe('playSchema', () => {
     expect(playSchema.safeParse({ ...slant, beats: 'sam-edge' }).success).toBe(true)
   })
 
+  test('only accepts a hot receiver who is in the play and can catch', () => {
+    const guard = { ...receiver, id: 'lg', group: 'OL' }
+    const players = [receiver, guard]
+    const accepts = (hotReceiver: string) =>
+      playSchema.safeParse({ ...slant, players, hotReceiver }).success
+    expect([accepts('x'), accepts('lg'), accepts('nobody')]).toEqual([true, false, false])
+  })
+
   test('rejects duplicate player ids', () => {
     const play = { ...slant, players: [receiver, receiver] }
     expect(playSchema.safeParse(play).success).toBe(false)

@@ -16,7 +16,10 @@ export type EditorAction =
   // `sameStep` folds a whole drag into one undo step.
   | { type: 'update'; player: DraftPlayer; sameStep?: boolean }
   | { type: 'removePlayer' }
+  // Only one player can be hot, so this turns the others off.
+  | { type: 'toggleHot' }
   | { type: 'rename'; name: string }
+  | { type: 'describe'; description: string }
   | { type: 'setCategory'; category: Draft['category'] }
   | { type: 'undo' }
 
@@ -60,6 +63,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         ...withPlayers(state, players.filter(({ id }) => id !== selectedId)),
         selectedId: null,
       }
+    case 'toggleHot':
+      return withPlayers(
+        state,
+        players.map((p) => ({ ...p, hot: p.id === selectedId && !p.hot })),
+      )
+    case 'describe':
+      return { ...state, draft: { ...draft, description: action.description } }
     case 'rename':
       return { ...state, draft: { ...draft, name: action.name } }
     case 'setCategory':

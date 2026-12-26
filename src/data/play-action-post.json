@@ -3,6 +3,8 @@
   "version": 1,
   "name": "Play-Action Post",
   "category": "offense",
+  "description": "Fake Power to pull the safeties up. X runs deep and Z crosses underneath.",
+  "hotReceiver": "z",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":22.65,"y":0.3,"time":0.6}]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":24.65,"y":0.3,"time":0.6}]},

@@ -41,3 +41,13 @@ test('undo brings back a deleted player and keeps the name', () => {
 test('undoing a placement clears the selection', () => {
   expect(run(place, select, undo).selectedId).toBeNull()
 })
+
+test('only one player is hot at a time, and tapping again turns it off', () => {
+  const hot: EditorAction = { type: 'toggleHot' }
+  const other: EditorAction = { type: 'select', id: 'p2' }
+  const marks = (...actions: EditorAction[]) =>
+    run(place, place, select, hot, ...actions).draft.players.map((player) => player.hot)
+  expect(marks()).toEqual([true, false])
+  expect(marks(other, hot)).toEqual([false, true])
+  expect(marks(hot)).toEqual([false, false])
+})

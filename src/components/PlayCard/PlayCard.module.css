@@ -17,10 +17,15 @@
 /* Heavier lines so routes stay visible at this size. */
 .diagram {
   --path-width: 0.45;
+  aspect-ratio: 53.3 / 35;
 }
 
 .offense {
   fill: var(--color-player);
+}
+
+.offense.hot {
+  fill: var(--color-route);
 }
 
 .defense {
@@ -39,4 +44,11 @@
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .name {
+    padding: 4px 8px;
+    font-size: 15px;
+  }
 }

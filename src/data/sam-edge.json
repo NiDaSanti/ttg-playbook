@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Sam Edge Blitz",
   "category": "defense",
+  "description": "Sam rushes off the offense's right edge. Man coverage behind it, with one safety deep.",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"path":[]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"path":[]},

@@ -5,6 +5,10 @@
   stroke-width: 0.2;
 }
 
+.offense.hot {
+  fill: var(--color-accent);
+}
+
 .defense {
   fill: none;
   stroke: var(--color-player);

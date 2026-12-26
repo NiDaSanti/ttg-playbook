@@ -6,9 +6,11 @@ import styles from './Route.module.css'
 type RouteProps = {
   path: Position[]
   type?: Player['pathType']
+  // Drawn heavier.
+  hot?: boolean
 }
 
-export function Route({ path, type = 'route' }: RouteProps) {
+export function Route({ path, type = 'route', hot = false }: RouteProps) {
   const endId = useId()
   if (path.length < 2) return null
 
@@ -37,7 +39,7 @@ export function Route({ path, type = 'route' }: RouteProps) {
           <path className={styles.arrow} d="M0 0 L10 5 L0 10 z" />
         )}
       </marker>
-      <polyline className={styles[type]} points={points} markerEnd={`url(#${endId})`} />
+      <polyline className={`${styles[type]} ${hot ? styles.hot : ''}`} points={points} markerEnd={`url(#${endId})`} />
     </>
   )
 }

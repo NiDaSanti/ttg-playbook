@@ -1,8 +1,10 @@
 import { Eye, EyeOff, Pause, Play as PlayIcon, RotateCcw } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Field } from '../../components/Field/Field'
+import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
+import { viewAround } from '../../engine/coords'
 import type { Play, Player } from '../../types/play'
 import { usePlayback } from './usePlayback'
 import styles from './PlayViewer.module.css'
@@ -25,11 +27,18 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
     showBothSides || routeSide === 'defense',
   )
 
+  // Fits both sides, so the view doesn't jump when one is hidden.
+  const view = useMemo(
+    () => viewAround(play.players.flatMap(({ start, path }) => [start, ...path])),
+    [play],
+  )
+
   function renderMarker(player: Player) {
     return (
       <PlayerMarker
         key={player.id}
         player={player}
+        hot={player.id === play.hotReceiver}
         ref={(element) => registerMarker(player.id, element)}
       />
     )
@@ -37,18 +46,22 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
 
   return (
     <section className={styles.viewer}>
+      {/* On wider screens this is in the header instead. */}
+      <div className={styles.info}>
+        <PlayInfo play={play} />
+      </div>
       <div className={styles.field}>
-        <Field>
+        <Field view={view}>
           {taught.map((player) => (
-            <Route key={player.id} path={player.path} type={player.pathType} />
+            <Route key={player.id} path={player.path} type={player.pathType} hot={player.id === play.hotReceiver} />
           ))}
           {/* Hidden, not removed, so they stay in step with the clock. */}
           <g display={showOpponents ? undefined : 'none'}>{opponents.map(renderMarker)}</g>
           {taught.map(renderMarker)}
         </Field>
-        <div className={styles.track}>
-          <div ref={progress} className={styles.progress} />
-        </div>
+      </div>
+      <div className={styles.track}>
+        <div ref={progress} className={styles.progress} />
       </div>
 
       <div className={styles.controls}>

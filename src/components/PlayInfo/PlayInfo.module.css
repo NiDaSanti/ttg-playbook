@@ -1,0 +1,64 @@
+.info {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.hot {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Matches the hot receiver's marker on the field. */
+.badge {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 2px solid var(--color-player);
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+}
+
+.description {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+/* Upright phones have room to stack. */
+@media (max-width: 599px) {
+  .info {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .info {
+    gap: 12px;
+  }
+
+  .hot {
+    font-size: 12px;
+  }
+
+  .badge {
+    min-width: 24px;
+    height: 24px;
+  }
+
+  .description {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+}

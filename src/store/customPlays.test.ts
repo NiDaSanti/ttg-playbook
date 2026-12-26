@@ -25,6 +25,13 @@ test('plays are still there after a reload, and saving again replaces them', asy
   expect(reloaded.getState().drafts).toEqual([])
 })
 
+test('plays saved before descriptions and hot receivers still load', async () => {
+  const player = { id: 'p1', label: 'X', side: 'offense', group: 'WR', start: { x: 8, y: -1 }, points: [], pathType: 'route', speed: 'normal' }
+  saved.set('ttg-my-plays', JSON.stringify([{ id: 'old', name: 'Old', category: 'offense', players: [player] }]))
+  const [draft] = (await load()).getState().drafts
+  expect([draft.description, draft.players[0].hot]).toEqual(['', false])
+})
+
 test('unreadable plays are backed up, and good ones still load', async () => {
   const raw = JSON.stringify([newDraft('good'), { id: 'bad' }])
   saved.set('ttg-my-plays', raw)

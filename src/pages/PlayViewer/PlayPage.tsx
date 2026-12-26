@@ -2,6 +2,7 @@ import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
+import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import ui from '../../components/ui/ui.module.css'
 import { plays } from '../../data/plays'
 import { draftToPlay } from '../../engine/draft'
@@ -37,6 +38,7 @@ export function PlayPage() {
         }
         title={play.name}
         subtitle={play.category === 'defense' ? 'Defense' : 'Offense'}
+        info={<PlayInfo play={play} />}
       >
         {draft && (
           <>
