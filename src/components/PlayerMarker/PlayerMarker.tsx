@@ -1,0 +1,26 @@
+import type { Ref } from 'react'
+import { toTransform } from '../../engine/coords'
+import type { Player } from '../../types/play'
+import styles from './PlayerMarker.module.css'
+
+type PlayerMarkerProps = {
+  player: Player
+  // The viewer moves the marker through this ref on every frame.
+  ref?: Ref<SVGGElement>
+}
+
+export function PlayerMarker({ player, ref }: PlayerMarkerProps) {
+  const isOffense = player.side === 'offense'
+  return (
+    <g ref={ref} data-player={player.id} transform={toTransform(player.start)}>
+      {isOffense ? (
+        <circle className={styles.offense} r={0.9} />
+      ) : (
+        <path className={styles.defense} d="M-0.7 -0.7 L0.7 0.7 M0.7 -0.7 L-0.7 0.7" />
+      )}
+      <text className={styles.label} x={isOffense ? 0 : 1.5}>
+        {player.label}
+      </text>
+    </g>
+  )
+}

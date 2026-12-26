@@ -7,4 +7,7 @@
   --color-bg: var(--color-black);
   --color-text: var(--color-white);
   --color-accent: var(--color-red);
+
+  --color-field: #161616;
+  --color-field-line: #6b6b6b;
 }

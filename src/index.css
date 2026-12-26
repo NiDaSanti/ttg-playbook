@@ -6,3 +6,7 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
 }
+
+h1 {
+  margin: 16px;
+}

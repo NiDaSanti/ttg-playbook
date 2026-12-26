@@ -1,0 +1,57 @@
+import { z } from 'zod'
+
+// Positions are in yards, time is in seconds after the snap.
+// x runs sideline to sideline. y is 0 at the line of scrimmage, positive downfield.
+const x = z.number().min(0).max(53.3)
+const y = z.number().min(-15).max(40)
+
+export const positionSchema = z.object({ x, y })
+
+export const pathPointSchema = z.object({ x, y, time: z.number().min(0) })
+
+export const sideSchema = z.enum(['offense', 'defense'])
+
+export const groupSchema = z.enum(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB'])
+
+export const playerSchema = z
+  .object({
+    id: z.string().min(1),
+    label: z.string().min(1),
+    side: sideSchema,
+    group: groupSchema,
+    start: positionSchema,
+    // Empty means the player stands still.
+    path: z.array(pathPointSchema),
+  })
+  .refine(
+    ({ start, path }) =>
+      path.length === 0 ||
+      (path[0].time === 0 && path[0].x === start.x && path[0].y === start.y),
+    { path: ['path'], message: 'Path must begin at the start position at time 0' },
+  )
+  .refine(
+    ({ path }) => path.every((point, i) => i === 0 || point.time > path[i - 1].time),
+    { path: ['path'], message: 'Path times must increase' },
+  )
+
+export const playSchema = z.object({
+  id: z.string().min(1),
+  version: z.number().int().positive(),
+  name: z.string().min(1),
+  category: z.enum(['offense', 'defense', 'special-teams']),
+  players: z
+    .array(playerSchema)
+    .min(1)
+    .refine((players) => new Set(players.map((p) => p.id)).size === players.length, {
+      message: 'Player ids must be unique',
+    }),
+  // Id of the play this one is the answer to.
+  beats: z.string().min(1).optional(),
+})
+
+export type Position = z.infer<typeof positionSchema>
+export type PathPoint = z.infer<typeof pathPointSchema>
+export type Side = z.infer<typeof sideSchema>
+export type Group = z.infer<typeof groupSchema>
+export type Player = z.infer<typeof playerSchema>
+export type Play = z.infer<typeof playSchema>

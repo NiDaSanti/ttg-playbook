@@ -1,0 +1,17 @@
+.name {
+  margin: 0 16px 12px;
+}
+
+.play {
+  display: block;
+  width: calc(100% - 32px);
+  min-height: 48px;
+  margin: 16px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-accent);
+  touch-action: manipulation;
+}

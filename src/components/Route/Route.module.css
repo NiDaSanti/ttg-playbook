@@ -1,0 +1,10 @@
+.route {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 0.25;
+  stroke-linejoin: round;
+}
+
+.arrow {
+  fill: var(--color-accent);
+}

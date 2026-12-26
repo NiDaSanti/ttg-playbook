@@ -1,0 +1,20 @@
+.field {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.surface {
+  fill: var(--color-field);
+}
+
+/* Stroke widths are in yards, like everything else in the SVG. */
+.line {
+  stroke: var(--color-field-line);
+  stroke-width: 0.12;
+}
+
+.scrimmage {
+  stroke: var(--color-accent);
+  stroke-width: 0.25;
+}
