@@ -1,0 +1,10 @@
+/* All app colors live here. Placeholder values until Los picks the finals. */
+:root {
+  --color-black: #000000;
+  --color-red: #d0021b;
+  --color-white: #ffffff;
+
+  --color-bg: var(--color-black);
+  --color-text: var(--color-white);
+  --color-accent: var(--color-red);
+}

@@ -1,4 +1,8 @@
+@import './theme.css';
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
 }
