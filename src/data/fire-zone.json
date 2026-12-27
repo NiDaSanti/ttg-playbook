@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Fire Zone Blitz",
   "category": "defense",
+  "kind": "blitz",
   "description": "Sam and Mike rush while the left end drops into the throwing lane. Zone behind it, three deep.",
   "beats": "slant",
   "stopsAt": 2,

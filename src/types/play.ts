@@ -41,12 +41,17 @@ export function canBeHot(group: Group): boolean {
   return group === 'WR' || group === 'TE' || group === 'RB'
 }
 
+// How plays are grouped on the dashboard. The first three are offense.
+export const kindSchema = z.enum(['run', 'play-action', 'pass', 'blitz', 'front', 'coverage'])
+
 export const playSchema = z
   .object({
     id: z.string().min(1),
     version: z.number().int().positive(),
     name: z.string().min(1),
     category: z.enum(['offense', 'defense', 'special-teams']),
+    // Built-in plays have one. A coach's own plays are grouped separately.
+    kind: kindSchema.optional(),
     players: z
       .array(playerSchema)
       .min(1)
@@ -74,4 +79,5 @@ export type PathPoint = z.infer<typeof pathPointSchema>
 export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>
 export type Player = z.infer<typeof playerSchema>
+export type PlayKind = z.infer<typeof kindSchema>
 export type Play = z.infer<typeof playSchema>

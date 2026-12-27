@@ -32,7 +32,7 @@ export function PlayPage() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to="/plays" aria-label="All plays">
+          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${play.category === 'defense' ? 'defense' : 'offense'}`} aria-label="All plays">
             <ArrowLeft aria-hidden />
           </Link>
         }

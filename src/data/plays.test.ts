@@ -5,6 +5,11 @@ test('play ids are unique', () => {
   expect(new Set(plays.map((play) => play.id)).size).toBe(plays.length)
 })
 
+test.each(plays)('$name has a kind that fits its side', ({ category, kind }) => {
+  const kinds = category === 'defense' ? ['blitz', 'front', 'coverage'] : ['run', 'play-action', 'pass']
+  expect(kinds).toContain(kind)
+})
+
 test.each(plays)('$name has a description', ({ description }) => {
   expect(description).toBeTruthy()
 })

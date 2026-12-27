@@ -1,54 +1,128 @@
 .page {
-  display: grid;
-  gap: 32px;
-  padding: 24px 16px calc(48px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(48px + env(safe-area-inset-bottom));
 }
 
-.heading {
-  margin-bottom: 12px;
-  font-size: 24px;
+.side {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.groupTitle {
+  margin-bottom: 10px;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .count {
-  margin-left: 4px;
+  margin-left: 2px;
   font-weight: 600;
   color: var(--color-muted);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
   gap: 12px;
 }
 
-@media (min-width: 700px) {
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 16px;
+.tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 480px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+}
+
+.tabs button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 7px;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tabs button[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-border);
+}
+
+.topTabs {
+  margin-bottom: 20px;
+}
+
+/* Phones: one side at a time, and the tab already names it. */
+.inactive,
+.sideTitle {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .topTabs {
+    display: none;
   }
 }
 
-/* A phone on its side: two rows that fit the height. A playbook too wide for
-   the screen swipes sideways instead of scrolling down. */
+/* Tablets and computers: both sides at once. */
+@media (min-width: 700px) and (min-height: 501px) {
+  .tabs {
+    display: none;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+
+  .side {
+    display: grid;
+    padding: 0 20px 48px;
+  }
+
+  .side + .side {
+    border-left: 1px solid var(--color-border);
+  }
+
+  /* Stays in view, so you always know which side you're looking at. */
+  .sideTitle {
+    position: sticky;
+    z-index: 1;
+    top: calc(var(--header-height) + 1px + env(safe-area-inset-top));
+    display: block;
+    margin: 0 -20px -8px;
+    padding: 16px 20px 12px;
+    font-size: 28px;
+    background: var(--color-bg);
+  }
+}
+
+/* A phone on its side: two rows that fit the height. A side too wide for the
+   screen swipes sideways instead of scrolling down. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page {
     /* What's left after the header, heading, gaps and card names. */
     --diagram-height: min(80px, calc((100dvh - var(--header-height) - 120px) / 2));
-    display: flex;
-    gap: 20px;
     height: calc(100dvh - var(--header-height) - 1px);
-    max-width: none;
     padding: 8px 16px;
     overflow: auto hidden;
   }
 
-  .page section {
-    flex: none;
+  .side:not(.inactive) {
+    display: flex;
+    gap: 16px;
+    width: max-content;
   }
 
-  .heading {
+  .groupTitle {
     margin-bottom: 6px;
-    font-size: 20px;
+    line-height: 22px;
   }
 
   .grid {
@@ -57,5 +131,15 @@
     grid-auto-flow: column;
     grid-auto-columns: calc(var(--diagram-height) * 53.3 / 35);
     gap: 8px;
+  }
+
+  .tabs {
+    max-width: 280px;
+    padding: 2px;
+  }
+
+  .tabs button {
+    min-height: 34px;
+    font-size: 14px;
   }
 }

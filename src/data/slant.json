@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Slant",
   "category": "offense",
+  "kind": "pass",
   "beats": "sam-edge",
   "description": "Quick throw. X and Z break inside while H runs to the flat to pull a defender away.",
   "hotReceiver": "x",

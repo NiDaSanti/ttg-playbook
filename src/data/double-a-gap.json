@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Double A-Gap Blitz",
   "category": "defense",
+  "kind": "blitz",
   "description": "Mike and Will attack both sides of the center. Everyone else is in man, with nobody deep.",
   "beats": "inside-zone",
   "stopsAt": 0.9,

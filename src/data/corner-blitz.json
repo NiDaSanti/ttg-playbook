@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Corner Blitz",
   "category": "defense",
+  "kind": "blitz",
   "description": "The right corner attacks off the edge and the strong safety takes Z. Man coverage elsewhere.",
   "beats": "toss-sweep",
   "stopsAt": 1.6,

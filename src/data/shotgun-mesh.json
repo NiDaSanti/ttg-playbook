@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Shotgun Mesh",
   "category": "offense",
+  "kind": "pass",
   "description": "H and Y cross close together over the middle to shake off man coverage.",
   "hotReceiver": "h",
   "beats": "corner-blitz",

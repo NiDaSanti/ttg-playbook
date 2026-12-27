@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Toss Sweep",
   "category": "offense",
+  "kind": "run",
   "description": "Outside run. Q tosses it to R, who gets wide behind F and the pulling right tackle.",
   "beats": "double-a-gap",
   "players": [

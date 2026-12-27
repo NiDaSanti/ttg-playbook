@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Pinch",
   "category": "defense",
+  "kind": "front",
   "description": "The four linemen crash inside to clog the middle while Will shoots the gap behind them.",
   "beats": "power",
   "stopsAt": 1.65,

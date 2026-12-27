@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Play-Action Boot",
   "category": "offense",
+  "kind": "play-action",
   "description": "Fake the run right, then Q rolls left with H short, Y in the middle and X deep.",
   "hotReceiver": "h",
   "beats": "pinch",

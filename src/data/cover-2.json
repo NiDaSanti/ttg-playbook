@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Cover 2",
   "category": "defense",
+  "kind": "coverage",
   "description": "Zone. Two safeties split the deep field while both corners stay short to take away the flats.",
   "beats": "pistol-curl-flat",
   "players": [

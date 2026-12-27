@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Power",
   "category": "offense",
+  "kind": "run",
   "description": "Inside run. The left guard pulls and F kicks out the edge. R follows them off the right side.",
   "beats": "edge-contain",
   "players": [

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Cover 3",
   "category": "defense",
+  "kind": "coverage",
   "description": "Zone. Both corners and the free safety each take a deep third, so nothing gets behind them.",
   "beats": "play-action-post",
   "players": [

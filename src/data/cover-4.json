@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Cover 4",
   "category": "defense",
+  "kind": "coverage",
   "description": "Zone. Both corners and both safeties drop deep, so there are four defenders waiting on long routes.",
   "beats": "pistol-smash",
   "players": [

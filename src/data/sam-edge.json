@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Sam Edge Blitz",
   "category": "defense",
+  "kind": "blitz",
   "description": "Sam rushes off the offense's right edge. Man coverage behind it, with one safety deep.",
   "beats": "shotgun-mesh",
   "stopsAt": 2.1,

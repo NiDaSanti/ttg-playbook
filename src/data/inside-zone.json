@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Inside Zone",
   "category": "offense",
+  "kind": "run",
   "description": "Inside run. The line steps right together and R hits the gap to the right of the center.",
   "beats": "2-man",
   "players": [

@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Pistol Smash",
   "category": "offense",
+  "kind": "pass",
   "description": "X and Z stop short while H and Y run to the corners. Throw where the cornerback isn't.",
   "hotReceiver": "x",
   "beats": "cover-2",

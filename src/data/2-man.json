@@ -3,6 +3,7 @@
   "version": 1,
   "name": "2-Man",
   "category": "defense",
+  "kind": "coverage",
   "description": "Man coverage on all five receivers, with two safeties deep to help. Only four rush.",
   "beats": "shotgun-rb-screen",
   "stopsAt": 2.5,

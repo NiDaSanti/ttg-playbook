@@ -3,6 +3,7 @@
   "version": 1,
   "name": "Pistol Curl-Flat",
   "category": "offense",
+  "kind": "pass",
   "description": "X and Z curl at 9 yards while H and R run to the flats. Throw to the one left open.",
   "hotReceiver": "h",
   "beats": "cover-3",

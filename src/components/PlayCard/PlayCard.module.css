@@ -48,7 +48,7 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .name {
-    padding: 4px 8px;
-    font-size: 15px;
+    padding: 4px 6px;
+    font-size: 14px;
   }
 }
