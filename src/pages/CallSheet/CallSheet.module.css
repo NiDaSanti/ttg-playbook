@@ -87,7 +87,7 @@
 @media (hover: hover) {
   .avoid:hover,
   .name a:hover {
-    color: var(--color-accent);
+    color: var(--color-accent-text);
   }
 
   .call:hover {

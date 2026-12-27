@@ -118,9 +118,9 @@
   }
 
   .downs button[aria-pressed='true'] {
-    border-color: var(--color-first-down);
-    color: var(--color-bg);
-    background: var(--color-first-down);
+    border-color: var(--color-selected);
+    color: var(--color-on-selected);
+    background: var(--color-selected);
   }
 
   .grid {

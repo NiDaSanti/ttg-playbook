@@ -8,7 +8,7 @@
   --color-scrimmage: var(--color-ink-muted);
   --color-player: var(--color-ink);
   --color-route: var(--color-ink);
-  --color-block: #7d8b82;
+  --color-block: var(--color-ink-block);
   --color-watch: var(--color-ink-watch);
   /* Heavier lines so routes stay visible at this size. */
   --path-width: 0.36;

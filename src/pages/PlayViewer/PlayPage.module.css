@@ -6,7 +6,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   overflow-x: clip;
-  background: var(--color-surface);
+  background: var(--color-bg);
 }
 
 /* Lets the tabs sit between the field and the sheet. */

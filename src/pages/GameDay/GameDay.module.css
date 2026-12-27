@@ -31,9 +31,9 @@
 }
 
 .choices button[aria-pressed='true'] {
-  border-color: var(--color-first-down);
-  color: var(--color-bg);
-  background: var(--color-first-down);
+  border-color: var(--color-selected);
+  color: var(--color-on-selected);
+  background: var(--color-selected);
 }
 
 .setting {
@@ -121,7 +121,7 @@
   font-family: var(--font-heading);
   font-size: 22px;
   line-height: 1;
-  color: var(--color-first-down);
+  color: var(--color-selected);
 }
 
 .log {
@@ -180,8 +180,8 @@
 }
 
 .good {
-  border-color: var(--color-field-light);
-  color: var(--color-text);
+  border-color: var(--color-good);
+  color: var(--color-on-field);
   background: var(--color-field);
 }
 

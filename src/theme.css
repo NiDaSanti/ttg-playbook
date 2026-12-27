@@ -1,6 +1,9 @@
-/* Every color and font in the app. A night game: dark stadium, lit turf, and
-   the colors painted on it. Placeholder values until Los picks the finals. */
+/* Every color and font in the app. The dark theme is a night game: dark stadium,
+   lit turf, and the colors painted on it. The light theme is further down.
+   Placeholder values until Los picks the finals. */
 :root {
+  color-scheme: dark;
+
   /* App */
   --color-bg: #07100b;
   --color-surface: #0e1a13;
@@ -11,14 +14,22 @@
   /* Pylon orange. */
   --color-accent: #ff7a1a;
   --color-on-accent: #1a0a00;
+  /* Orange words. */
+  --color-accent-text: #ff7a1a;
   --color-focus: #ffd23f;
+  /* The choice that's on. */
+  --color-selected: #ffd23f;
+  --color-on-selected: #07100b;
+  /* Calls that worked. */
+  --color-good: #3f9a63;
 
-  /* Field */
+  /* Field, the same in both themes so plays always look alike. */
   --color-field: #14502f;
   --color-field-band: #185a36;
   --color-field-light: #3f9a63;
   --color-field-line: #7fae91;
   --color-field-number: #a8cdb6;
+  --color-on-field: #f3f8f4;
   /* Out of bounds. */
   --color-field-apron: #0d3a22;
   --color-sideline: #dfeae3;
@@ -39,6 +50,7 @@
   --color-paper-line: #d3dbd4;
   --color-ink: #14201a;
   --color-ink-muted: #56645b;
+  --color-ink-block: #7d8b82;
   --color-ink-watch: #c8470b;
 
   --font-heading: 'Saira Condensed', system-ui, sans-serif;
@@ -47,6 +59,25 @@
   --radius: 10px;
 
   --header-height: 64px;
+}
+
+/* A day game, for reading in the sun. */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --color-bg: #e7ede8;
+  --color-surface: #f7faf7;
+  --color-surface-raised: #d8e1da;
+  --color-border: #bccabf;
+  --color-text: #0f1d15;
+  --color-muted: #425247;
+  --color-accent-text: #b03c05;
+  --color-focus: #0b57b0;
+  --color-selected: #14502f;
+  --color-on-selected: #ffffff;
+  --color-good: #2b7a4b;
+
+  --color-paper: #ffffff;
 }
 
 /* A phone on its side. Height is precious. */

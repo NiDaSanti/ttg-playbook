@@ -11,10 +11,6 @@
   box-sizing: border-box;
 }
 
-:root {
-  color-scheme: dark;
-}
-
 body {
   margin: 0;
   /* Keeps everything clear of the notch when a phone is on its side. */

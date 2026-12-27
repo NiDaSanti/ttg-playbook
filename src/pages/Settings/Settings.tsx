@@ -7,13 +7,21 @@ import ui from '../../components/ui/ui.module.css'
 import { ELEVEN, PRESETS, WIDTHS, isSameLeague } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
+import { THEMES, useTheme, type Theme } from '../../store/theme'
 import type { League } from '../../types/league'
 import styles from './Settings.module.css'
 
-// The rules the team plays by. Every change is saved right away.
+const THEME_NAMES: Record<Theme, string> = {
+  device: 'Auto',
+  light: 'Light',
+  dark: 'Dark',
+}
+
+// The rules the team plays by, and how the app looks. Every change is saved right away.
 export function Settings() {
   const { league, change } = useLeague()
   const drafts = useCustomPlays((state) => state.drafts)
+  const { theme, choose } = useTheme()
   const [failed, setFailed] = useState(false)
   const update = (changes: Partial<League>) => setFailed(!change(changes))
 
@@ -30,7 +38,7 @@ export function Settings() {
           </Link>
         }
         title="Settings"
-        subtitle="How your league plays"
+        subtitle="Your league and colors"
       />
       <main className={styles.page}>
         <div className={styles.presets} role="group" aria-label="Type of football">
@@ -88,6 +96,22 @@ export function Settings() {
                     : ''
                 }`}
           </p>
+        </div>
+        <div className={styles.colors} role="group" aria-label="Colors">
+          <h2 className={styles.label}>Colors</h2>
+          <div className={`${styles.widths} ${styles.themes}`}>
+            {THEMES.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={styles.choice}
+                aria-pressed={option === theme}
+                onClick={() => setFailed(!choose(option))}
+              >
+                {THEME_NAMES[option]}
+              </button>
+            ))}
+          </div>
         </div>
       </main>
     </>

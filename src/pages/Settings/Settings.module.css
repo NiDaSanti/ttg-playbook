@@ -39,9 +39,9 @@
 }
 
 .choice[aria-pressed='true'] {
-  border-color: var(--color-first-down);
-  color: var(--color-bg);
-  background: var(--color-first-down);
+  border-color: var(--color-selected);
+  color: var(--color-on-selected);
+  background: var(--color-selected);
 }
 
 .widths {
@@ -49,6 +49,10 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin-top: 4px;
+}
+
+.themes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .note {
@@ -62,21 +66,40 @@
     gap: 40px;
     padding-top: 28px;
   }
+
+  .presets {
+    grid-row: span 2;
+  }
+
+  .colors {
+    grid-column: 2;
+  }
 }
 
 /* A phone on its side: everything on one screen. */
 @media (orientation: landscape) and (max-height: 500px) {
   .page {
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 28px;
+    grid-template: auto 1fr / 200px minmax(0, 1fr);
+    gap: 8px 28px;
     padding: 6px 16px;
   }
 
   .presets {
+    grid-row: auto;
+    grid-template-columns: 1fr 1fr;
     gap: 5px;
   }
 
+  .presets .label {
+    grid-column: 1 / -1;
+  }
+
+  .colors {
+    grid-area: 2 / 1;
+  }
+
   .rules {
+    grid-area: 1 / 2 / span 2;
     gap: 6px;
   }
 

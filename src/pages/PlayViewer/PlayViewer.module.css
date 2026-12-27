@@ -138,8 +138,8 @@
 }
 
 .speed[aria-pressed='true'] {
-  border-color: var(--color-first-down);
-  color: var(--color-first-down);
+  border-color: var(--color-selected);
+  color: var(--color-selected);
 }
 
 /* Three equal columns keep Play centered with or without the third button. */
