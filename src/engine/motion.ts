@@ -17,6 +17,16 @@ export function positionAt({ start, path }: Player, time: number): Position {
   }
 }
 
+// Ends every path at `time`, wherever each player is by then.
+export function stopPlayersAt(players: Player[], time = Infinity): Player[] {
+  return players.map((player) => {
+    const last = player.path.at(-1)
+    if (!last || last.time <= time) return player
+    const before = player.path.filter((point) => point.time < time)
+    return { ...player, path: [...before, { ...positionAt(player, time), time }] }
+  })
+}
+
 // When the last player stops moving.
 export function playDuration({ players }: Play): number {
   return Math.max(0, ...players.flatMap(({ path }) => path.map((point) => point.time)))

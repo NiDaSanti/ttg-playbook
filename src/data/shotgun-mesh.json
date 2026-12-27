@@ -5,6 +5,7 @@
   "category": "offense",
   "description": "H and Y cross close together over the middle to shake off man coverage.",
   "hotReceiver": "h",
+  "beats": "corner-blitz",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"path":[]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"path":[]},

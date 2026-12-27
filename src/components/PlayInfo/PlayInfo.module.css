@@ -35,11 +35,38 @@
   color: var(--color-muted);
 }
 
+.text {
+  min-width: 0;
+}
+
+.matchups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.matchups a {
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-muted);
+  text-underline-offset: 3px;
+}
+
 /* Upright phones have room to stack. */
 @media (max-width: 599px) {
   .info {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  /* Room to tap. */
+  .matchups a {
+    display: inline-block;
+    padding: 8px 0;
   }
 }
 
@@ -57,7 +84,8 @@
     height: 24px;
   }
 
-  .description {
+  .description,
+  .matchups {
     font-size: 12px;
     line-height: 1.25;
   }

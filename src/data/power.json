@@ -4,6 +4,7 @@
   "name": "Power",
   "category": "offense",
   "description": "Inside run. The left guard pulls and F kicks out the edge. R follows them off the right side.",
+  "beats": "edge-contain",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":23.4,"y":0.6,"time":1}]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":24.9,"y":-2.4,"time":0.35},{"x":31.5,"y":-2.6,"time":1.3},{"x":33,"y":1.5,"time":1.9},{"x":32.4,"y":4.5,"time":2.4}]},

@@ -5,6 +5,7 @@
   "category": "offense",
   "description": "X and Z stop short while H and Y run to the corners. Throw where the cornerback isn't.",
   "hotReceiver": "x",
+  "beats": "cover-2",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"path":[]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"path":[]},

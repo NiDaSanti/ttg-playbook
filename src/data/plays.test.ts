@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { plays } from './plays'
+import { describe, expect, test } from 'vitest'
+import { matchupsOf, plays } from './plays'
 
 test('play ids are unique', () => {
   expect(new Set(plays.map((play) => play.id)).size).toBe(plays.length)
@@ -9,9 +9,22 @@ test.each(plays)('$name has a description', ({ description }) => {
   expect(description).toBeTruthy()
 })
 
-test('beats points to a real play', () => {
-  const ids = plays.map((play) => play.id)
-  for (const { beats } of plays) if (beats) expect(ids).toContain(beats)
+describe('the playbook is even', () => {
+  const count = (category: string) => plays.filter((play) => play.category === category).length
+
+  test('both sides have the same number of plays', () => {
+    expect(count('offense')).toBe(count('defense'))
+  })
+
+  test.each(plays)('$name beats one play and loses to a different one', (play) => {
+    const { beats, losesTo } = matchupsOf(play)
+    expect(beats?.category).not.toBe(play.category)
+    expect(losesTo?.category).not.toBe(play.category)
+    expect(beats).toBeDefined()
+    expect(losesTo).toBeDefined()
+    expect(beats).not.toBe(losesTo)
+    expect(plays.filter((other) => other.beats === play.id)).toHaveLength(1)
+  })
 })
 
 test.each(plays.filter((play) => play.category === 'defense'))(

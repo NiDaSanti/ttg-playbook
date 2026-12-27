@@ -5,6 +5,7 @@
   "category": "offense",
   "description": "X and Z curl at 9 yards while H and R run to the flats. Throw to the one left open.",
   "hotReceiver": "h",
+  "beats": "cover-3",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"path":[]},
     {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"path":[]},

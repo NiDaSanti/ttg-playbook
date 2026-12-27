@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import type { Player } from '../types/play'
-import { playDuration, positionAt } from './motion'
+import { playDuration, positionAt, stopPlayersAt } from './motion'
 
 const player: Player = {
   id: 'x',
@@ -37,4 +37,14 @@ test('playDuration is the latest path time', () => {
   const play = { id: 'p', version: 1, name: 'P', category: 'offense' as const, players: [still, player] }
   expect(playDuration(play)).toBe(3)
   expect(playDuration({ ...play, players: [still] })).toBe(0)
+})
+
+test('stopPlayersAt cuts a path where the player is at that moment', () => {
+  const [stopped] = stopPlayersAt([player], 2)
+  expect(stopped.path).toEqual([
+    { x: 8, y: 0, time: 0 },
+    { x: 8, y: 4, time: 1 },
+    { x: 11, y: 6, time: 2 },
+  ])
+  expect(stopPlayersAt([player])).toEqual([player])
 })

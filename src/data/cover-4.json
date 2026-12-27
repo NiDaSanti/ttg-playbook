@@ -1,0 +1,21 @@
+{
+  "id": "cover-4",
+  "version": 1,
+  "name": "Cover 4",
+  "category": "defense",
+  "description": "Zone. Both corners and both safeties drop deep, so there are four defenders waiting on long routes.",
+  "beats": "pistol-smash",
+  "players": [
+    {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21.2,"y":1.2},"path":[{"x":21.2,"y":1.2,"time":0},{"x":21.6,"y":0.7,"time":0.3}]},
+    {"id":"lt-d","label":"T","side":"defense","group":"DL","start":{"x":25.65,"y":1.2},"path":[{"x":25.65,"y":1.2,"time":0},{"x":25.65,"y":0.7,"time":0.3}]},
+    {"id":"rt-d","label":"T","side":"defense","group":"DL","start":{"x":29.2,"y":1.2},"path":[{"x":29.2,"y":1.2,"time":0},{"x":29.2,"y":0.7,"time":0.3}]},
+    {"id":"re","label":"E","side":"defense","group":"DL","start":{"x":31,"y":1.2},"path":[{"x":31,"y":1.2,"time":0},{"x":31,"y":0.7,"time":0.3}]},
+    {"id":"sam","label":"S","side":"defense","group":"LB","start":{"x":36,"y":4.5},"path":[{"x":36,"y":4.5,"time":0},{"x":41.8,"y":4.6,"time":1.6}]},
+    {"id":"mike","label":"M","side":"defense","group":"LB","start":{"x":26.65,"y":4.5},"path":[{"x":26.65,"y":4.5,"time":0},{"x":26.65,"y":7,"time":1.5}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","start":{"x":15,"y":4.5},"path":[{"x":15,"y":4.5,"time":0},{"x":11.6,"y":4.5,"time":1},{"x":10.9,"y":4.1,"time":1.5}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","start":{"x":8.2,"y":7.5},"path":[{"x":8.2,"y":7.5,"time":0},{"x":7.6,"y":12.5,"time":1.9},{"x":6.2,"y":19.2,"time":3.7}]},
+    {"id":"rc","label":"C","side":"defense","group":"DB","start":{"x":45,"y":7.5},"path":[{"x":45,"y":7.5,"time":0},{"x":45.2,"y":12.5,"time":1.8},{"x":43,"y":19.2,"time":3.7}]},
+    {"id":"ss","label":"SS","side":"defense","group":"DB","start":{"x":36,"y":11},"path":[{"x":36,"y":11,"time":0},{"x":35.5,"y":12.5,"time":1.7},{"x":40.6,"y":18,"time":3.7}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","start":{"x":17,"y":11},"path":[{"x":17,"y":11,"time":0},{"x":15.4,"y":12.5,"time":1.7},{"x":8.6,"y":18,"time":3.7}]}
+  ]
+}

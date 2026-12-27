@@ -53,8 +53,10 @@ export const playSchema = z
       .refine((players) => new Set(players.map((p) => p.id)).size === players.length, {
         message: 'Player ids must be unique',
       }),
-    // Id of the play this one is the answer to.
+    // Id of the play on the other side that this one beats.
     beats: z.string().min(1).optional(),
+    // For a defense: when it ends the play it beats, in seconds after the snap.
+    stopsAt: z.number().positive().optional(),
     // What the play is, in a sentence or two.
     description: z.string().optional(),
     // Id of the player to throw to right away if a blitz comes.
