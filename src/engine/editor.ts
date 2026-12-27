@@ -1,6 +1,6 @@
 import type { Draft, DraftPlayer } from '../types/draft'
 import type { Group, Position } from '../types/play'
-import { MAX_PER_SIDE, countSide, createPlayer, isSamePosition, sideOf } from './draft'
+import { countSide, createPlayer, isSamePosition, sideOf } from './draft'
 
 export type EditorState = {
   draft: Draft
@@ -41,8 +41,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
 
   switch (action.type) {
     case 'place':
-      if (countSide(players, sideOf(action.group)) >= MAX_PER_SIDE) return state
-      return withPlayers(state, [...players, createPlayer(players, action.group, action.at)])
+      if (countSide(players, sideOf(action.group)) >= draft.teamSize) return state
+      return withPlayers(state, [
+        ...players,
+        createPlayer(players, action.group, action.at, draft.teamSize),
+      ])
     case 'select':
       return { ...state, selectedId: action.id }
     case 'addPoint': {

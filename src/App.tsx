@@ -1,11 +1,13 @@
-import { Navigate, Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
+import { Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { CallSheet } from './pages/CallSheet/CallSheet'
 import { GameDay } from './pages/GameDay/GameDay'
+import { Home } from './pages/Home/Home'
 import { NotFound } from './pages/NotFound'
 import { EditorPage } from './pages/PlayEditor/EditorPage'
 import { PlayList } from './pages/PlayList/PlayList'
 import { PlayPage } from './pages/PlayViewer/PlayPage'
+import { Settings } from './pages/Settings/Settings'
 
 function Layout() {
   return (
@@ -20,11 +22,11 @@ const router = createBrowserRouter([
   {
     element: <Layout />,
     children: [
-      // The landing page will go here.
-      { path: '/', element: <Navigate to="/plays" replace /> },
+      { path: '/', element: <Home /> },
       { path: '/plays', element: <PlayList /> },
       { path: '/call-sheet', element: <CallSheet /> },
       { path: '/game-day', element: <GameDay /> },
+      { path: '/settings', element: <Settings /> },
       { path: '/plays/new', element: <EditorPage /> },
       { path: '/plays/:id', element: <PlayPage /> },
       { path: '/plays/:id/edit', element: <EditorPage /> },

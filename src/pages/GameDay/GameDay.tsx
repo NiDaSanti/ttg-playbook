@@ -5,18 +5,19 @@ import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayDiagram } from '../../components/PlayDiagram/PlayDiagram'
 import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
-import { plays } from '../../data/plays'
+import { playsFor } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
 import {
-  FIRST_AND_TEN,
   MIN_RESULTS,
   downName,
+  firstDownOf,
   nextDown,
   suggest,
   worked,
   type Suggestion,
 } from '../../engine/results'
 import { useCustomPlays } from '../../store/customPlays'
+import { useLeague } from '../../store/league'
 import { useResults } from '../../store/results'
 import type { Side } from '../../types/play'
 import { downSchema, type Down, type Result } from '../../types/result'
@@ -29,27 +30,35 @@ import { LookPicker } from './LookPicker'
 const SUGGESTIONS = 6
 const RECENT = 12
 
-function readDown(params: URLSearchParams): Down {
+function readDown(params: URLSearchParams, firstDown: number): Down {
   const result = downSchema.safeParse({
     down: Number(params.get('down')),
     distance: Number(params.get('to')),
     redZone: params.has('red'),
   })
-  return result.success ? result.data : FIRST_AND_TEN
+  return result.success ? result.data : firstDownOf(firstDown)
 }
 
 export function GameDay() {
   const drafts = useCustomPlays((state) => state.drafts)
   const { results, add, remove } = useResults()
-  const all = useMemo(() => [...drafts.map(draftToPlay), ...plays], [drafts])
+  const { playersPerSide, firstDown } = useLeague((state) => state.league)
+  const all = useMemo(
+    () => playsFor(playersPerSide, drafts.map(draftToPlay)),
+    [drafts, playersPerSide],
+  )
 
   // The situation is in the address, so it survives a look at a play and back.
   const [params, setParams] = useSearchParams()
-  const logging = all.find((play) => play.id === params.get('log'))
+  const logging = all.find(
+    (play) => play.id === params.get('log') && play.category !== 'special-teams',
+  )
   const side: Side =
     (logging?.category ?? params.get('side')) === 'defense' ? 'defense' : 'offense'
-  const now = readDown(params)
-  const opponents = all.filter((play) => play.category !== side)
+  const now = readDown(params, firstDown)
+  const opponents = all.filter(
+    (play) => play.category === (side === 'offense' ? 'defense' : 'offense'),
+  )
   const look = opponents.find((play) => play.id === params.get('look'))
 
   function go(to: { side?: Side; now?: Down; look?: string; log?: string }) {
@@ -68,10 +77,10 @@ export function GameDay() {
   }
 
   const suggestions = useMemo(
-    () => suggest(all.filter((play) => play.category === side), now, look, results),
+    () => suggest(all.filter((play) => play.category === side), now, look, results, firstDown),
     // `now` is a new object on every render, so its values are listed instead.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [all, side, now.down, now.distance, now.redZone, look, results],
+    [all, side, now.down, now.distance, now.redZone, look, results, firstDown],
   )
   const recent = results.filter((result) => result.side === side).slice(-RECENT).reverse()
 
@@ -82,6 +91,7 @@ export function GameDay() {
       id: newId('result'),
       playId: logging.id,
       playName: logging.name,
+      teamSize: playersPerSide,
       side,
       opponentId: opponentId || undefined,
       yards,
@@ -89,7 +99,7 @@ export function GameDay() {
       at: new Date().toISOString(),
     })
     // The next look is unknown until they line up again.
-    if (isSaved) go({ now: nextDown(then, { yards, ending }), look: '' })
+    if (isSaved) go({ now: nextDown(then, { yards, ending }, firstDown), look: '' })
     return isSaved
   }
 
@@ -114,7 +124,7 @@ export function GameDay() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${side}`} aria-label="All plays">
+          <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
             <ArrowLeft aria-hidden />
           </Link>
         }
@@ -146,7 +156,13 @@ export function GameDay() {
                 />
               ))}
             </ol>
-            <label className={styles.other}>
+            {suggestions.length === 0 && (
+              <p className={styles.empty}>
+                No {side} plays for {playersPerSide} players yet.{' '}
+                <Link to="/plays/new">Draw one</Link> and it shows up here.
+              </p>
+            )}
+            <label className={styles.other} hidden={suggestions.length <= SUGGESTIONS}>
               <span>Called something else?</span>
               <select
                 className={styles.select}

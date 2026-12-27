@@ -1,5 +1,6 @@
 import { useId, type ComponentProps } from 'react'
 import { FIELD_WIDTH, toSvg, type View } from '../../engine/coords'
+import { useLeague } from '../../store/league'
 import styles from './Field.module.css'
 
 // High school hash marks, in yards from the left sideline.
@@ -12,7 +13,6 @@ const APRON = 80
 // The ball sits on the offense's own 40, so the painted numbers have a place.
 const BALL_ON = 40
 const NUMBERS_FROM_SIDELINE = 8
-const FIRST_DOWN = 10
 
 const yards = Array.from({ length: BACK + FRONT - 1 }, (_, i) => i + 1 - BACK)
 const lines = yards.filter((yard) => yard % 5 === 0)
@@ -26,22 +26,34 @@ const height = FRONT + BACK
 type FieldProps = ComponentProps<'svg'> & {
   // The area that must be visible. The field fills its container around it.
   view: View
+  // Sideline to sideline, in yards.
+  fieldWidth?: number
   // Leaves out the small marks and sidelines, for small drawings.
   simple?: boolean
 }
 
 // Children are the players and routes, drawn on top of the field.
-export function Field({ children, className = '', simple = false, view, ...props }: FieldProps) {
+export function Field({
+  children,
+  className = '',
+  fieldWidth = FIELD_WIDTH,
+  simple = false,
+  view,
+  ...props
+}: FieldProps) {
+  const firstDown = useLeague((state) => state.league.firstDown)
+  // Hash marks and numbers sit where they do on a full field, so others go without.
+  const isFull = fieldWidth === FIELD_WIDTH
   // Where each column of one-yard marks starts.
   const tickColumns = [
     0.5,
-    ...HASHES.map((hash) => hash - TICK / 2),
-    FIELD_WIDTH - 0.5 - TICK,
+    ...(isFull ? HASHES.map((hash) => hash - TICK / 2) : []),
+    fieldWidth - 0.5 - TICK,
   ]
   const lightId = useId()
   // Small drawings run edge to edge instead of showing out of bounds.
   const left = simple ? -APRON : 0
-  const width = FIELD_WIDTH - left * 2
+  const width = fieldWidth - left * 2
   return (
     <svg
       {...props}
@@ -54,7 +66,7 @@ export function Field({ children, className = '', simple = false, view, ...props
         className={styles.apron}
         x={-APRON}
         y={top}
-        width={FIELD_WIDTH + APRON * 2}
+        width={fieldWidth + APRON * 2}
         height={height}
       />
       <rect className={styles.surface} x={left} y={top} width={width} height={height} />
@@ -77,17 +89,17 @@ export function Field({ children, className = '', simple = false, view, ...props
           <radialGradient
             id={lightId}
             gradientUnits="userSpaceOnUse"
-            cx={FIELD_WIDTH / 2}
+            cx={fieldWidth / 2}
             cy={toSvg({ x: 0, y: 6 }).y}
             r={38}
           >
             <stop className={styles.light} offset="0" stopOpacity="0.38" />
             <stop className={styles.light} offset="1" stopOpacity="0" />
           </radialGradient>
-          <rect y={top} width={FIELD_WIDTH} height={height} fill={`url(#${lightId})`} />
-          {numbers.map(({ yard, number }) =>
+          <rect y={top} width={fieldWidth} height={height} fill={`url(#${lightId})`} />
+          {isFull && numbers.map(({ yard, number }) =>
             // Each number faces its own sideline.
-            [NUMBERS_FROM_SIDELINE, FIELD_WIDTH - NUMBERS_FROM_SIDELINE].map((x, i) => (
+            [NUMBERS_FROM_SIDELINE, fieldWidth - NUMBERS_FROM_SIDELINE].map((x, i) => (
               <text
                 key={`${yard}-${i}`}
                 className={styles.number}
@@ -114,7 +126,7 @@ export function Field({ children, className = '', simple = false, view, ...props
       />
       {[
         { yard: 0, className: styles.scrimmage },
-        { yard: FIRST_DOWN, className: styles.firstDown },
+        { yard: firstDown, className: styles.firstDown },
       ].map(({ yard, className }) => {
         const d = `M${left} ${toSvg({ x: 0, y: yard }).y}h${width}`
         return (
@@ -127,7 +139,7 @@ export function Field({ children, className = '', simple = false, view, ...props
       {!simple && (
         <path
           className={styles.sideline}
-          d={`M0 ${top}v${height}M${FIELD_WIDTH} ${top}v${height}`}
+          d={`M0 ${top}v${height}M${fieldWidth} ${top}v${height}`}
         />
       )}
       {children}

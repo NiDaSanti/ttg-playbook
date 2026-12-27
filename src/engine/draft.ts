@@ -1,8 +1,8 @@
 import type { Draft, DraftPlayer, Speed } from '../types/draft'
-import type { Group, PathPoint, Play, Position, Side } from '../types/play'
+import type { Category, Group, PathPoint, Play, Position, Side } from '../types/play'
+import type { League } from '../types/league'
 import { FIELD_WIDTH } from './coords'
-
-export const MAX_PER_SIDE = 11
+import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 
 export const GROUPS: Record<Side, Group[]> = {
   offense: ['QB', 'RB', 'WR', 'TE', 'OL'],
@@ -21,6 +21,21 @@ const LABELS: Record<Group, string[]> = {
   DB: ['C', 'C', 'FS', 'SS', 'N'],
 }
 
+// Small teams start with a center, and flag football's one rusher.
+const SMALL_TEAM_LABELS: Record<Group, string[]> = {
+  ...LABELS,
+  OL: ['C', 'G', 'G'],
+  DL: ['R', 'E', 'T', 'E'],
+}
+
+// Eight-player lines have no tackles.
+const EIGHT_LABELS: Record<Group, string[]> = { ...LABELS, OL: ['G', 'C', 'G', 'T', 'T'] }
+
+function labelsFor(group: Group, teamSize: number): string[] {
+  if (teamSize <= SMALL_TEAM) return SMALL_TEAM_LABELS[group]
+  return (teamSize === 8 ? EIGHT_LABELS : LABELS)[group]
+}
+
 const YARDS_PER_SECOND: Record<Speed, number> = { slow: 4, normal: 6, fast: 7.5 }
 
 const SNAP = 0.5
@@ -32,8 +47,13 @@ const FRONT_LIMIT = 39
 // The part of the field on screen, in yards.
 export type Visible = { back: number; front: number }
 
-export function newDraft(id: string): Draft {
-  return { id, name: '', description: '', category: 'offense', players: [] }
+export function newDraft(
+  id: string,
+  league: League = DEFAULT_LEAGUE,
+  category: Category = 'offense',
+): Draft {
+  const { playersPerSide: teamSize, fieldWidth } = league
+  return { id, name: '', description: '', category, teamSize, fieldWidth, players: [] }
 }
 
 export function sideOf(group: Group): Side {
@@ -46,13 +66,17 @@ export function countSide(players: DraftPlayer[], side: Side): number {
 
 // Rounds to the nearest half yard and keeps the whole marker on the field, and
 // on screen if told what's visible.
-export function snapToField({ x, y }: Position, visible?: Visible): Position {
+export function snapToField(
+  { x, y }: Position,
+  visible?: Visible,
+  fieldWidth = FIELD_WIDTH,
+): Position {
   const back = Math.max(BACK_LIMIT, visible ? visible.back + EDGE : BACK_LIMIT)
   const front = Math.min(FRONT_LIMIT, visible ? visible.front - EDGE : FRONT_LIMIT)
   const snap = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, Math.round(value / SNAP) * SNAP))
   return {
-    x: snap(x, EDGE, FIELD_WIDTH - EDGE),
+    x: snap(x, EDGE, fieldWidth - EDGE),
     y: snap(y, back, front),
   }
 }
@@ -66,13 +90,19 @@ export function isSamePosition(a: Position, b: Position): boolean {
 }
 
 // Moves a player and carries his path along with him.
-export function movePlayer(player: DraftPlayer, start: Position): DraftPlayer {
+export function movePlayer(
+  player: DraftPlayer,
+  start: Position,
+  fieldWidth = FIELD_WIDTH,
+): DraftPlayer {
   const dx = start.x - player.start.x
   const dy = start.y - player.start.y
   return {
     ...player,
     start,
-    points: player.points.map(({ x, y }) => snapToField({ x: x + dx, y: y + dy })),
+    points: player.points.map(({ x, y }) =>
+      snapToField({ x: x + dx, y: y + dy }, undefined, fieldWidth),
+    ),
   }
 }
 
@@ -106,8 +136,14 @@ export function findTarget(
   return best
 }
 
-export function createPlayer(players: DraftPlayer[], group: Group, start: Position): DraftPlayer {
-  const unused = [...LABELS[group]]
+export function createPlayer(
+  players: DraftPlayer[],
+  group: Group,
+  start: Position,
+  teamSize = 11,
+): DraftPlayer {
+  const labels = labelsFor(group, teamSize)
+  const unused = [...labels]
   for (const player of players) {
     const used = player.group === group ? unused.indexOf(player.label) : -1
     if (used !== -1) unused.splice(used, 1)
@@ -115,7 +151,7 @@ export function createPlayer(players: DraftPlayer[], group: Group, start: Positi
   const lastId = Math.max(0, ...players.map((player) => Number(player.id.slice(1)) || 0))
   return {
     id: `p${lastId + 1}`,
-    label: unused[0] ?? LABELS[group][0],
+    label: unused[0] ?? labels[0],
     side: sideOf(group),
     group,
     start,
@@ -139,12 +175,15 @@ export function timedPath({ start, points, speed }: DraftPlayer): PathPoint[] {
   return path.length > 1 ? path : []
 }
 
-export function draftToPlay({ id, name, description, category, players }: Draft): Play {
+export function draftToPlay(draft: Draft): Play {
+  const { id, name, description, category, teamSize, fieldWidth, players } = draft
   return {
     id,
     version: 1,
     name: name.trim() || 'Untitled play',
     category,
+    teamSize,
+    fieldWidth,
     description: description.trim() || undefined,
     hotReceiver: players.find((player) => player.hot)?.id,
     players: players.map((player) => ({

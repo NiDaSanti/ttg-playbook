@@ -8,7 +8,7 @@ const offense = plays.filter((option) => option.category === 'offense')
 
 const result = (changes: Partial<Result> = {}): Result => ({
   ...FIRST_AND_TEN,
-  id: 'r', playId: 'slant', playName: 'Slant', side: 'offense', yards: 5, ending: 'normal', at: '',
+  id: 'r', playId: 'slant', playName: 'Slant', teamSize: 11, side: 'offense', yards: 5, ending: 'normal', at: '',
   ...changes,
 })
 const many = (n: number, changes: Partial<Result>) => Array.from({ length: n }, () => result(changes))

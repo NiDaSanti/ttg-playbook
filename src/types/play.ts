@@ -38,10 +38,13 @@ export const playerSchema = z
     { path: ['path'], message: 'Path times must increase' },
   )
 
-// Who can be thrown to when a blitz comes.
-export function canBeHot(group: Group): boolean {
-  return group === 'WR' || group === 'TE' || group === 'RB'
+// Who can be thrown to when a blitz comes. On small teams, linemen can catch too.
+export function canBeHot(group: Group, teamSize = 11): boolean {
+  return ['WR', 'TE', 'RB'].includes(group) || (group === 'OL' && teamSize <= 7)
 }
+
+// The three parts of a playbook.
+export const categorySchema = z.enum(['offense', 'defense', 'special-teams'])
 
 // How plays are grouped on the dashboard. The first three are offense.
 export const kindSchema = z.enum(['run', 'play-action', 'pass', 'blitz', 'front', 'coverage'])
@@ -54,7 +57,7 @@ export const playSchema = z
     id: z.string().min(1),
     version: z.number().int().positive(),
     name: z.string().min(1),
-    category: z.enum(['offense', 'defense', 'special-teams']),
+    category: categorySchema,
     // Built-in plays have one. A coach's own plays are grouped separately.
     kind: kindSchema.optional(),
     players: z
@@ -63,6 +66,9 @@ export const playSchema = z
       .refine((players) => new Set(players.map((p) => p.id)).size === players.length, {
         message: 'Player ids must be unique',
       }),
+    // Players on each side, and yards across the field. Left out, it's the full game.
+    teamSize: z.number().int().optional(),
+    fieldWidth: z.number().optional(),
     // Id of the play on the other side that this one beats.
     beats: z.string().min(1).optional(),
     // For a defense: when it ends the play it beats, in seconds after the snap.
@@ -79,10 +85,10 @@ export const playSchema = z
     goodOn: z.array(situationSchema).optional(),
   })
   .refine(
-    ({ hotReceiver, players }) =>
+    ({ hotReceiver, players, teamSize }) =>
       hotReceiver === undefined ||
-      players.some((player) => player.id === hotReceiver && canBeHot(player.group)),
-    { path: ['hotReceiver'], message: 'Hot receiver must be a WR, TE or RB in the play' },
+      players.some((player) => player.id === hotReceiver && canBeHot(player.group, teamSize)),
+    { path: ['hotReceiver'], message: 'Hot receiver must be someone in the play who can catch' },
   )
   .refine(
     ({ ballCarrier, players }) =>
@@ -101,6 +107,7 @@ export type PathPoint = z.infer<typeof pathPointSchema>
 export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>
 export type Player = z.infer<typeof playerSchema>
+export type Category = z.infer<typeof categorySchema>
 export type PlayKind = z.infer<typeof kindSchema>
 export type Situation = z.infer<typeof situationSchema>
 export type Play = z.infer<typeof playSchema>

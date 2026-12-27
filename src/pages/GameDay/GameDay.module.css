@@ -17,8 +17,7 @@
   gap: 6px;
 }
 
-.choices button,
-.stepper button {
+.choices button {
   flex: 1 1 auto;
   min-height: 48px;
   padding: 0 6px;
@@ -46,32 +45,6 @@
 .settingLabel {
   font-size: 14px;
   color: var(--color-muted);
-}
-
-.stepper {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
-.stepper button {
-  flex: 1 1 0;
-  min-width: 44px;
-}
-
-.stepper button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.stepper output {
-  flex: 1.2 1 0;
-  min-width: 48px;
-  font-family: var(--font-heading);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
-  text-align: center;
 }
 
 .select {
@@ -169,6 +142,16 @@
   max-width: 44ch;
   font-size: 15px;
   color: var(--color-muted);
+}
+
+.empty a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.other[hidden] {
+  display: none;
 }
 
 .results {
@@ -299,7 +282,6 @@
   }
 
   .choices button,
-  .stepper button,
   .select {
     min-height: 44px;
     font-size: 14px;

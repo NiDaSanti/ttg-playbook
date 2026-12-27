@@ -17,6 +17,8 @@ export const resultSchema = downSchema.extend({
   playId: z.string().min(1),
   // Kept so the history still reads right if the play is deleted.
   playName: z.string(),
+  // Players on each side. Results from before this was kept were all 11.
+  teamSize: z.number().int().min(4).max(11).default(11),
   // Our side of the ball.
   side: sideSchema,
   // What the other team ran, if anyone caught it.

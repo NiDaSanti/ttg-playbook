@@ -14,5 +14,10 @@ test("a coach's plays go at the back", () => {
   const { pages, sections } = bookOf([own])
   expect(pages.at(-1)).toMatchObject({ play: own, number: plays.length + 1 })
   expect(pages.slice(0, -1).map(({ play }) => play.id)).toEqual(bookOf([]).pages.map(({ play }) => play.id))
-  expect(sections.at(-1)).toMatchObject({ title: 'My Plays', side: 'offense' })
+  expect(sections.at(-1)).toMatchObject({ title: 'My Offense', category: 'offense' })
+})
+
+test("a coach's special teams plays get their own section", () => {
+  const punt: Play = { id: 'punt', version: 1, name: 'Punt', category: 'special-teams', players: [] }
+  expect(bookOf([punt]).sections.at(-1)).toMatchObject({ title: 'Special Teams', plays: [punt] })
 })

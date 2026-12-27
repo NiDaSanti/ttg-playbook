@@ -18,7 +18,14 @@ export function PlayDiagram({ play }: { play: Play }) {
     .sort((a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)))
   return (
     <div className={styles.diagram} aria-hidden="true">
-      <Field simple view={standardView(taught.flatMap(({ start, path }) => [start, ...path]))}>
+      <Field
+        simple
+        fieldWidth={play.fieldWidth}
+        view={standardView(
+          taught.flatMap(({ start, path }) => [start, ...path]),
+          play.fieldWidth,
+        )}
+      >
         {taught
           .filter((player) => pathLength(player.path) >= MIN_PATH)
           .map((player) => (

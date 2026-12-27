@@ -1,0 +1,12 @@
+import { z } from 'zod'
+
+// The rules a team plays by.
+export const leagueSchema = z.object({
+  playersPerSide: z.number().int().min(4).max(11),
+  // Yards needed for a first down.
+  firstDown: z.number().int().min(5).max(50),
+  // Sideline to sideline, in yards.
+  fieldWidth: z.number().min(20).max(53.3),
+})
+
+export type League = z.infer<typeof leagueSchema>

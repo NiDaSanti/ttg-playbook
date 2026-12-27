@@ -1,29 +1,36 @@
-import { ClipboardList, Plus, Timer } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayCard } from '../../components/PlayCard/PlayCard'
 import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
-import { bookOf } from '../../data/book'
+import { CATEGORIES, bookOf, isOwn } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
-import { SITUATIONS } from '../../engine/facts'
+import { situationNames } from '../../engine/facts'
+import { ELEVEN } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
-import { situationSchema, type Play, type Side } from '../../types/play'
+import { useLeague } from '../../store/league'
+import { categorySchema, situationSchema, type Category, type Play } from '../../types/play'
 import styles from './PlayList.module.css'
 
-const SIDES: { side: Side; title: string }[] = [
-  { side: 'offense', title: 'Offense' },
-  { side: 'defense', title: 'Defense' },
+type Tab = Category | 'mine'
+
+const TABS: { side: Tab; title: string }[] = [
+  ...CATEGORIES.map(({ category, title }) => ({ side: category, title })),
+  { side: 'mine', title: 'My Plays' },
 ]
 
+// The playbook, one part at a time.
 export function PlayList() {
   const drafts = useCustomPlays((state) => state.drafts)
-  const customPlays = useMemo(() => drafts.map(draftToPlay), [drafts])
-  // Phones show one side at a time. The side and the down picked are in the
-  // address, so Back returns to them.
+  const { playersPerSide, firstDown } = useLeague((state) => state.league)
+  // The part and the down picked are in the address, so Back returns to them.
   const [params, setParams] = useSearchParams()
-  const active: Side = params.get('side') === 'defense' ? 'defense' : 'offense'
+  const active: Tab =
+    params.get('side') === 'mine'
+      ? 'mine'
+      : (categorySchema.safeParse(params.get('side')).data ?? 'offense')
   const when = situationSchema.safeParse(params.get('when')).data
 
   function change(key: 'side' | 'when', value: string) {
@@ -37,38 +44,43 @@ export function PlayList() {
     )
   }
 
-  const { sections, pages } = useMemo(() => bookOf(customPlays), [customPlays])
+  const { sections, pages } = useMemo(
+    () => bookOf(drafts.map(draftToPlay), playersPerSide),
+    [drafts, playersPerSide],
+  )
   const pageOf = new Map(pages.map(({ play, number }) => [play.id, number]))
 
-  const sides = SIDES.map(({ side, title }) => {
-    const suits = (play: Play) => !when || play.goodOn?.includes(when)
-    const filled = sections
-      .filter((section) => section.side === side)
-      // A coach's own plays come first here, though they're at the back of the book.
-      .sort((a, b) => Number(b.id.startsWith('my-')) - Number(a.id.startsWith('my-')))
-      .map((section) => ({ title: section.title, plays: section.plays.filter(suits) }))
-      .filter((group) => group.plays.length > 0)
-    const total = filled.reduce((sum, group) => sum + group.plays.length, 0)
-    return { side, title, groups: filled, total }
-  })
+  const inTab = (tab: Tab) =>
+    sections.filter((section) => (tab === 'mine' ? isOwn(section) : section.category === tab))
+  const groups = inTab(active)
+    // A coach's own plays come first here, though they're at the back of the book.
+    .sort((a, b) => Number(isOwn(b)) - Number(isOwn(a)))
+    .map((section) => ({
+      title: section.title,
+      plays: section.plays.filter((play) => !when || play.goodOn?.includes(when)),
+    }))
+    .filter((group) => group.plays.length > 0)
 
   const tabs = (
     <SideTabs
-      label="Side of the ball"
+      label="Part of the playbook"
       active={active}
       onChange={(side) => change('side', side)}
-      tabs={sides.map(({ side, title, total }) => ({
+      tabs={TABS.map(({ side, title }) => ({
         side,
         title: (
           <>
-            {title} <span className={styles.count}>{total}</span>
+            {title}{' '}
+            <span className={styles.count}>
+              {inTab(side).reduce((sum, section) => sum + section.plays.length, 0)}
+            </span>
           </>
         ),
       }))}
     />
   )
 
-  const situations = Object.entries(SITUATIONS)
+  const situations = Object.entries(situationNames(firstDown))
   // A menu on phones, buttons where there's room.
   const menu = (
     <select
@@ -86,11 +98,17 @@ export function PlayList() {
     </select>
   )
 
+  const newPlay = `/plays/new?side=${active === 'mine' ? 'offense' : active}`
+
   return (
     <>
       <PageHeader
-        title={<span className={styles.brand}>T.T.G</span>}
-        subtitle="Trained To Go"
+        start={
+          <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
+            <ArrowLeft aria-hidden />
+          </Link>
+        }
+        title="Playbook"
         info={
           <div className={styles.headerTools}>
             {tabs}
@@ -98,66 +116,77 @@ export function PlayList() {
           </div>
         }
       >
-        <Link className={ui.button} to={`/game-day?side=${active}`} aria-label="Game day">
-          <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
-        </Link>
-        <Link className={ui.button} to={`/call-sheet?side=${active}`} aria-label="Call sheet">
-          <ClipboardList size={18} aria-hidden /> <span className={styles.wide}>Call sheet</span>
-        </Link>
-        <Link className={`${ui.button} ${ui.primary}`} to="/plays/new" aria-label="New play">
+        <Link className={`${ui.button} ${ui.primary}`} to={newPlay} aria-label="New play">
           <Plus size={18} aria-hidden /> <span className={styles.wide}>New play</span>
         </Link>
       </PageHeader>
       <main className={styles.page}>
-        {/* On wider screens the tabs are in the header, or not needed. */}
+        {/* On a sideways phone these are in the header. */}
         <div className={styles.topTabs}>
           {tabs}
           {menu}
+          <div className={styles.downs} role="group" aria-label="Down">
+            {[['', 'Every down'], ...situations].map(([value, title]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={value === (when ?? '')}
+                onClick={() => change('when', value)}
+              >
+                {title}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className={styles.downs} role="group" aria-label="Down">
-          {[['', 'Every down'], ...situations].map(([value, title]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={value === (when ?? '')}
-              onClick={() => change('when', value)}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-        {sides.map(({ side, title, groups, total }) => (
-          <section
-            key={side}
-            className={`${styles.side} ${side === active ? '' : styles.inactive}`}
-            aria-label={title}
-          >
-            <h2 className={styles.sideTitle}>
-              {title} <span className={styles.count}>{total}</span>
-            </h2>
+        {groups.length === 0 ? (
+          <div className={styles.empty}>
+            <h2>{emptyTitle(active, when !== undefined, playersPerSide)}</h2>
+            <p>{emptyText(active, when !== undefined, playersPerSide)}</p>
+            <Link className={`${ui.button} ${ui.primary}`} to={newPlay}>
+              Draw a play
+            </Link>
+          </div>
+        ) : (
+          <div className={styles.groups}>
             {groups.map((group) => (
               <Group key={group.title} title={group.title} plays={group.plays} pageOf={pageOf} />
             ))}
-          </section>
-        ))}
+          </div>
+        )}
       </main>
     </>
   )
+}
+
+function emptyTitle(tab: Tab, filtered: boolean, teamSize: number): string {
+  if (filtered) return 'No plays for this down'
+  if (tab === 'mine') return "You haven't drawn a play yet"
+  if (tab === 'special-teams') return 'No special teams plays yet'
+  return `No plays for ${teamSize} players yet`
+}
+
+function emptyText(tab: Tab, filtered: boolean, teamSize: number): string {
+  if (filtered) return 'Pick another down, or draw one. Plays you draw show under Every down.'
+  if (tab === 'mine') return 'Draw one on a blank field, then watch it run.'
+  if (tab === 'special-teams') return 'Draw your own kickoffs, punts, returns and field goals.'
+  return teamSize === ELEVEN
+    ? 'Draw your first play.'
+    : 'Our 20 plays are for 11 players. Draw your first play, or change your team size in Settings.'
 }
 
 type GroupProps = { title: string; plays: Play[]; pageOf: Map<string, number> }
 
 function Group({ title, plays, pageOf }: GroupProps) {
   return (
-    <div className={styles.group}>
-      <h3 className={styles.groupTitle}>
+    <section className={styles.group} aria-label={title}>
+      <h2 className={styles.groupTitle}>
         {title} <span className={styles.count}>{plays.length}</span>
-      </h3>
+      </h2>
       <div className={styles.grid}>
         {plays.map((play) => (
           <PlayCard key={play.id} play={play} page={pageOf.get(play.id) ?? 0} />
         ))}
       </div>
-    </div>
+    </section>
   )
 }

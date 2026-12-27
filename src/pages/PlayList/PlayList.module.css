@@ -2,20 +2,18 @@
   padding: 16px 16px calc(48px + env(safe-area-inset-bottom));
 }
 
-.side {
+.groups {
   display: grid;
   gap: 32px;
-  align-content: start;
 }
 
 .groupTitle {
   margin-bottom: 12px;
-  font-size: 20px;
-  font-weight: 600;
+  font-size: 22px;
 }
 
 .count {
-  margin-left: 4px;
+  margin-left: 2px;
   font-weight: 400;
   color: var(--color-muted);
 }
@@ -26,19 +24,20 @@
   gap: 16px 14px;
 }
 
-/* A pylon beside the name. */
-.brand {
-  display: inline-flex;
-  gap: 9px;
-  align-items: center;
+.empty {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  max-width: 460px;
+  padding: 12px 0;
 }
 
-.brand::before {
-  width: 7px;
-  height: 0.78em;
-  background: var(--color-accent);
-  content: '';
-  transform: skewX(-14deg);
+.empty h2 {
+  line-height: 1.25;
+}
+
+.empty p {
+  color: var(--color-muted);
 }
 
 .menu {
@@ -51,9 +50,7 @@
 }
 
 .headerTools {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+  display: none;
 }
 
 .downs {
@@ -66,37 +63,45 @@
   margin-bottom: 22px;
 }
 
-/* Phones: one side at a time, and the tab already names it. */
-.inactive,
-.sideTitle {
-  display: none;
-}
+/* Four names only fit an upright phone without their counts. */
+@media (max-width: 599px) {
+  .topTabs [role='group'] button {
+    padding: 0 4px;
+    font-size: 14px;
+  }
 
-@media (min-width: 600px) {
-  .topTabs {
+  .topTabs button .count {
     display: none;
   }
-}
 
-/* Only the icons fit beside the name. */
-@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
   .wide {
     display: none;
   }
 }
 
-/* Tablets and computers: both sides at once. */
+/* Tablets and computers. */
 @media (min-width: 700px) and (min-height: 501px) {
-  .headerTools {
+  .page {
+    padding: 20px 28px calc(56px + env(safe-area-inset-bottom));
+  }
+
+  .topTabs {
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+
+  .topTabs > :first-child {
+    max-width: 620px;
+  }
+
+  .topTabs .menu {
     display: none;
   }
 
   .downs {
     display: flex;
-    grid-column: 1 / -1;
+    flex-wrap: wrap;
     gap: 8px;
-    padding: 18px 28px;
-    border-bottom: 1px solid var(--color-border);
   }
 
   .downs button {
@@ -118,37 +123,37 @@
     background: var(--color-first-down);
   }
 
-  .page {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 0 0 env(safe-area-inset-bottom);
-  }
-
-  .side {
-    display: grid;
-    padding: 0 28px 56px;
-  }
-
-  .side + .side {
-    border-left: 1px solid var(--color-border);
-  }
-
-  /* Stays in view, so you always know which side you're looking at. */
-  .sideTitle {
-    position: sticky;
-    z-index: 1;
-    top: calc(var(--header-height) + 1px + env(safe-area-inset-top));
-    display: block;
-    margin: 0 -28px -16px;
-    padding: 24px 28px 12px;
-    font-size: 34px;
-    background: var(--color-bg);
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
   }
 }
 
-/* A phone on its side: two rows that fit the height. A side too wide for the
-   screen swipes sideways instead of scrolling down. */
+/* A phone on its side: two rows that fit the height. Groups too wide for the
+   screen swipe sideways instead of scrolling down. */
 @media (orientation: landscape) and (max-height: 500px) {
+  .topTabs {
+    display: none;
+  }
+
+  .headerTools {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .headerTools > :first-child {
+    max-width: none;
+  }
+
+  .headerTools button .count {
+    display: none;
+  }
+
+  .wide {
+    display: none;
+  }
+
   .page {
     /* What's left after the header, heading, gaps and card names. */
     --diagram-height: min(80px, calc((100dvh - var(--header-height) - 120px) / 2));
@@ -157,7 +162,7 @@
     overflow: auto hidden;
   }
 
-  .side:not(.inactive) {
+  .groups {
     display: flex;
     gap: 16px;
     width: max-content;
@@ -178,6 +183,7 @@
   }
 
   .menu {
+    width: 112px;
     min-height: 40px;
     font-size: 14px;
   }

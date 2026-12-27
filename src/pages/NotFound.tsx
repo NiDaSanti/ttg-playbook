@@ -7,12 +7,12 @@ export function NotFound() {
   return (
     <PageHeader
       start={
-        <Link className={`${ui.iconButton} ${ui.plain}`} to="/plays" aria-label="All plays">
+        <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
           <ArrowLeft aria-hidden />
         </Link>
       }
       title="Play not found"
-      subtitle="It may have been deleted, or saved on another device."
+      subtitle="It may be deleted, on another device, or for another team size."
     />
   )
 }

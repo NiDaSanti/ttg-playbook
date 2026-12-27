@@ -11,7 +11,6 @@ import ui from '../../components/ui/ui.module.css'
 import { screenToField, standardView, toSvg } from '../../engine/coords'
 import {
   GROUPS,
-  MAX_PER_SIDE,
   countSide,
   draftToPlay,
   findTarget,
@@ -21,6 +20,7 @@ import {
   snapToField,
   type Target,
 } from '../../engine/draft'
+import { CATEGORIES } from '../../data/book'
 import { editorReducer, startEditing } from '../../engine/editor'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import { canBeHot, type Group, type Position } from '../../types/play'
@@ -51,13 +51,16 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const [error, setError] = useState('')
   // Set once, so the field doesn't zoom while a player is being dragged.
   const [view] = useState(() =>
-    standardView(opened.players.flatMap(({ start, points }) => [start, ...points])),
+    standardView(
+      opened.players.flatMap(({ start, points }) => [start, ...points]),
+      opened.fieldWidth,
+    ),
   )
   const drag = useRef<Drag | null>(null)
   const saved = useRef(false)
   const nameInput = useRef<HTMLInputElement>(null)
 
-  const { players } = draft
+  const { players, teamSize, fieldWidth } = draft
   const selected = players.find((player) => player.id === selectedId)
   const changed = JSON.stringify(draft) !== JSON.stringify(initial)
 
@@ -107,9 +110,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       setAdding(null)
       dispatch({ type: 'select', id: player.id })
     } else if (adding) {
-      dispatch({ type: 'place', group: adding, at: snapToField(at, visible) })
+      dispatch({ type: 'place', group: adding, at: snapToField(at, visible, fieldWidth) })
     } else if (selected) {
-      dispatch({ type: 'addPoint', at: snapToField(at, visible) })
+      dispatch({ type: 'addPoint', at: snapToField(at, visible, fieldWidth) })
     }
   }
 
@@ -122,12 +125,16 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     const to = snapToField(
       { x: origin.x + at.x - from.x, y: origin.y + at.y - from.y },
       visible,
+      fieldWidth,
     )
     if (isSamePosition(to, current.last)) return
 
     dispatch({
       type: 'update',
-      player: pointIndex === null ? movePlayer(player, to) : movePoint(player, pointIndex, to),
+      player:
+        pointIndex === null
+          ? movePlayer(player, to, fieldWidth)
+          : movePoint(player, pointIndex, to),
       sameStep: current.moved,
     })
     drag.current = { ...current, last: to, moved: true }
@@ -253,22 +260,23 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             }
           />
           <div className={styles.segments} role="group" aria-label="Play type">
-            {(['offense', 'defense'] as const).map((category) => (
+            {CATEGORIES.map(({ category, title }) => (
               <button
                 key={category}
                 type="button"
                 aria-pressed={draft.category === category}
                 onClick={() => dispatch({ type: 'setCategory', category })}
               >
-                {category === 'offense' ? 'Offense play' : 'Defense play'}
+                {title}
               </button>
             ))}
           </div>
         </div>
 
-        <div className={styles.canvas}>
+        <div className={`${styles.canvas} ${fieldWidth < 45 ? styles.narrow : ''}`}>
           <Field
             view={view}
+            fieldWidth={fieldWidth}
             className={styles.field}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
@@ -314,7 +322,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                   onChange={(event) => change({ label: event.target.value })}
                 />
               </label>
-              {canBeHot(selected.group) && (
+              {canBeHot(selected.group, teamSize) && (
                 <button
                   type="button"
                   className={`${ui.button} ${styles.hotButton}`}
@@ -388,7 +396,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 <div className={styles.toolsHeader}>
                   <h2>{side === 'offense' ? 'Add offense' : 'Add defense'}</h2>
                   <span className={styles.count}>
-                    {countSide(players, side)} of {MAX_PER_SIDE}
+                    {countSide(players, side)} of {teamSize}
                   </span>
                 </div>
                 <div className={styles.positions}>
@@ -398,7 +406,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                       type="button"
                       className={ui.button}
                       aria-pressed={adding === group}
-                      disabled={countSide(players, side) >= MAX_PER_SIDE}
+                      disabled={countSide(players, side) >= teamSize}
                       onClick={() => setAdding(adding === group ? null : group)}
                     >
                       {group}

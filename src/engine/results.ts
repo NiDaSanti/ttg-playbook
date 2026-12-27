@@ -1,8 +1,9 @@
 import type { Play, Situation } from '../types/play'
 import type { Down, Result } from '../types/result'
-import { SITUATIONS } from './facts'
+import { situationNames } from './facts'
 
-export const FIRST_AND_TEN: Down = { down: 1, distance: 10, redZone: false }
+export const firstDownOf = (distance: number): Down => ({ down: 1, distance, redZone: false })
+export const FIRST_AND_TEN = firstDownOf(10)
 
 // The share of the distance the offense must gain for a play to have worked.
 const NEEDED: Record<number, number> = { 1: 0.4, 2: 0.6, 3: 1, 4: 1 }
@@ -18,12 +19,14 @@ const OTHER_WEIGHT = 0.4
 // Fewer results than this is too few to show a percentage.
 export const MIN_RESULTS = 5
 
-export function situationOf({ down, distance, redZone }: Down): Situation {
+// Short, medium and long are shares of what a first down takes: 2, 6 and 10 yards
+// when it takes 10.
+export function situationOf({ down, distance, redZone }: Down, firstDown = 10): Situation {
   if (redZone) return 'red-zone'
-  if (distance <= 2) return 'short'
-  if (distance > 10) return 'long'
+  if (distance <= firstDown * 0.2) return 'short'
+  if (distance > firstDown) return 'long'
   if (down === 1) return 'first'
-  if (distance <= 6) return 'medium'
+  if (distance <= firstDown * 0.6) return 'medium'
   return down === 2 ? 'first' : 'long'
 }
 
@@ -60,8 +63,9 @@ export function suggest(
   now: Down,
   look: Play | undefined,
   results: Result[],
+  firstDown = 10,
 ): Suggestion[] {
-  const situation = situationOf(now)
+  const situation = situationOf(now, firstDown)
   return plays
     .map((play) => {
       const goodOn = play.goodOn?.includes(situation) ?? false
@@ -78,7 +82,7 @@ export function suggest(
       for (const result of results) {
         if (result.playId !== play.id) continue
         const weight =
-          (situationOf(result) === situation ? 1 : OTHER_WEIGHT) *
+          (situationOf(result, firstDown) === situation ? 1 : OTHER_WEIGHT) *
           (look === undefined || result.opponentId === look.id ? 1 : OTHER_WEIGHT)
         total += weight
         if (worked(result)) wins += weight
@@ -87,7 +91,7 @@ export function suggest(
       const reasons = [
         beatsLook && `Beats ${look.name}`,
         losesToLook && `Loses to ${look.name}`,
-        goodOn && `Good on ${SITUATIONS[situation].toLowerCase()}`,
+        goodOn && `Good on ${situationNames(firstDown)[situation].toLowerCase()}`,
       ].filter((reason) => reason !== false)
       return { play, chance: wins / total, reasons, ...recordOf(play.id, results) }
     })
@@ -98,10 +102,11 @@ export function suggest(
 export function nextDown(
   { down, distance, redZone }: Down,
   { yards, ending }: Pick<Result, 'yards' | 'ending'>,
+  firstDown = 10,
 ): Down {
-  if (ending !== 'normal') return FIRST_AND_TEN
-  if (yards >= distance) return { ...FIRST_AND_TEN, redZone }
-  if (down === 4) return FIRST_AND_TEN
+  if (ending !== 'normal') return firstDownOf(firstDown)
+  if (yards >= distance) return { ...firstDownOf(firstDown), redZone }
+  if (down === 4) return firstDownOf(firstDown)
   return { down: down + 1, distance: Math.min(99, distance - yards), redZone }
 }
 

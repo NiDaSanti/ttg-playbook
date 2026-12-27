@@ -5,7 +5,7 @@ import type { Down, Ending } from '../../types/result'
 import { DownPicker } from './DownPicker'
 import styles from './GameDay.module.css'
 import { LookPicker } from './LookPicker'
-import { Stepper } from './Stepper'
+import { Stepper } from '../../components/Stepper/Stepper'
 
 export type Logged = { now: Down; look: string; yards: number; ending: Ending }
 

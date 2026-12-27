@@ -1,0 +1,310 @@
+import { ClipboardList, Plus, Settings, Timer } from 'lucide-react'
+import { useMemo, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { PageHeader } from '../../components/PageHeader/PageHeader'
+import { PlayDiagram } from '../../components/PlayDiagram/PlayDiagram'
+import ui from '../../components/ui/ui.module.css'
+import { CATEGORIES, bookOf, isOwn, type Section } from '../../data/book'
+import { draftToPlay } from '../../engine/draft'
+import { situationNames } from '../../engine/facts'
+import { MIN_RESULTS, downName, worked } from '../../engine/results'
+import { bestCalls, byDown, countFor, tally, type Tally } from '../../engine/stats'
+import { useCustomPlays } from '../../store/customPlays'
+import { useLeague } from '../../store/league'
+import { useResults } from '../../store/results'
+import type { Play, Side, Situation } from '../../types/play'
+import type { Result } from '../../types/result'
+import styles from './Home.module.css'
+
+const BEST = 5
+const LATEST = 5
+
+const signed = (n: number) => n.toFixed(1).replace('-', '−')
+const percent = ({ wins, tries }: Tally) => `${Math.round((wins / tries) * 100)}%`
+
+// Where a coach starts: how the team is doing, and the way into the playbook.
+export function Home() {
+  const drafts = useCustomPlays((state) => state.drafts)
+  const { playersPerSide, firstDown } = useLeague((state) => state.league)
+  const all = useResults((state) => state.results)
+
+  const { sections, pages } = useMemo(
+    () => bookOf(drafts.map(draftToPlay), playersPerSide),
+    [drafts, playersPerSide],
+  )
+  const plays = pages.map(({ play }) => play)
+
+  const results = all.filter(({ teamSize }) => teamSize === playersPerSide)
+  const offense = results.filter(({ side }) => side === 'offense')
+  const defense = results.filter(({ side }) => side === 'defense')
+
+  return (
+    <>
+      <PageHeader
+        title={<span className={styles.brand}>T.T.G</span>}
+        subtitle={`${playersPerSide}-player, 1st & ${firstDown}`}
+      >
+        <Link className={ui.iconButton} to="/settings" aria-label="Settings">
+          <Settings size={18} aria-hidden />
+        </Link>
+        <Link className={ui.button} to="/call-sheet" aria-label="Call sheet">
+          <ClipboardList size={18} aria-hidden /> <span className={styles.wide}>Call sheet</span>
+        </Link>
+        <Link className={ui.button} to="/plays/new" aria-label="New play">
+          <Plus size={18} aria-hidden /> <span className={styles.wide}>New play</span>
+        </Link>
+        <Link className={`${ui.button} ${ui.primary}`} to="/game-day" aria-label="Game day">
+          <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
+        </Link>
+      </PageHeader>
+      <main className={styles.page}>
+        <section className={styles.team} aria-labelledby="team">
+          <h2 id="team" className={styles.heading}>
+            Team results <span className={styles.count}>{calls(results.length)}</span>
+          </h2>
+          <dl className={styles.tiles}>
+            <RateTile label="Offense calls that worked" stats={tally(offense)} />
+            <RateTile label="Defense calls that worked" stats={tally(defense)} />
+            <YardsTile label="Yards gained a play" stats={tally(offense)} />
+            <YardsTile label="Yards allowed a play" stats={tally(defense)} />
+          </dl>
+        </section>
+
+        <section className={styles.book} aria-labelledby="book">
+          <h2 id="book" className={styles.heading}>
+            Playbook <span className={styles.count}>{plays.length} plays</span>
+          </h2>
+          <div className={styles.doors}>
+            {CATEGORIES.map(({ category, title }) => (
+              <Door
+                key={category}
+                to={`/plays?side=${category}`}
+                title={title}
+                sections={sections.filter((section) => section.category === category)}
+                empty="Draw kicks and returns"
+              />
+            ))}
+            <Door
+              to="/plays?side=mine"
+              title="My Plays"
+              sections={sections.filter(isOwn)}
+              empty="Draw your own"
+            />
+          </div>
+        </section>
+
+        <div className={styles.panels}>
+          {results.length === 0 ? (
+            <Panel title="Nothing logged yet">
+              <p className={styles.empty}>
+                On Game Day, log what each call gained. This page then shows what works on each
+                down, your best calls, and your latest results.
+              </p>
+              <Link className={`${ui.button} ${styles.start}`} to="/game-day">
+                Open Game Day
+              </Link>
+            </Panel>
+          ) : (
+            <>
+              <Panel title="What worked by down">
+                <Downs side="offense" results={offense} />
+                <Downs side="defense" results={defense} />
+              </Panel>
+              <Panel title="Best calls">
+                <BestCalls plays={plays} results={results} />
+              </Panel>
+              <Panel title="Latest results">
+                <Latest results={results.slice(-LATEST).reverse()} />
+              </Panel>
+            </>
+          )}
+          <Panel title="Plays for each situation">
+            <Coverage plays={plays} firstDown={firstDown} />
+          </Panel>
+        </div>
+      </main>
+    </>
+  )
+}
+
+const calls = (count: number) => `${count} ${count === 1 ? 'call' : 'calls'} logged`
+
+function RateTile({ label, stats }: { label: string; stats: Tally }) {
+  const { tries, wins } = stats
+  // A percentage of a few calls would mislead, so those show the count alone.
+  const enough = tries >= MIN_RESULTS
+  return (
+    <div className={styles.tile}>
+      <dt>{label}</dt>
+      <dd>
+        <strong>{tries === 0 ? '–' : enough ? percent(stats) : `${wins} of ${tries}`}</strong>
+        {enough && <span>{`${wins} of ${tries}`}</span>}
+      </dd>
+    </div>
+  )
+}
+
+function YardsTile({ label, stats }: { label: string; stats: Tally }) {
+  return (
+    <div className={styles.tile}>
+      <dt>{label}</dt>
+      <dd>
+        <strong>{stats.tries === 0 ? '–' : signed(stats.averageYards)}</strong>
+      </dd>
+    </div>
+  )
+}
+
+type DoorProps = { to: string; title: string; sections: Section[]; empty: string }
+
+// The way into one part of the playbook.
+function Door({ to, title, sections, empty }: DoorProps) {
+  const count = sections.reduce((sum, section) => sum + section.plays.length, 0)
+  const cover = sections[0]?.plays[0]
+  return (
+    <Link className={styles.door} to={to}>
+      <span className={`${styles.cover} ${cover ? '' : styles.blank}`}>
+        {cover ? <PlayDiagram play={cover} /> : <Plus size={28} aria-hidden />}
+      </span>
+      <span className={styles.doorText}>
+        <span className={styles.doorTitle}>
+          {title} <span className={styles.doorCount}>{count}</span>
+        </span>
+        <span className={styles.doorSections}>
+          {count === 0
+            ? empty
+            : sections.map((section) => `${section.title} ${section.plays.length}`).join(', ')}
+        </span>
+      </span>
+    </Link>
+  )
+}
+
+function Panel({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.panel} aria-label={title}>
+      <h2 className={styles.panelTitle}>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+const DOWNS = ['1st', '2nd', '3rd', '4th']
+
+function Downs({ side, results }: { side: Side; results: Result[] }) {
+  return (
+    <div className={styles.downs}>
+      <h3>{side === 'offense' ? 'Offense' : 'Defense'}</h3>
+      <ul>
+        {byDown(results).map(({ down, tries, wins }) => (
+          <li key={down}>
+            <span>{DOWNS[down - 1]}</span>
+            <span className={styles.bar} aria-hidden="true">
+              <span style={{ width: `${tries > 0 ? (wins / tries) * 100 : 0}%` }} />
+            </span>
+            <span className={styles.value}>{tries > 0 ? `${wins} of ${tries}` : 'None'}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function BestCalls({ plays, results }: { plays: Play[]; results: Result[] }) {
+  const best = bestCalls(plays, results).slice(0, BEST)
+  if (best.length === 0) {
+    return <p className={styles.empty}>A play shows here once it's logged 3 times and has worked.</p>
+  }
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr>
+          <th scope="col">Play</th>
+          <th scope="col">Worked</th>
+          <th scope="col">Yards</th>
+        </tr>
+      </thead>
+      <tbody>
+        {best.map(({ play, tries, wins, averageYards }) => (
+          <tr key={play.id}>
+            <th scope="row">
+              <Link to={`/plays/${play.id}`}>{play.name}</Link>
+            </th>
+            <td>
+              {wins} of {tries}
+            </td>
+            <td>{signed(averageYards)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function Latest({ results }: { results: Result[] }) {
+  return (
+    <table className={`${styles.table} ${styles.latest}`}>
+      <thead>
+        <tr>
+          <th scope="col">Play</th>
+          <th scope="col">Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        {results.map((result) => (
+          <tr key={result.id}>
+            <th scope="row">
+              {result.playName}
+              <span className={styles.detail}>
+                {downName(result)}, {String(result.yards).replace('-', '−')} yd
+              </span>
+            </th>
+            <td className={worked(result) ? styles.good : styles.stopped}>
+              {worked(result) ? 'Worked' : 'Stopped'}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+// Shows a coach where the playbook is thin.
+function Coverage({ plays, firstDown }: { plays: Play[]; firstDown: number }) {
+  const rows = Object.entries(situationNames(firstDown)) as [Situation, string][]
+  if (!plays.some(({ goodOn }) => goodOn)) {
+    return (
+      <p className={styles.empty}>
+        This counts our 11-player plays. Plays you draw don't list their best downs yet.
+      </p>
+    )
+  }
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr>
+          <th scope="col">Situation</th>
+          <th scope="col">Offense</th>
+          <th scope="col">Defense</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([situation, name]) => (
+          <tr key={situation}>
+            <th scope="row">{name}</th>
+            {(['offense', 'defense'] as const).map((side) => (
+              <td key={side}>
+                <Link
+                  to={`/plays?side=${side}&when=${situation}`}
+                  aria-label={`${name}, ${side}: ${countFor(plays, side, situation)} plays`}
+                >
+                  {countFor(plays, side, situation)}
+                </Link>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

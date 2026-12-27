@@ -20,8 +20,9 @@ const VIEW_PADDING = 2.5
 const MIN_VIEW_WIDTH = 36
 const MIN_VIEW_HEIGHT = 18
 
-// The smallest view that shows all of these positions.
-export function viewAround(positions: Position[]): View {
+// The smallest view that shows all of these positions. When it's wide enough for the
+// whole field, the field sits in the middle.
+export function viewAround(positions: Position[], fieldWidth?: number): View {
   const points = positions.map(toSvg)
   const fit = (values: number[], min: number) => {
     const low = Math.min(...values) - VIEW_PADDING
@@ -31,15 +32,16 @@ export function viewAround(positions: Position[]): View {
   }
   const x = fit(points.map((point) => point.x), MIN_VIEW_WIDTH)
   const y = fit(points.map((point) => point.y), MIN_VIEW_HEIGHT)
-  return { x: x.from, y: y.from, width: x.size, height: y.size }
+  const left = fieldWidth && x.size >= fieldWidth ? (fieldWidth - x.size) / 2 : x.from
+  return { x: left, y: y.from, width: x.size, height: y.size }
 }
 
 // The full width and standard depth, stretched if a play goes deeper.
-export function standardView(positions: Position[]): View {
+export function standardView(positions: Position[], fieldWidth = FIELD_WIDTH): View {
   const ys = positions.map((position) => position.y)
   const front = Math.max(VIEW_FRONT, ...ys.map((y) => y + VIEW_PADDING))
   const back = Math.min(-VIEW_BACK, ...ys.map((y) => y - VIEW_PADDING))
-  return { x: 0, y: toSvg({ x: 0, y: front }).y, width: FIELD_WIDTH, height: front - back }
+  return { x: 0, y: toSvg({ x: 0, y: front }).y, width: fieldWidth, height: front - back }
 }
 
 // The parts of the field's getScreenCTM() we need: its scale and offset.

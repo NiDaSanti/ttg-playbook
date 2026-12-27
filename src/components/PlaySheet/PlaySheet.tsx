@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
 import type { Page } from '../../data/book'
 import { matchupsOf } from '../../data/plays'
-import { SITUATIONS, factsOf, playersToWatch } from '../../engine/facts'
+import { factsOf, playersToWatch, situationNames } from '../../engine/facts'
 import { jobsOf, positionName } from '../../engine/jobs'
 import { recordOf } from '../../engine/results'
+import { useLeague } from '../../store/league'
 import { useMyPosition } from '../../store/myPosition'
 import { useResults } from '../../store/results'
 import styles from './PlaySheet.module.css'
@@ -17,6 +18,7 @@ export function PlaySheet({ page }: { page: Page }) {
     play.id,
     useResults((state) => state.results),
   )
+  const situations = situationNames(useLeague((state) => state.league.firstDown))
   const jobs = jobsOf(play)
   const teammates = jobs.flatMap((job) => job.players)
   const watched = playersToWatch(play)
@@ -93,7 +95,7 @@ export function PlaySheet({ page }: { page: Page }) {
 
       <footer className={styles.notes}>
         {play.goodOn && (
-          <p>Good on {play.goodOn.map((situation) => SITUATIONS[situation]).join(', ')}</p>
+          <p>Good on {play.goodOn.map((situation) => situations[situation]).join(', ')}</p>
         )}
         {beats && (
           <p>

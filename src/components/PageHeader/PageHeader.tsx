@@ -5,7 +5,7 @@ type PageHeaderProps = {
   // The back or close button.
   start?: ReactNode
   title: ReactNode
-  subtitle?: string
+  subtitle?: ReactNode
   // Hidden on narrow screens, where there's no room for it.
   info?: ReactNode
   // Buttons on the right.

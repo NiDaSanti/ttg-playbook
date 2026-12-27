@@ -1,10 +1,14 @@
 import type { Group, Play, Player, Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
+import { ELEVEN, SMALL_TEAM } from './league'
 import { pathLength } from './motion'
 
-const MIDDLE = FIELD_WIDTH / 2
-// Closer than this to the middle, "inside" and "outside" mean nothing.
-const NEAR_MIDDLE = 7
+// The middle of the field, and how close to it "inside" and "outside" mean nothing.
+type Middle = { x: number; near: number }
+
+function middleOf({ fieldWidth = FIELD_WIDTH }: Play): Middle {
+  return { x: fieldWidth / 2, near: fieldWidth * 0.13 }
+}
 
 const NAMES: Record<Group, { any: string; byLabel?: Record<string, string> }> = {
   QB: { any: 'Quarterback' },
@@ -12,7 +16,7 @@ const NAMES: Record<Group, { any: string; byLabel?: Record<string, string> }> = 
   WR: { any: 'Receiver' },
   TE: { any: 'Tight end' },
   OL: { any: 'Lineman', byLabel: { T: 'tackle', G: 'guard', C: 'Center' } },
-  DL: { any: 'Lineman', byLabel: { E: 'end', T: 'tackle' } },
+  DL: { any: 'Lineman', byLabel: { E: 'end', T: 'tackle', R: 'Rusher' } },
   LB: { any: 'Linebacker', byLabel: { S: 'Sam', M: 'Mike', W: 'Will' } },
   DB: { any: 'Defensive back', byLabel: { C: 'cornerback', SS: 'Strong safety', FS: 'Free safety' } },
 }
@@ -29,18 +33,18 @@ export function positionName({ group, label, start }: Player, teammates: Player[
 
 const yards = (n: number) => `${n} yard${n === 1 ? '' : 's'}`
 
-function sideways(from: Position, to: Position): string {
+function sideways(from: Position, to: Position, middle: Middle): string {
   const right = to.x > from.x
-  const crosses = (from.x - MIDDLE) * (to.x - MIDDLE) < 0
-  if (crosses && Math.abs(to.x - MIDDLE) > 3 && Math.abs(from.x - MIDDLE) > 3) {
+  const crosses = (from.x - middle.x) * (to.x - middle.x) < 0
+  if (crosses && Math.abs(to.x - middle.x) > 3 && Math.abs(from.x - middle.x) > 3) {
     return `across to the ${right ? 'right' : 'left'}`
   }
-  if (Math.abs(from.x - MIDDLE) < NEAR_MIDDLE) return right ? 'right' : 'left'
-  return right === from.x < MIDDLE ? 'inside' : 'outside'
+  if (Math.abs(from.x - middle.x) < middle.near) return right ? 'right' : 'left'
+  return right === from.x < middle.x ? 'inside' : 'outside'
 }
 
 // One straight piece of a path, in words.
-function move(from: Position, to: Position, isFirst: boolean): string {
+function move(from: Position, to: Position, isFirst: boolean, middle: Middle): string {
   const dx = Math.abs(to.x - from.x)
   const dy = to.y - from.y
   const depth = Math.round(to.y)
@@ -49,17 +53,17 @@ function move(from: Position, to: Position, isFirst: boolean): string {
     if (dy > 0) return depth > 0 ? `run up${where}` : 'step up'
     return depth > 0 ? `come back${where}` : `drop back ${yards(Math.max(1, Math.round(-dy)))}`
   }
-  const direction = sideways(from, to)
+  const direction = sideways(from, to, middle)
   if (Math.abs(dy) < dx * 0.25) return `${isFirst ? 'go' : 'run'} ${direction}`
   if (dy < 0) return `${depth > 0 ? 'come back' : 'drop back'} ${direction}${where}`
   return `${isFirst ? 'angle' : 'break'} ${direction}${where}`
 }
 
-function describePath(path: Position[]): string {
+function describePath(path: Position[], middle: Middle): string {
   const moves: string[] = []
   for (let i = 1; i < path.length; i++) {
     if (Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y) < 0.6) continue
-    const next = move(path[i - 1], path[i], moves.length === 0)
+    const next = move(path[i - 1], path[i], moves.length === 0, middle)
     if (moves.at(-1) !== next) moves.push(next)
   }
   return moves.join(', then ')
@@ -76,10 +80,10 @@ function blockJob({ start, path }: Player): string {
   return 'Block straight ahead.'
 }
 
-function defenseJob(start: Position, end: Position): string {
+function defenseJob(start: Position, end: Position, middle: Middle): string {
   if (end.y < 1) return 'Rush the quarterback.'
   if (Math.hypot(end.x - start.x, end.y - start.y) < 1) return 'Hold your spot.'
-  const side = Math.abs(end.x - MIDDLE) < NEAR_MIDDLE ? 'middle' : end.x < MIDDLE ? 'left' : 'right'
+  const side = Math.abs(end.x - middle.x) < middle.near ? 'middle' : end.x < middle.x ? 'left' : 'right'
   return `Cover the ${side}, ${yards(Math.round(end.y))} deep.`
 }
 
@@ -88,11 +92,12 @@ function defenseJob(start: Position, end: Position): string {
 export function jobOf(player: Player, play: Play): string {
   const { id, group, side, pathType, start, path, job } = player
   if (job) return job
-  if (side === 'defense') return defenseJob(start, path.at(-1) ?? start)
+  if (side === 'defense') return defenseJob(start, path.at(-1) ?? start, middleOf(play))
   if (pathType === 'block') return blockJob(player)
-  const moves = pathLength(path) < 1 ? '' : describePath(path)
+  const moves = pathLength(path) < 1 ? '' : describePath(path, middleOf(play))
   if (id === play.ballCarrier) return `Take the ball${moves && `, ${moves}`}.`
   if (moves) return sentence(moves)
+  if (player.label === 'C' && group === 'OL' && (play.teamSize ?? ELEVEN) <= SMALL_TEAM) return 'Snap the ball.'
   return group === 'OL' ? 'Pass block.' : 'Hold your spot.'
 }
 

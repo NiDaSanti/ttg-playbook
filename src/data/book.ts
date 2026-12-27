@@ -1,37 +1,58 @@
-import type { Play, PlayKind, Side } from '../types/play'
+import type { Category, Play, PlayKind } from '../types/play'
+import { ELEVEN } from '../engine/league'
 import { plays } from './plays'
 
-export type Section = { id: string; title: string; side: Side; plays: Play[] }
+export type Section = { id: string; title: string; category: Category; plays: Play[] }
 
-const KINDS: { kind: PlayKind; title: string; side: Side }[] = [
-  { kind: 'run', title: 'Runs', side: 'offense' },
-  { kind: 'play-action', title: 'Play Action', side: 'offense' },
-  { kind: 'pass', title: 'Passes', side: 'offense' },
-  { kind: 'blitz', title: 'Blitzes', side: 'defense' },
-  { kind: 'front', title: 'Fronts', side: 'defense' },
-  { kind: 'coverage', title: 'Coverages', side: 'defense' },
+export const CATEGORIES: { category: Category; title: string }[] = [
+  { category: 'offense', title: 'Offense' },
+  { category: 'defense', title: 'Defense' },
+  { category: 'special-teams', title: 'Special Teams' },
 ]
+
+const KINDS: { kind: PlayKind; title: string; category: Category }[] = [
+  { kind: 'run', title: 'Runs', category: 'offense' },
+  { kind: 'play-action', title: 'Play Action', category: 'offense' },
+  { kind: 'pass', title: 'Passes', category: 'offense' },
+  { kind: 'blitz', title: 'Blitzes', category: 'defense' },
+  { kind: 'front', title: 'Fronts', category: 'defense' },
+  { kind: 'coverage', title: 'Coverages', category: 'defense' },
+]
+
+// A section of plays the coach drew.
+export const isOwn = (section: Section) => section.id.startsWith('my-')
 
 export type Page = { play: Play; section: Section; number: number }
 
+// The plays a team of this size can run. The built-in ones are all for 11.
+export function playsFor(teamSize: number, ownPlays: Play[]): Play[] {
+  const own = ownPlays.filter((play) => (play.teamSize ?? ELEVEN) === teamSize)
+  return teamSize === ELEVEN ? [...own, ...plays] : own
+}
+
 // The playbook in order. A coach's own plays go at the back, so adding one
 // doesn't change the other page numbers.
-export function bookOf(ownPlays: Play[]): { sections: Section[]; pages: Page[] } {
-  const own = (side: Side): Section => ({
-    id: `my-${side}`,
-    title: 'My Plays',
-    side,
-    plays: ownPlays.filter((play) => play.category === side),
+export function bookOf(
+  ownPlays: Play[],
+  teamSize = ELEVEN,
+): { sections: Section[]; pages: Page[] } {
+  const all = playsFor(teamSize, ownPlays)
+  const own = (category: Category, title: string): Section => ({
+    id: `my-${category}`,
+    title,
+    category,
+    plays: all.filter((play) => !play.kind && play.category === category),
   })
   const sections = [
-    ...KINDS.map(({ kind, title, side }) => ({
+    ...KINDS.map(({ kind, title, category }) => ({
       id: kind,
       title,
-      side,
-      plays: plays.filter((play) => play.kind === kind),
+      category,
+      plays: all.filter((play) => play.kind === kind),
     })),
-    own('offense'),
-    own('defense'),
+    own('offense', 'My Offense'),
+    own('defense', 'My Defense'),
+    own('special-teams', 'Special Teams'),
   ].filter((section) => section.plays.length > 0)
   const pages = sections
     .flatMap((section) => section.plays.map((play) => ({ play, section })))

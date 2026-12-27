@@ -89,7 +89,10 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
 
   // Fits both sides, so the view doesn't jump when one is hidden.
   const view = useMemo(
-    () => viewAround(play.players.flatMap(({ start, path }) => [start, ...path])),
+    () => viewAround(
+        play.players.flatMap(({ start, path }) => [start, ...path]),
+        play.fieldWidth,
+      ),
     [play],
   )
 
@@ -120,7 +123,7 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
             <strong>{positionName(me, taught)}</strong> {jobOf(me, play)}
           </p>
         )}
-        <Field view={view}>
+        <Field view={view} fieldWidth={play.fieldWidth}>
           {routes.map((player) => (
             <Route
               key={player.id}

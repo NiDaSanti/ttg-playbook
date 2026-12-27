@@ -1,6 +1,6 @@
 import { downName } from '../../engine/results'
 import type { Down } from '../../types/result'
-import { Stepper } from './Stepper'
+import { Stepper } from '../../components/Stepper/Stepper'
 import styles from './GameDay.module.css'
 
 type DownPickerProps = { value: Down; onChange: (value: Down) => void }

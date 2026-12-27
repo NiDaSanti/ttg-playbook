@@ -1,11 +1,15 @@
-import type { Play, Player, Situation } from '../types/play'
+import { canBeHot, type Play, type Player, type Situation } from '../types/play'
+import { ELEVEN, SMALL_TEAM } from './league'
 
-export const SITUATIONS: Record<Situation, string> = {
-  first: '1st & 10',
-  short: 'Short yardage',
-  medium: '3rd & medium',
-  long: '3rd & long',
-  'red-zone': 'Red zone',
+// What each situation is called, in a league with this many yards to a first down.
+export function situationNames(firstDown: number): Record<Situation, string> {
+  return {
+    first: `1st & ${firstDown}`,
+    short: 'Short yardage',
+    medium: '3rd & medium',
+    long: '3rd & long',
+    'red-zone': 'Red zone',
+  }
 }
 
 export type Fact = { label: string; value: string }
@@ -37,6 +41,10 @@ export function formationOf(play: Play): string | undefined {
   return behind > 0 ? 'Pistol' : 'Shotgun'
 }
 
+// Coaches only count backs and tight ends this way on bigger teams.
+const isSmall = ({ teamSize = ELEVEN }: Play) => teamSize <= SMALL_TEAM
+const hasPersonnel = (play: Play) => play.category === 'offense' && !isSmall(play)
+
 // Running backs, then tight ends. "21" is two backs and one tight end.
 export function personnelOf(play: Play): string {
   const offense = play.players.filter((player) => player.side === 'offense')
@@ -63,18 +71,19 @@ function boxCount(play: Play): number {
 
 function offenseFacts(play: Play): Fact[] {
   const offense = play.players.filter((player) => player.side === 'offense')
-  const formation = formationOf(play)
+  const formation = play.category === 'offense' ? formationOf(play) : undefined
   const facts: Fact[] = [
     ...(formation ? [{ label: 'Formation', value: formation }] : []),
-    { label: 'Personnel', value: personnelOf(play) },
+    ...(hasPersonnel(play) ? [{ label: 'Personnel', value: personnelOf(play) }] : []),
   ]
   const blocking = count(
     offense,
-    ({ group, pathType }) => group === 'OL' || pathType === 'block',
+    ({ group, path, pathType }) =>
+      pathType === 'block' || (group === 'OL' && !(isSmall(play) && path.length > 0)),
   )
   const routes = offense.filter(
     ({ id, group, path, pathType }) =>
-      ['WR', 'TE', 'RB'].includes(group) &&
+      canBeHot(group, play.teamSize) &&
       path.length > 0 &&
       pathType !== 'block' &&
       id !== play.ballCarrier,
@@ -114,6 +123,8 @@ export function summaryOf(play: Play): string {
     const high = `${highSafeties(play)} high`
     return play.rushers ? `${play.rushers.length} rush · ${high}` : high
   }
+  if (play.category === 'special-teams') return `${play.players.length} on the field`
   const formation = formationOf(play)
-  return [formation, `${personnelOf(play)} pers.`].filter(Boolean).join(' · ')
+  const who = isSmall(play) ? `${play.teamSize} players` : `${personnelOf(play)} pers.`
+  return [formation, who].filter(Boolean).join(' · ')
 }

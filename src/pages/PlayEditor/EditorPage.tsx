@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { newDraft } from '../../engine/draft'
 import { useCustomPlays } from '../../store/customPlays'
+import { useLeague } from '../../store/league'
+import { categorySchema } from '../../types/play'
 import { newId } from '../../utils/newId'
 import { NotFound } from '../NotFound'
 import { PlayEditor } from './PlayEditor'
@@ -11,7 +13,15 @@ export function EditorPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { drafts, save } = useCustomPlays()
-  const [blank] = useState(() => newDraft(newId('custom')))
+  // The kind of play to start with comes from the page the coach was on.
+  const [params] = useSearchParams()
+  const [blank] = useState(() =>
+    newDraft(
+      newId('custom'),
+      useLeague.getState().league,
+      categorySchema.safeParse(params.get('side')).data,
+    ),
+  )
   const draft = id === undefined ? blank : drafts.find((option) => option.id === id)
 
   if (!draft) return <NotFound />

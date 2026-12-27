@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { groupSchema, positionSchema, sideSchema } from './play'
+import { categorySchema, groupSchema, positionSchema, sideSchema } from './play'
 
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
@@ -22,7 +22,10 @@ export const draftSchema = z.object({
   id: z.string().min(1),
   name: z.string(),
   description: z.string().default(''),
-  category: z.enum(['offense', 'defense']),
+  category: categorySchema,
+  // What the team size and field were when it was drawn, in players and yards.
+  teamSize: z.number().int().min(4).max(11).default(11),
+  fieldWidth: z.number().min(20).max(53.3).default(53.3),
   players: z.array(draftPlayerSchema),
 })
 

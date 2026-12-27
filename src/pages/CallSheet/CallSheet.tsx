@@ -6,6 +6,8 @@ import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
 import { matchupsOf, plays } from '../../data/plays'
 import { summaryOf } from '../../engine/facts'
+import { ELEVEN } from '../../engine/league'
+import { useLeague } from '../../store/league'
 import type { Play, Side } from '../../types/play'
 import styles from './CallSheet.module.css'
 
@@ -13,7 +15,8 @@ import styles from './CallSheet.module.css'
 export function CallSheet() {
   const [params, setParams] = useSearchParams()
   const side: Side = params.get('side') === 'defense' ? 'defense' : 'offense'
-  const shown = plays.filter((play) => play.category !== side)
+  const hasPlays = useLeague((state) => state.league.playersPerSide === ELEVEN)
+  const shown = hasPlays ? plays.filter((play) => play.category !== side) : []
 
   const tabs = (
     <SideTabs
@@ -31,7 +34,7 @@ export function CallSheet() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${side}`} aria-label="All plays">
+          <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
             <ArrowLeft aria-hidden />
           </Link>
         }
@@ -41,6 +44,12 @@ export function CallSheet() {
       />
       <main className={styles.page}>
         <div className={styles.topTabs}>{tabs}</div>
+        {!hasPlays && (
+          <p className={styles.empty}>
+            The Call Sheet covers our 11-player plays. For your own plays, use{' '}
+            <Link to="/game-day">Game Day</Link>, which learns from your results.
+          </p>
+        )}
         <ul className={styles.sheet}>
           {shown.map((play) => (
             <Matchup key={play.id} play={play} />

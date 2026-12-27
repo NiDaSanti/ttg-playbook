@@ -1,0 +1,52 @@
+.setting {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.stepper {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--color-surface);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper output {
+  flex: 1.2 1 0;
+  min-width: 48px;
+  font-family: var(--font-heading);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .stepper button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+}

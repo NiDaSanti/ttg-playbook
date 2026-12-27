@@ -9,6 +9,7 @@ import ui from '../../components/ui/ui.module.css'
 import { bookOf } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
 import { useCustomPlays } from '../../store/customPlays'
+import { useLeague } from '../../store/league'
 import { NotFound } from '../NotFound'
 import styles from './PlayPage.module.css'
 import { PlayViewer } from './PlayViewer'
@@ -19,7 +20,8 @@ export function PlayPage() {
   const navigate = useNavigate()
   const turned: unknown = useLocation().state?.turned
   const { drafts, remove } = useCustomPlays()
-  const { sections, pages } = useMemo(() => bookOf(drafts.map(draftToPlay)), [drafts])
+  const teamSize = useLeague((state) => state.league.playersPerSide)
+  const { sections, pages } = useMemo(() => bookOf(drafts.map(draftToPlay), teamSize), [drafts, teamSize])
   const index = pages.findIndex(({ play }) => play.id === id)
 
   function turn(by: 1 | -1) {
@@ -48,7 +50,7 @@ export function PlayPage() {
 
   function handleDelete() {
     if (!draft || !window.confirm(`Delete "${draft.name}"? This can't be undone.`)) return
-    if (remove(draft.id)) navigate('/plays', { replace: true })
+    if (remove(draft.id)) navigate('/plays?side=mine', { replace: true })
     else window.alert("Your browser wouldn't delete the play.")
   }
 
@@ -56,7 +58,7 @@ export function PlayPage() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${section.side}`} aria-label="All plays">
+          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${section.category}`} aria-label="All plays">
             <ArrowLeft aria-hidden />
           </Link>
         }
@@ -68,9 +70,12 @@ export function PlayPage() {
           </div>
         }
       >
-        <Link className={ui.iconButton} to={`/game-day?log=${play.id}`} aria-label="Log result">
-          <ClipboardPen size={20} aria-hidden />
-        </Link>
+        {/* Game Day only knows downs, and special teams plays don't have one. */}
+        {play.category !== 'special-teams' && (
+          <Link className={ui.iconButton} to={`/game-day?log=${play.id}`} aria-label="Log result">
+            <ClipboardPen size={20} aria-hidden />
+          </Link>
+        )}
         {draft && (
           <>
             <Link className={ui.iconButton} to={`/plays/${draft.id}/edit`} aria-label="Edit play">

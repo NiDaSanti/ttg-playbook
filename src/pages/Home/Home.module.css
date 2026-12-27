@@ -1,0 +1,467 @@
+.page {
+  display: grid;
+  gap: 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 18px 16px calc(48px + env(safe-area-inset-bottom));
+}
+
+.page > * {
+  min-width: 0;
+}
+
+/* A pylon beside the name. */
+.brand {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.brand::before {
+  width: 7px;
+  height: 0.78em;
+  background: var(--color-accent);
+  content: '';
+  transform: skewX(-14deg);
+}
+
+.heading {
+  margin-bottom: 12px;
+  font-size: 24px;
+}
+
+.count {
+  margin-left: 6px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--color-muted);
+}
+
+/* The numbers read as one scoreboard. */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-border);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--color-surface);
+}
+
+.tile dt {
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+
+.tile dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.tile strong {
+  font-family: var(--font-heading);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.tile dd span {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.door {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .door:hover {
+    border-color: var(--color-accent);
+  }
+}
+
+.cover {
+  display: grid;
+  align-content: center;
+  aspect-ratio: 53.3 / 35;
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  background: var(--color-paper);
+}
+
+/* Nothing drawn yet. */
+.blank {
+  color: var(--color-muted);
+  background: var(--color-surface-raised);
+}
+
+.cover > svg {
+  place-self: center;
+}
+
+.doorText {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px 12px;
+}
+
+.doorTitle {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.doorCount {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.doorSections {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.panels {
+  display: grid;
+  gap: 14px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.panelTitle {
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+
+.empty {
+  max-width: 48ch;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+
+.start {
+  margin-top: 14px;
+}
+
+.downs + .downs {
+  margin-top: 14px;
+}
+
+.downs h3 {
+  margin-bottom: 4px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.downs ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.downs li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 62px;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.bar {
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-surface-raised);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-field-light);
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-text);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 0 0 0 10px;
+  font-weight: 400;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th {
+  padding-bottom: 6px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.table tr > :first-child {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  padding-left: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+
+.table tbody tr > * {
+  height: 40px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  line-height: 1.35;
+  border-top: 1px solid var(--color-border);
+}
+
+.table tbody th {
+  font-weight: 600;
+}
+
+.table a {
+  display: inline-block;
+  min-width: 44px;
+  padding: 8px 0;
+}
+
+.table td a {
+  text-decoration: underline;
+  text-decoration-color: var(--color-muted);
+  text-underline-offset: 3px;
+}
+
+.table .good {
+  font-weight: 600;
+}
+
+.detail {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+
+.table .stopped {
+  color: var(--color-muted);
+}
+
+/* Only the icons fit beside the name. */
+@media (max-width: 699px), (orientation: landscape) and (max-height: 500px) {
+  .wide {
+    display: none;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 501px) {
+  .page {
+    gap: 26px;
+    padding: 22px 28px calc(48px + env(safe-area-inset-bottom));
+  }
+
+  .tiles,
+  .doors {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tile strong {
+    font-size: 46px;
+  }
+
+  .panels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 501px) {
+  .panels {
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  }
+}
+
+/* A phone on its side: everything swipes sideways, nothing scrolls down. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .page {
+    display: flex;
+    gap: 18px;
+    height: calc(100dvh - var(--header-height) - 1px);
+    max-width: none;
+    margin: 0;
+    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    overflow: auto hidden;
+  }
+
+  .page > * {
+    flex: none;
+  }
+
+  .team,
+  .book {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .heading,
+  .panelTitle {
+    margin-bottom: 6px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .tiles {
+    flex: 1;
+    width: 270px;
+    min-height: 0;
+  }
+
+  .tile {
+    padding: 8px 12px;
+  }
+
+  .tile strong {
+    font-size: 30px;
+  }
+
+  .doors {
+    flex: 1;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, 250px);
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .door {
+    flex-direction: row;
+  }
+
+  .cover {
+    flex: none;
+    width: 96px;
+    aspect-ratio: auto;
+  }
+
+  .doorText {
+    flex: 1;
+    align-content: center;
+    min-width: 0;
+    padding: 4px 10px;
+  }
+
+  .doorTitle {
+    font-size: 17px;
+  }
+
+  .doorCount {
+    font-size: 19px;
+  }
+
+  .doorSections {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .panels {
+    display: flex;
+    gap: 10px;
+  }
+
+  .panel {
+    width: 290px;
+    padding: 8px 14px;
+  }
+
+  .downs + .downs {
+    margin-top: 6px;
+  }
+
+  .downs h3 {
+    margin-bottom: 0;
+    font-size: 13px;
+  }
+
+  .downs ul {
+    gap: 0;
+  }
+
+  .table {
+    font-size: 14px;
+  }
+
+  .table thead th {
+    padding-bottom: 2px;
+  }
+
+  .table tbody tr > * {
+    height: 34px;
+  }
+
+  .table tbody tr > * {
+    padding-top: 2px;
+    padding-bottom: 2px;
+    line-height: 1.25;
+  }
+
+  .table a {
+    padding: 6px 0;
+  }
+
+  /* Only four fit the height. */
+  .latest tbody tr:nth-child(5) {
+    display: none;
+  }
+}

@@ -1,15 +1,19 @@
 import type { ReactNode } from 'react'
-import type { Side } from '../../types/play'
 import styles from './SideTabs.module.css'
 
-type SideTabsProps = {
+type SideTabsProps<T extends string> = {
   label: string
-  active: Side
-  onChange: (side: Side) => void
-  tabs: { side: Side; title: ReactNode }[]
+  active: T
+  onChange: (side: T) => void
+  tabs: { side: T; title: ReactNode }[]
 }
 
-export function SideTabs({ label, active, onChange, tabs }: SideTabsProps) {
+export function SideTabs<T extends string>({
+  label,
+  active,
+  onChange,
+  tabs,
+}: SideTabsProps<T>) {
   return (
     <div className={styles.tabs} role="group" aria-label={label}>
       {tabs.map(({ side, title }) => (
