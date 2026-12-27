@@ -20,16 +20,16 @@
 .line {
   fill: none;
   stroke: var(--color-field-line);
-  stroke-width: 0.12;
+  stroke-width: 0.08;
 }
 
 .scrimmage {
   stroke: var(--color-scrimmage);
-  stroke-width: 0.2;
+  stroke-width: 0.14;
 }
 
 .sideline {
   fill: none;
   stroke: var(--color-scrimmage);
-  stroke-width: 0.3;
+  stroke-width: 0.14;
 }

@@ -39,7 +39,7 @@
 .label {
   min-height: 48px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 
@@ -74,7 +74,7 @@
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-surface);
 }
 
@@ -84,7 +84,7 @@
   padding: 0 4px;
   min-height: 40px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 5px;
   font-size: 15px;
   font-weight: 600;
   color: var(--color-muted);
@@ -162,14 +162,14 @@
 
 .ring {
   fill: none;
-  stroke: var(--color-route);
-  stroke-width: 0.25;
+  stroke: var(--color-text);
+  stroke-width: 0.14;
 }
 
 .handle {
   fill: var(--color-text);
-  stroke: var(--color-route);
-  stroke-width: 0.2;
+  stroke: var(--color-bg);
+  stroke-width: 0.12;
 }
 
 /* Tablets and computers: the field takes the whole screen except one docked

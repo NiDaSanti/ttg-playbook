@@ -21,6 +21,10 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
   const routeSide = play.category === 'defense' ? 'defense' : 'offense'
   const opponentSide = routeSide === 'defense' ? 'offense' : 'defense'
   const taught = play.players.filter((player) => player.side === routeSide)
+  // The hot route is drawn last, so nothing crosses over it.
+  const routes = [...taught].sort(
+    (a, b) => Number(a.id === play.hotReceiver) - Number(b.id === play.hotReceiver),
+  )
   const opponents = play.players.filter((player) => player.side === opponentSide)
   // A blitz needs an offense to rush. An offensive play starts on its own.
   const [showOpponents, setShowOpponents] = useState(
@@ -52,11 +56,11 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
       </div>
       <div className={styles.field}>
         <Field view={view}>
-          {taught.map((player) => (
+          {routes.map((player) => (
             <Route key={player.id} path={player.path} type={player.pathType} hot={player.id === play.hotReceiver} />
           ))}
           {/* Hidden, not removed, so they stay in step with the clock. */}
-          <g display={showOpponents ? undefined : 'none'}>{opponents.map(renderMarker)}</g>
+          <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>{opponents.map(renderMarker)}</g>
           {taught.map(renderMarker)}
         </Field>
       </div>
@@ -66,7 +70,7 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
 
       <div className={styles.controls}>
         <button type="button" className={styles.side} onClick={restart}>
-          <RotateCcw size={22} aria-hidden />
+          <RotateCcw size={20} aria-hidden />
           Restart
         </button>
         <button
@@ -76,9 +80,9 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
           onClick={toggle}
         >
           {isPlaying ? (
-            <Pause size={30} fill="currentColor" aria-hidden />
+            <Pause size={26} fill="currentColor" aria-hidden />
           ) : (
-            <PlayIcon className={styles.playIcon} size={30} fill="currentColor" aria-hidden />
+            <PlayIcon className={styles.playIcon} size={26} fill="currentColor" aria-hidden />
           )}
         </button>
         {opponents.length > 0 && (
@@ -87,7 +91,7 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
             className={styles.side}
             onClick={() => setShowOpponents(!showOpponents)}
           >
-            {showOpponents ? <EyeOff size={22} aria-hidden /> : <Eye size={22} aria-hidden />}
+            {showOpponents ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
             {showOpponents ? 'Hide' : 'Show'} {opponentSide}
           </button>
         )}

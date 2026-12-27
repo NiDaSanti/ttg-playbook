@@ -7,30 +7,32 @@
 
   /* App */
   --color-bg: var(--color-black);
-  --color-surface: #151518;
-  --color-surface-raised: #212126;
-  --color-border: #34343b;
+  --color-surface: #131316;
+  --color-surface-raised: #1e1e23;
+  --color-border: #2a2a30;
   --color-text: var(--color-white);
-  --color-muted: #a6a6b0;
+  --color-muted: #9c9ca6;
   --color-accent: var(--color-red);
   --color-on-accent: var(--color-white);
   --color-focus: var(--color-white);
 
   /* Field */
-  --color-field: #17181b;
-  --color-field-band: #202226;
-  --color-field-line: #565a62;
+  --color-field: #131417;
+  --color-field-band: #17181c;
+  --color-field-line: #3a3d44;
   /* Out of bounds. */
-  --color-field-apron: #101113;
-  --color-scrimmage: #c9ccd3;
-  --color-route: #ff3b48;
-  --color-block: #c9ccd3;
+  --color-field-apron: #0d0e10;
+  --color-scrimmage: #8d919b;
+  --color-route: #e4e6ea;
+  --color-block: #858993;
+  /* Only the hot receiver is red, so the eye goes there first. */
+  --color-hot: #ff3b48;
   --color-player: var(--color-white);
 
   --font-heading: 'Barlow Condensed', system-ui, sans-serif;
-  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Barlow', system-ui, sans-serif;
 
-  --radius: 12px;
+  --radius: 8px;
 
   --header-height: 64px;
 }

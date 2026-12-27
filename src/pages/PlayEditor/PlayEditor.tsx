@@ -422,7 +422,7 @@ function Selection({ player }: { player: DraftPlayer }) {
       <circle className={styles.ring} cx={start.x} cy={start.y} r={1.4} />
       {player.points.map((point, index) => {
         const { x, y } = toSvg(point)
-        return <circle key={index} className={styles.handle} cx={x} cy={y} r={0.67} />
+        return <circle key={index} className={styles.handle} cx={x} cy={y} r={0.4} />
       })}
     </>
   )

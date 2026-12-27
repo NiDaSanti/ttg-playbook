@@ -1,22 +1,22 @@
 .card {
   display: block;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-surface);
   touch-action: manipulation;
 }
 
 @media (hover: hover) {
-  .card:hover {
+  .card:hover .diagram {
     border-color: var(--color-muted);
-    background: var(--color-surface-raised);
   }
 }
 
 /* Heavier lines so routes stay visible at this size. */
 .diagram {
-  --path-width: 0.45;
+  --path-width: 0.3;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  transition: border-color 150ms;
   aspect-ratio: 53.3 / 35;
 }
 
@@ -25,30 +25,29 @@
 }
 
 .offense.hot {
-  fill: var(--color-route);
+  fill: var(--color-hot);
 }
 
 .defense {
   fill: none;
   stroke: var(--color-player);
-  stroke-width: 0.5;
+  stroke-width: 0.32;
 }
 
 .name {
   display: block;
   overflow: hidden;
-  padding: 10px 12px;
-  font-family: var(--font-heading);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.2;
+  padding: 8px 2px 4px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
   .name {
-    padding: 4px 6px;
-    font-size: 14px;
+    padding: 4px 2px;
+    font-size: 13px;
   }
 }

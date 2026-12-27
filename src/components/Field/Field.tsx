@@ -19,7 +19,7 @@ const height = FRONT + BACK
 type FieldProps = ComponentProps<'svg'> & {
   // The area that must be visible. The field fills its container around it.
   view: View
-  // Leaves out the small marks, for small drawings.
+  // Leaves out the small marks and sidelines, for small drawings.
   simple?: boolean
 }
 
@@ -31,6 +31,9 @@ export function Field({ children, className = '', simple = false, view, ...props
     ...HASHES.map((hash) => hash - TICK / 2),
     FIELD_WIDTH - 0.5 - TICK,
   ]
+  // Small drawings run edge to edge instead of showing out of bounds.
+  const left = simple ? -APRON : 0
+  const width = FIELD_WIDTH - left * 2
   return (
     <svg
       {...props}
@@ -46,7 +49,7 @@ export function Field({ children, className = '', simple = false, view, ...props
         width={FIELD_WIDTH + APRON * 2}
         height={height}
       />
-      <rect className={styles.surface} y={top} width={FIELD_WIDTH} height={height} />
+      <rect className={styles.surface} x={left} y={top} width={width} height={height} />
       {/* Every other 5 yards is shaded, like a mowed field. */}
       {lines
         .filter((yard) => yard % 10 === 0)
@@ -54,8 +57,9 @@ export function Field({ children, className = '', simple = false, view, ...props
           <rect
             key={yard}
             className={styles.band}
+            x={left}
             y={toSvg({ x: 0, y: yard }).y}
-            width={FIELD_WIDTH}
+            width={width}
             height={5}
           />
         ))}
@@ -69,16 +73,18 @@ export function Field({ children, className = '', simple = false, view, ...props
         ))}
       <path
         className={styles.line}
-        d={lines.map((yard) => `M0 ${toSvg({ x: 0, y: yard }).y}h${FIELD_WIDTH}`).join('')}
+        d={lines.map((yard) => `M${left} ${toSvg({ x: 0, y: yard }).y}h${width}`).join('')}
       />
       <path
         className={styles.scrimmage}
-        d={`M0 ${toSvg({ x: 0, y: 0 }).y}h${FIELD_WIDTH}`}
+        d={`M${left} ${toSvg({ x: 0, y: 0 }).y}h${width}`}
       />
-      <path
-        className={styles.sideline}
-        d={`M0 ${top}v${height}M${FIELD_WIDTH} ${top}v${height}`}
-      />
+      {!simple && (
+        <path
+          className={styles.sideline}
+          d={`M0 ${top}v${height}M${FIELD_WIDTH} ${top}v${height}`}
+        />
+      )}
       {children}
     </svg>
   )

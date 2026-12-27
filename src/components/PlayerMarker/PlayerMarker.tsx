@@ -16,9 +16,9 @@ export function PlayerMarker({ player, hot = false, ref }: PlayerMarkerProps) {
   return (
     <g ref={ref} data-player={player.id} transform={toTransform(player.start)}>
       {isOffense ? (
-        <circle className={`${styles.offense} ${hot ? styles.hot : ''}`} r={0.9} />
+        <circle className={`${styles.offense} ${hot ? styles.hot : ''}`} r={0.86} />
       ) : (
-        <path className={styles.defense} d="M-0.7 -0.7 L0.7 0.7 M0.7 -0.7 L-0.7 0.7" />
+        <path className={styles.defense} d="M-0.6 -0.6 L0.6 0.6 M0.6 -0.6 L-0.6 0.6" />
       )}
       <text className={styles.label} y={isOffense ? 0 : -1.5}>
         {player.label}

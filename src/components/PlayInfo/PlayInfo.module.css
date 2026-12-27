@@ -21,10 +21,9 @@
   min-width: 28px;
   height: 28px;
   padding: 0 4px;
-  border: 2px solid var(--color-player);
   border-radius: 14px;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-on-accent);
   background: var(--color-accent);
 }
@@ -49,10 +48,10 @@
 }
 
 .matchups a {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-color: var(--color-muted);
+  text-decoration-color: var(--color-border);
   text-underline-offset: 3px;
 }
 

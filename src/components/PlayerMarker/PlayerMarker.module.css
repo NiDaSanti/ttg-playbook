@@ -2,24 +2,25 @@
 .offense {
   fill: var(--color-bg);
   stroke: var(--color-player);
-  stroke-width: 0.2;
+  stroke-width: 0.12;
 }
 
 .offense.hot {
+  stroke: var(--color-accent);
   fill: var(--color-accent);
 }
 
 .defense {
   fill: none;
   stroke: var(--color-player);
-  stroke-width: 0.32;
+  stroke-width: 0.2;
 }
 
 .label {
   fill: var(--color-player);
   font-family: var(--font-body);
   font-size: 1.1px;
-  font-weight: 700;
+  font-weight: 600;
   text-anchor: middle;
   dominant-baseline: central;
   user-select: none;
