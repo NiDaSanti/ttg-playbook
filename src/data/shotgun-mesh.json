@@ -9,16 +9,16 @@
   "hotReceiver": "h",
   "beats": "corner-blitz",
   "players": [
-    {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"path":[]},
-    {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"path":[]},
-    {"id":"c","label":"C","side":"offense","group":"OL","start":{"x":26.65,"y":-1},"path":[]},
-    {"id":"rg","label":"G","side":"offense","group":"OL","start":{"x":28.65,"y":-1},"path":[]},
-    {"id":"rt","label":"T","side":"offense","group":"OL","start":{"x":30.65,"y":-1},"path":[]},
-    {"id":"x","label":"X","side":"offense","group":"WR","start":{"x":8,"y":-1},"path":[{"x":8,"y":-1,"time":0},{"x":8,"y":10,"time":1.8},{"x":15,"y":19,"time":3.7}]},
-    {"id":"h","label":"H","side":"offense","group":"WR","start":{"x":14,"y":-2},"path":[{"x":14,"y":-2,"time":0},{"x":18,"y":4,"time":1.2},{"x":37,"y":5.5,"time":4.2}]},
-    {"id":"z","label":"Z","side":"offense","group":"WR","start":{"x":45,"y":-2},"path":[{"x":45,"y":-2,"time":0},{"x":45,"y":9,"time":1.8},{"x":50.5,"y":17,"time":3.5}]},
-    {"id":"y","label":"Y","side":"offense","group":"TE","start":{"x":32.65,"y":-1},"path":[{"x":32.65,"y":-1,"time":0},{"x":32.9,"y":2,"time":0.6},{"x":29.5,"y":6,"time":1.4},{"x":12,"y":7,"time":4.2}]},
-    {"id":"qb","label":"Q","side":"offense","group":"QB","start":{"x":26.65,"y":-5},"path":[{"x":26.65,"y":-5,"time":0},{"x":26.65,"y":-7,"time":0.9}]},
-    {"id":"rb","label":"R","side":"offense","group":"RB","start":{"x":24,"y":-5.2},"path":[{"x":24,"y":-5.2,"time":0},{"x":17,"y":-5,"time":1.2},{"x":8,"y":-1,"time":2.8},{"x":6.5,"y":1,"time":3.2}]}
+    {"id":"lt","label":"T","side":"offense","group":"OL","job":"Pass block.","start":{"x":22.65,"y":-1},"path":[]},
+    {"id":"lg","label":"G","side":"offense","group":"OL","job":"Pass block.","start":{"x":24.65,"y":-1},"path":[]},
+    {"id":"c","label":"C","side":"offense","group":"OL","job":"Pass block.","start":{"x":26.65,"y":-1},"path":[]},
+    {"id":"rg","label":"G","side":"offense","group":"OL","job":"Pass block.","start":{"x":28.65,"y":-1},"path":[]},
+    {"id":"rt","label":"T","side":"offense","group":"OL","job":"Pass block.","start":{"x":30.65,"y":-1},"path":[]},
+    {"id":"x","label":"X","side":"offense","group":"WR","job":"Post. Run up 10 yards, then break inside and go deep.","start":{"x":8,"y":-1},"path":[{"x":8,"y":-1,"time":0},{"x":8,"y":10,"time":1.8},{"x":15,"y":19,"time":3.7}]},
+    {"id":"h","label":"H","side":"offense","group":"WR","job":"Cross left to right, about 5 yards deep. Pass close to Y.","start":{"x":14,"y":-2},"path":[{"x":14,"y":-2,"time":0},{"x":18,"y":4,"time":1.2},{"x":37,"y":5.5,"time":4.2}]},
+    {"id":"z","label":"Z","side":"offense","group":"WR","job":"Corner. Run up 9 yards, then break outside and go deep.","start":{"x":45,"y":-2},"path":[{"x":45,"y":-2,"time":0},{"x":45,"y":9,"time":1.8},{"x":50.5,"y":17,"time":3.5}]},
+    {"id":"y","label":"Y","side":"offense","group":"TE","job":"Cross right to left, about 7 yards deep. Pass close to H.","start":{"x":32.65,"y":-1},"path":[{"x":32.65,"y":-1,"time":0},{"x":32.9,"y":2,"time":0.6},{"x":29.5,"y":6,"time":1.4},{"x":12,"y":7,"time":4.2}]},
+    {"id":"qb","label":"Q","side":"offense","group":"QB","job":"Drop 2 yards. Throw to H or Y as they come open.","start":{"x":26.65,"y":-5},"path":[{"x":26.65,"y":-5,"time":0},{"x":26.65,"y":-7,"time":0.9}]},
+    {"id":"rb","label":"R","side":"offense","group":"RB","job":"Flat. Run outside to the left.","start":{"x":24,"y":-5.2},"path":[{"x":24,"y":-5.2,"time":0},{"x":17,"y":-5,"time":1.2},{"x":8,"y":-1,"time":2.8},{"x":6.5,"y":1,"time":3.2}]}
   ]
 }

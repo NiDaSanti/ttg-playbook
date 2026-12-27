@@ -1,23 +1,31 @@
 import { Eye, EyeOff, Pause, Play as PlayIcon, RotateCcw } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Field } from '../../components/Field/Field'
-import { PlayFacts } from '../../components/PlayFacts/PlayFacts'
-import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
 import { viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
+import { jobOf, positionName } from '../../engine/jobs'
+import { useMyPosition } from '../../store/myPosition'
 import type { Play, Player } from '../../types/play'
 import { usePlayback } from './usePlayback'
 import styles from './PlayViewer.module.css'
+
+// How far a finger moves, in pixels, to turn the page, and to still count as a tap.
+const SWIPE = 60
+const TAP = 10
+// How close a tap must be to a player, in pixels.
+const REACH = 28
 
 type PlayViewerProps = {
   play: Play
   // Start with both sides on the field.
   showBothSides?: boolean
+  // Swiping the field turns the page.
+  onTurn?: (by: 1 | -1) => void
 }
 
-export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
+export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerProps) {
   const {
     isPlaying,
     isSlow,
@@ -41,6 +49,39 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
     (a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)),
   )
   const opponents = play.players.filter((player) => player.side === opponentSide)
+  const { mine, pick } = useMyPosition()
+  const me = taught.find((player) => player.id === mine?.id && player.label === mine.label)
+  const press = useRef<{ x: number; y: number }>(null)
+
+  // A swipe turns the page. A tap on a player shows only that player's job.
+  function handlePointerUp(event: PointerEvent<HTMLDivElement>) {
+    const from = press.current
+    press.current = null
+    if (!from) return
+    const dx = event.clientX - from.x
+    const dy = event.clientY - from.y
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy) * 2) {
+      onTurn?.(dx < 0 ? 1 : -1)
+      return
+    }
+    if (Math.hypot(dx, dy) > TAP) return
+    // Players move, so look at where each one is on screen right now.
+    const near = taught
+      .map((player) => {
+        const marker = event.currentTarget.querySelector(`[data-player="${CSS.escape(player.id)}"]`)
+        const box = marker?.getBoundingClientRect()
+        const distance = box
+          ? Math.hypot(
+              event.clientX - box.x - box.width / 2,
+              event.clientY - box.y - box.height / 2,
+            )
+          : Infinity
+        return { player, distance }
+      })
+      .sort((a, b) => a.distance - b.distance)[0]
+    pick(near && near.distance < REACH && near.player !== me ? near.player : undefined)
+  }
+
   // A blitz needs an offense to rush. An offensive play starts on its own.
   const [showOpponents, setShowOpponents] = useState(
     showBothSides || routeSide === 'defense',
@@ -58,6 +99,9 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
         key={player.id}
         player={player}
         watch={watched.has(player.id)}
+        // The other team stays bright: you need to see who you're up against.
+        quiet={me !== undefined && player !== me && player.side === me.side}
+        picked={player === me}
         ref={(element) => registerMarker(player.id, element)}
       />
     )
@@ -65,14 +109,17 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
 
   return (
     <section className={styles.viewer}>
-      {/* On wider screens this is in the header instead. */}
-      <div className={styles.info}>
-        <PlayInfo play={play} />
-      </div>
-      <div className={styles.facts}>
-        <PlayFacts play={play} />
-      </div>
-      <div className={styles.field}>
+      <div
+        className={styles.field}
+        onPointerDown={(event) => (press.current = { x: event.clientX, y: event.clientY })}
+        onPointerCancel={() => (press.current = null)}
+        onPointerUp={handlePointerUp}
+      >
+        {me && (
+          <p className={styles.caption}>
+            <strong>{positionName(me, taught)}</strong> {jobOf(me, play)}
+          </p>
+        )}
         <Field view={view}>
           {routes.map((player) => (
             <Route
@@ -80,10 +127,13 @@ export function PlayViewer({ play, showBothSides = false }: PlayViewerProps) {
               path={player.path}
               type={player.pathType}
               watch={watched.has(player.id)}
+              quiet={me !== undefined && player !== me}
             />
           ))}
           {/* Hidden, not removed, so they stay in step with the clock. */}
-          <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>{opponents.map(renderMarker)}</g>
+          <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>
+            {opponents.map(renderMarker)}
+          </g>
           {taught.map(renderMarker)}
         </Field>
       </div>

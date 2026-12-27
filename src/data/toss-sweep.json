@@ -9,16 +9,16 @@
   "ballCarrier": "rb",
   "beats": "double-a-gap",
   "players": [
-    {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":24.4,"y":1,"time":1}]},
-    {"id":"lg","label":"G","side":"offense","group":"OL","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":26.5,"y":1.1,"time":1}]},
-    {"id":"c","label":"C","side":"offense","group":"OL","start":{"x":26.65,"y":-1},"pathType":"block","path":[{"x":26.65,"y":-1,"time":0},{"x":28.6,"y":1.2,"time":1}]},
-    {"id":"rg","label":"G","side":"offense","group":"OL","start":{"x":28.65,"y":-1},"pathType":"block","path":[{"x":28.65,"y":-1,"time":0},{"x":30.7,"y":1.2,"time":1}]},
-    {"id":"rt","label":"T","side":"offense","group":"OL","start":{"x":30.65,"y":-1},"pathType":"block","path":[{"x":30.65,"y":-1,"time":0},{"x":31.5,"y":-2.8,"time":0.4},{"x":37.5,"y":-2,"time":1.4},{"x":42.6,"y":1.5,"time":2.3}]},
-    {"id":"x","label":"X","side":"offense","group":"WR","start":{"x":8,"y":-1},"pathType":"block","path":[{"x":8,"y":-1,"time":0},{"x":8.5,"y":5,"time":1.2}]},
-    {"id":"z","label":"Z","side":"offense","group":"WR","start":{"x":45,"y":-2},"pathType":"block","path":[{"x":45,"y":-2,"time":0},{"x":46,"y":4.5,"time":1.3}]},
-    {"id":"y","label":"Y","side":"offense","group":"TE","start":{"x":32.65,"y":-1},"pathType":"block","path":[{"x":32.65,"y":-1,"time":0},{"x":34.4,"y":1,"time":1}]},
-    {"id":"fb","label":"F","side":"offense","group":"RB","start":{"x":26.65,"y":-5},"pathType":"block","path":[{"x":26.65,"y":-5,"time":0},{"x":34,"y":-4.6,"time":1.2},{"x":38,"y":0.8,"time":2.2},{"x":38,"y":4,"time":2.7}]},
-    {"id":"qb","label":"Q","side":"offense","group":"QB","start":{"x":26.65,"y":-2.8},"path":[{"x":26.65,"y":-2.8,"time":0},{"x":28,"y":-4,"time":0.5},{"x":30,"y":-6,"time":1.5}]},
-    {"id":"rb","label":"R","side":"offense","group":"RB","start":{"x":26.65,"y":-7.5},"path":[{"x":26.65,"y":-7.5,"time":0},{"x":31,"y":-7.6,"time":0.8},{"x":37.5,"y":-5.2,"time":1.9},{"x":40.2,"y":0,"time":2.8},{"x":40.6,"y":11,"time":4.4}]}
+    {"id":"lt","label":"T","side":"offense","group":"OL","job":"Step right and block.","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":24.4,"y":1,"time":1}]},
+    {"id":"lg","label":"G","side":"offense","group":"OL","job":"Step right and block.","start":{"x":24.65,"y":-1},"pathType":"block","path":[{"x":24.65,"y":-1,"time":0},{"x":26.5,"y":1.1,"time":1}]},
+    {"id":"c","label":"C","side":"offense","group":"OL","job":"Step right and block.","start":{"x":26.65,"y":-1},"pathType":"block","path":[{"x":26.65,"y":-1,"time":0},{"x":28.6,"y":1.2,"time":1}]},
+    {"id":"rg","label":"G","side":"offense","group":"OL","job":"Step right and block.","start":{"x":28.65,"y":-1},"pathType":"block","path":[{"x":28.65,"y":-1,"time":0},{"x":30.7,"y":1.2,"time":1}]},
+    {"id":"rt","label":"T","side":"offense","group":"OL","job":"Pull right and lead outside.","start":{"x":30.65,"y":-1},"pathType":"block","path":[{"x":30.65,"y":-1,"time":0},{"x":31.5,"y":-2.8,"time":0.4},{"x":37.5,"y":-2,"time":1.4},{"x":42.6,"y":1.5,"time":2.3}]},
+    {"id":"x","label":"X","side":"offense","group":"WR","job":"Block the defender in front of you.","start":{"x":8,"y":-1},"pathType":"block","path":[{"x":8,"y":-1,"time":0},{"x":8.5,"y":5,"time":1.2}]},
+    {"id":"z","label":"Z","side":"offense","group":"WR","job":"Block the defender in front of you.","start":{"x":45,"y":-2},"pathType":"block","path":[{"x":45,"y":-2,"time":0},{"x":46,"y":4.5,"time":1.3}]},
+    {"id":"y","label":"Y","side":"offense","group":"TE","job":"Step right and block.","start":{"x":32.65,"y":-1},"pathType":"block","path":[{"x":32.65,"y":-1,"time":0},{"x":34.4,"y":1,"time":1}]},
+    {"id":"fb","label":"F","side":"offense","group":"RB","job":"Lead outside to the right.","start":{"x":26.65,"y":-5},"pathType":"block","path":[{"x":26.65,"y":-5,"time":0},{"x":34,"y":-4.6,"time":1.2},{"x":38,"y":0.8,"time":2.2},{"x":38,"y":4,"time":2.7}]},
+    {"id":"qb","label":"Q","side":"offense","group":"QB","job":"Toss it to R.","start":{"x":26.65,"y":-2.8},"path":[{"x":26.65,"y":-2.8,"time":0},{"x":28,"y":-4,"time":0.5},{"x":30,"y":-6,"time":1.5}]},
+    {"id":"rb","label":"R","side":"offense","group":"RB","job":"Catch the toss. Get wide, then turn up behind F.","start":{"x":26.65,"y":-7.5},"path":[{"x":26.65,"y":-7.5,"time":0},{"x":31,"y":-7.6,"time":0.8},{"x":37.5,"y":-5.2,"time":1.9},{"x":40.2,"y":0,"time":2.8},{"x":40.6,"y":11,"time":4.4}]}
   ]
 }

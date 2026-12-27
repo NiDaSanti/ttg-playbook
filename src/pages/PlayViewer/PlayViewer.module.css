@@ -1,35 +1,38 @@
 /* Fills the screen below the header, so Play is always in reach. */
 .viewer {
   display: grid;
-  grid-template: 'info' auto 'facts' auto 'field' minmax(0, 1fr) 'dock' auto / minmax(0, 1fr);
-  height: calc(100vh - var(--header-height) - 1px - env(safe-area-inset-top));
-  height: calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top));
+  grid-template: 'field' minmax(0, 1fr) 'dock' auto / minmax(0, 1fr);
+  height: var(
+    --viewer-height,
+    calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top))
+  );
   min-height: 240px;
 }
 
-.info {
-  grid-area: info;
-}
-
-.info:not(:empty) {
-  padding: 12px 16px;
-}
-
-@media (min-width: 600px) {
-  .info {
-    display: none;
-  }
-}
-
-.facts {
-  grid-area: facts;
-  min-width: 0;
-}
-
 .field {
+  position: relative;
   grid-area: field;
   min-height: 0;
   overflow: hidden;
+  /* Sideways swipes are ours. Up and down still scrolls. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The job being studied, where the sheet isn't beside the field. */
+.caption {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--color-ink);
+  background: var(--color-paper);
+  pointer-events: none;
 }
 
 /* The other side is there for reference, so it sits back. */
@@ -197,10 +200,6 @@
     grid-template: 'field controls' minmax(0, 1fr) 'timeline controls' auto / minmax(0, 1fr) 112px;
   }
 
-  .facts {
-    display: none;
-  }
-
   .dock {
     display: contents;
   }
@@ -229,6 +228,10 @@
 /* Tablets and computers: one bar along the bottom, with the buttons in the
    corners, under your thumbs. */
 @media (min-width: 700px) and (min-height: 501px) {
+  .caption {
+    display: none;
+  }
+
   .dock {
     display: flex;
     gap: 12px;

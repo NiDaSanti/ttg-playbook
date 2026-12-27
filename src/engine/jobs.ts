@@ -1,0 +1,117 @@
+import type { Group, Play, Player, Position } from '../types/play'
+import { FIELD_WIDTH } from './coords'
+import { pathLength } from './motion'
+
+const MIDDLE = FIELD_WIDTH / 2
+// Closer than this to the middle, "inside" and "outside" mean nothing.
+const NEAR_MIDDLE = 7
+
+const NAMES: Record<Group, { any: string; byLabel?: Record<string, string> }> = {
+  QB: { any: 'Quarterback' },
+  RB: { any: 'Running back', byLabel: { F: 'Fullback' } },
+  WR: { any: 'Receiver' },
+  TE: { any: 'Tight end' },
+  OL: { any: 'Lineman', byLabel: { T: 'tackle', G: 'guard', C: 'Center' } },
+  DL: { any: 'Lineman', byLabel: { E: 'end', T: 'tackle' } },
+  LB: { any: 'Linebacker', byLabel: { S: 'Sam', M: 'Mike', W: 'Will' } },
+  DB: { any: 'Defensive back', byLabel: { C: 'cornerback', SS: 'Strong safety', FS: 'Free safety' } },
+}
+
+// "Left tackle", "Mike", "Receiver". Left and right are as you see the field.
+export function positionName({ group, label, start }: Player, teammates: Player[]): string {
+  const name = NAMES[group].byLabel?.[label] ?? NAMES[group].any
+  const twin = teammates.find(
+    (other) => other.group === group && other.label === label && other.start.x !== start.x,
+  )
+  if (!twin) return name[0].toUpperCase() + name.slice(1)
+  return `${start.x < twin.start.x ? 'Left' : 'Right'} ${name.toLowerCase()}`
+}
+
+const yards = (n: number) => `${n} yard${n === 1 ? '' : 's'}`
+
+function sideways(from: Position, to: Position): string {
+  const right = to.x > from.x
+  const crosses = (from.x - MIDDLE) * (to.x - MIDDLE) < 0
+  if (crosses && Math.abs(to.x - MIDDLE) > 3 && Math.abs(from.x - MIDDLE) > 3) {
+    return `across to the ${right ? 'right' : 'left'}`
+  }
+  if (Math.abs(from.x - MIDDLE) < NEAR_MIDDLE) return right ? 'right' : 'left'
+  return right === from.x < MIDDLE ? 'inside' : 'outside'
+}
+
+// One straight piece of a path, in words.
+function move(from: Position, to: Position, isFirst: boolean): string {
+  const dx = Math.abs(to.x - from.x)
+  const dy = to.y - from.y
+  const depth = Math.round(to.y)
+  const where = depth > 0 ? ` to ${yards(depth)}` : ''
+  if (dx < Math.abs(dy) * 0.35) {
+    if (dy > 0) return depth > 0 ? `run up${where}` : 'step up'
+    return depth > 0 ? `come back${where}` : `drop back ${yards(Math.max(1, Math.round(-dy)))}`
+  }
+  const direction = sideways(from, to)
+  if (Math.abs(dy) < dx * 0.25) return `${isFirst ? 'go' : 'run'} ${direction}`
+  if (dy < 0) return `${depth > 0 ? 'come back' : 'drop back'} ${direction}${where}`
+  return `${isFirst ? 'angle' : 'break'} ${direction}${where}`
+}
+
+function describePath(path: Position[]): string {
+  const moves: string[] = []
+  for (let i = 1; i < path.length; i++) {
+    if (Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y) < 0.6) continue
+    const next = move(path[i - 1], path[i], moves.length === 0)
+    if (moves.at(-1) !== next) moves.push(next)
+  }
+  return moves.join(', then ')
+}
+
+const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`
+
+function blockJob({ start, path }: Player): string {
+  const end = path.at(-1) ?? start
+  const dx = end.x - start.x
+  const side = dx > 0 ? 'right' : 'left'
+  if (Math.abs(dx) > 5) return `Pull ${side} and block.`
+  if (Math.abs(dx) > 0.7) return `Block to the ${side}.`
+  return 'Block straight ahead.'
+}
+
+function defenseJob(start: Position, end: Position): string {
+  if (end.y < 1) return 'Rush the quarterback.'
+  if (Math.hypot(end.x - start.x, end.y - start.y) < 1) return 'Hold your spot.'
+  const side = Math.abs(end.x - MIDDLE) < NEAR_MIDDLE ? 'middle' : end.x < MIDDLE ? 'left' : 'right'
+  return `Cover the ${side}, ${yards(Math.round(end.y))} deep.`
+}
+
+// What a player does on this play. Built-in plays say it themselves. For a
+// coach's own play it's read from the drawing.
+export function jobOf(player: Player, play: Play): string {
+  const { id, group, side, pathType, start, path, job } = player
+  if (job) return job
+  if (side === 'defense') return defenseJob(start, path.at(-1) ?? start)
+  if (pathType === 'block') return blockJob(player)
+  const moves = pathLength(path) < 1 ? '' : describePath(path)
+  if (id === play.ballCarrier) return `Take the ball${moves && `, ${moves}`}.`
+  if (moves) return sentence(moves)
+  return group === 'OL' ? 'Pass block.' : 'Hold your spot.'
+}
+
+export type Job = { players: Player[]; text: string }
+
+// Everyone on the side being taught, with neighbors who share a job together.
+// The people with the ball come first, the line last.
+export function jobsOf(play: Play): Job[] {
+  const side = play.category === 'defense' ? 'defense' : 'offense'
+  const order: Group[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB']
+  const taught = play.players
+    .filter((player) => player.side === side)
+    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.start.x - b.start.x)
+  const jobs: Job[] = []
+  for (const player of taught) {
+    const text = jobOf(player, play)
+    const same = jobs.find((job) => job.text === text && job.players[0].group === player.group)
+    if (same) same.players.push(player)
+    else jobs.push({ players: [player], text })
+  }
+  return jobs
+}

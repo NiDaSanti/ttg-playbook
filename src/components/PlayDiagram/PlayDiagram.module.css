@@ -1,16 +1,30 @@
-/* Heavier lines so routes stay visible at this size. */
+/* Drawn like a printed play: ink on paper. The color comes when it's played. */
 .diagram {
+  --color-field: var(--color-paper);
+  --color-field-band: var(--color-paper);
+  --color-field-apron: var(--color-paper);
+  --color-field-line: var(--color-paper-line);
+  --color-first-down: var(--color-paper-line);
+  --color-scrimmage: var(--color-ink-muted);
+  --color-player: var(--color-ink);
+  --color-route: var(--color-ink);
+  --color-block: #7d8b82;
+  --color-watch: var(--color-ink-watch);
+  /* Heavier lines so routes stay visible at this size. */
   --path-width: 0.36;
   overflow: hidden;
   aspect-ratio: 53.3 / 35;
 }
 
 .offense {
-  fill: var(--color-player);
+  fill: var(--color-paper);
+  stroke: var(--color-player);
+  stroke-width: 0.3;
 }
 
 .offense.watch {
   fill: var(--color-watch);
+  stroke: var(--color-watch);
 }
 
 .defense {

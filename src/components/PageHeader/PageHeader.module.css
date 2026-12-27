@@ -59,6 +59,10 @@
     align-items: baseline;
   }
 
+  .titles:has(+ .info) {
+    min-width: 0;
+  }
+
   .title {
     font-size: 22px;
   }

@@ -1,0 +1,164 @@
+/* Upright phones: the field first, then the sheet below it, with its top edge
+   showing so you know it's there. */
+.spread {
+  --page-height: calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top));
+  --viewer-height: max(380px, calc(var(--page-height) - 92px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip;
+  background: var(--color-surface);
+}
+
+/* Lets the tabs sit between the field and the sheet. */
+.page {
+  display: contents;
+}
+
+.viewer {
+  order: 1;
+  min-width: 0;
+}
+
+.tabs {
+  order: 2;
+  min-width: 0;
+}
+
+.sheet {
+  order: 3;
+  min-width: 0;
+}
+
+.footer {
+  display: flex;
+  order: 4;
+  gap: 12px;
+  padding: 0 8px calc(12px + env(safe-area-inset-bottom));
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+.footer button {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 0;
+  font-weight: 600;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.footer .next {
+  margin-left: auto;
+}
+
+.turn {
+  display: none;
+}
+
+.headerInfo {
+  display: none;
+}
+
+/* The page comes in from the side it was turned from. */
+@keyframes forward {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
+  }
+}
+
+@keyframes back {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .forward > * {
+    animation: forward 240ms ease-out;
+  }
+
+  .back > * {
+    animation: back 240ms ease-out;
+  }
+}
+
+@media (min-width: 600px) {
+  .turn {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .footer {
+    display: none;
+  }
+}
+
+/* A phone on its side: only the field fits. Tap a player to read a job. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .spread {
+    --viewer-height: var(--page-height);
+  }
+
+  .tabs,
+  .sheet,
+  .footer {
+    display: none;
+  }
+
+  .headerInfo {
+    display: block;
+  }
+
+  .turn {
+    display: flex;
+    gap: 6px;
+  }
+}
+
+/* The smallest phones only have room for the name and the page number. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 799px) {
+  .headerInfo {
+    display: none;
+  }
+}
+
+/* A tablet held upright: field on top, sheet below, all on one screen. */
+@media (min-width: 700px) and (min-height: 501px) {
+  .spread {
+    --viewer-height: 100%;
+    grid-template-rows: minmax(300px, 1fr) auto auto;
+    height: var(--page-height);
+    min-height: 620px;
+  }
+
+  .viewer {
+    min-height: 0;
+  }
+}
+
+/* On its side: field and sheet side by side, tabs down the edge. */
+@media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) {
+  .spread {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 372px 52px;
+    min-height: 0;
+  }
+
+  .sheet {
+    order: 2;
+    overflow: hidden auto;
+  }
+
+  .tabs {
+    order: 3;
+  }
+}

@@ -1,26 +1,50 @@
-import { ArrowLeft, ClipboardPen, Pencil, Trash2 } from 'lucide-react'
-import { useMemo } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardPen, Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useEffectEvent, useMemo } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
+import { PlaySheet } from '../../components/PlaySheet/PlaySheet'
+import { SectionTabs } from '../../components/SectionTabs/SectionTabs'
 import ui from '../../components/ui/ui.module.css'
-import { plays } from '../../data/plays'
+import { bookOf } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
 import { useCustomPlays } from '../../store/customPlays'
 import { NotFound } from '../NotFound'
+import styles from './PlayPage.module.css'
 import { PlayViewer } from './PlayViewer'
 
+// One page of the playbook: the play on the field, and its sheet.
 export function PlayPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const turned: unknown = useLocation().state?.turned
   const { drafts, remove } = useCustomPlays()
-  const draft = drafts.find((option) => option.id === id)
-  const play = useMemo(
-    () => (draft ? draftToPlay(draft) : plays.find((option) => option.id === id)),
-    [draft, id],
-  )
+  const { sections, pages } = useMemo(() => bookOf(drafts.map(draftToPlay)), [drafts])
+  const index = pages.findIndex(({ play }) => play.id === id)
 
-  if (!play) return <NotFound />
+  function turn(by: 1 | -1) {
+    const next = pages[index + by]
+    if (next) navigate(`/plays/${next.play.id}`, { state: { turned: by } })
+  }
+
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    // The timeline uses the arrow keys too.
+    if (event.target instanceof HTMLInputElement || event.metaKey || event.altKey) return
+    if (event.key === 'ArrowRight') turn(1)
+    if (event.key === 'ArrowLeft') turn(-1)
+  })
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => handleKey(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
+
+  if (index === -1) return <NotFound />
+  const page = pages[index]
+  const { play, section, number } = page
+  const draft = drafts.find((option) => option.id === id)
+  const previous = pages[index - 1]?.play
+  const next = pages[index + 1]?.play
 
   function handleDelete() {
     if (!draft || !window.confirm(`Delete "${draft.name}"? This can't be undone.`)) return
@@ -32,13 +56,17 @@ export function PlayPage() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${play.category === 'defense' ? 'defense' : 'offense'}`} aria-label="All plays">
+          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${section.side}`} aria-label="All plays">
             <ArrowLeft aria-hidden />
           </Link>
         }
         title={play.name}
-        subtitle={play.category === 'defense' ? 'Defense' : 'Offense'}
-        info={<PlayInfo play={play} />}
+        subtitle={`${section.title}, page ${number} of ${pages.length}`}
+        info={
+          <div className={styles.headerInfo}>
+            <PlayInfo play={play} />
+          </div>
+        }
       >
         <Link className={ui.iconButton} to={`/game-day?log=${play.id}`} aria-label="Log result">
           <ClipboardPen size={20} aria-hidden />
@@ -58,9 +86,55 @@ export function PlayPage() {
             </button>
           </>
         )}
+        <div className={styles.turn}>
+          <button
+            type="button"
+            className={ui.iconButton}
+            aria-label="Previous page"
+            disabled={!previous}
+            onClick={() => turn(-1)}
+          >
+            <ChevronLeft aria-hidden />
+          </button>
+          <button
+            type="button"
+            className={ui.iconButton}
+            aria-label="Next page"
+            disabled={!next}
+            onClick={() => turn(1)}
+          >
+            <ChevronRight aria-hidden />
+          </button>
+        </div>
       </PageHeader>
-      <main>
-        <PlayViewer key={play.id} play={play} showBothSides={draft !== undefined} />
+      <main className={styles.spread}>
+        <div
+          key={play.id}
+          className={`${styles.page} ${turned === 1 ? styles.forward : ''} ${turned === -1 ? styles.back : ''}`}
+        >
+          <div className={styles.viewer}>
+            <PlayViewer play={play} showBothSides={draft !== undefined} onTurn={turn} />
+          </div>
+          <div className={styles.sheet}>
+            <PlaySheet page={page} />
+          </div>
+        </div>
+        <div className={styles.tabs}>
+          <SectionTabs sections={sections} active={section.id} />
+        </div>
+        {/* Phones have no room for these in the header. */}
+        <nav className={styles.footer} aria-label="Turn the page">
+          {previous && (
+            <button type="button" onClick={() => turn(-1)}>
+              <ChevronLeft size={20} aria-hidden /> <span>{previous.name}</span>
+            </button>
+          )}
+          {next && (
+            <button type="button" className={styles.next} onClick={() => turn(1)}>
+              <span>{next.name}</span> <ChevronRight size={20} aria-hidden />
+            </button>
+          )}
+        </nav>
       </main>
     </>
   )

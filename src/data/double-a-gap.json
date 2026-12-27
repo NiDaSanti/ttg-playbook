@@ -10,16 +10,16 @@
   "beats": "inside-zone",
   "stopsAt": 0.9,
   "players": [
-    {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":20.9,"y":1.2},"path":[{"x":20.9,"y":1.2,"time":0},{"x":21.2,"y":-1.5,"time":0.9}]},
-    {"id":"lt-d","label":"T","side":"defense","group":"DL","start":{"x":23.65,"y":1.2},"path":[{"x":23.65,"y":1.2,"time":0},{"x":23.7,"y":2.1,"time":0.9}]},
-    {"id":"rt-d","label":"T","side":"defense","group":"DL","start":{"x":29.65,"y":1.2},"path":[{"x":29.65,"y":1.2,"time":0},{"x":30.6,"y":2.4,"time":0.9}]},
-    {"id":"re","label":"E","side":"defense","group":"DL","start":{"x":34,"y":1.2},"path":[{"x":34,"y":1.2,"time":0},{"x":35,"y":2.2,"time":0.9}]},
-    {"id":"sam","label":"S","side":"defense","group":"LB","start":{"x":35.8,"y":4.5},"path":[{"x":35.8,"y":4.5,"time":0},{"x":36.2,"y":4.2,"time":0.9}]},
-    {"id":"mike","label":"M","side":"defense","group":"LB","start":{"x":27.65,"y":1.2},"path":[{"x":27.65,"y":1.2,"time":0},{"x":28.4,"y":-0.4,"time":0.6},{"x":28.9,"y":-0.9,"time":0.9}]},
-    {"id":"will","label":"W","side":"defense","group":"LB","start":{"x":25.65,"y":1.2},"path":[{"x":25.65,"y":1.2,"time":0},{"x":25.8,"y":2.3,"time":0.9}]},
-    {"id":"lc","label":"C","side":"defense","group":"DB","start":{"x":8.3,"y":6.5},"path":[{"x":8.3,"y":6.5,"time":0},{"x":8.5,"y":5.8,"time":0.9}]},
-    {"id":"rc","label":"C","side":"defense","group":"DB","start":{"x":45,"y":6.5},"path":[{"x":45,"y":6.5,"time":0},{"x":44.6,"y":5.2,"time":0.9}]},
-    {"id":"ss","label":"SS","side":"defense","group":"DB","start":{"x":14,"y":6.5},"path":[{"x":14,"y":6.5,"time":0},{"x":14.9,"y":5,"time":0.9}]},
-    {"id":"fs","label":"FS","side":"defense","group":"DB","start":{"x":26.65,"y":10},"path":[{"x":26.65,"y":10,"time":0},{"x":27.8,"y":6,"time":0.9}]}
+    {"id":"le","label":"E","side":"defense","group":"DL","job":"Rush the left edge.","start":{"x":20.9,"y":1.2},"path":[{"x":20.9,"y":1.2,"time":0},{"x":21.2,"y":-1.5,"time":0.9}]},
+    {"id":"lt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the left.","start":{"x":23.65,"y":1.2},"path":[{"x":23.65,"y":1.2,"time":0},{"x":23.7,"y":2.1,"time":0.9}]},
+    {"id":"rt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the right.","start":{"x":29.65,"y":1.2},"path":[{"x":29.65,"y":1.2,"time":0},{"x":30.6,"y":2.4,"time":0.9}]},
+    {"id":"re","label":"E","side":"defense","group":"DL","job":"Rush the right edge.","start":{"x":34,"y":1.2},"path":[{"x":34,"y":1.2,"time":0},{"x":35,"y":2.2,"time":0.9}]},
+    {"id":"sam","label":"S","side":"defense","group":"LB","job":"Man on Y.","start":{"x":35.8,"y":4.5},"path":[{"x":35.8,"y":4.5,"time":0},{"x":36.2,"y":4.2,"time":0.9}]},
+    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Blitz the gap to the right of the center.","start":{"x":27.65,"y":1.2},"path":[{"x":27.65,"y":1.2,"time":0},{"x":28.4,"y":-0.4,"time":0.6},{"x":28.9,"y":-0.9,"time":0.9}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","job":"Blitz the gap to the left of the center.","start":{"x":25.65,"y":1.2},"path":[{"x":25.65,"y":1.2,"time":0},{"x":25.8,"y":2.3,"time":0.9}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Man on X.","start":{"x":8.3,"y":6.5},"path":[{"x":8.3,"y":6.5,"time":0},{"x":8.5,"y":5.8,"time":0.9}]},
+    {"id":"rc","label":"C","side":"defense","group":"DB","job":"Man on Z.","start":{"x":45,"y":6.5},"path":[{"x":45,"y":6.5,"time":0},{"x":44.6,"y":5.2,"time":0.9}]},
+    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Man on H.","start":{"x":14,"y":6.5},"path":[{"x":14,"y":6.5,"time":0},{"x":14.9,"y":5,"time":0.9}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Man on R. There is no help behind you.","start":{"x":26.65,"y":10},"path":[{"x":26.65,"y":10,"time":0},{"x":27.8,"y":6,"time":0.9}]}
   ]
 }

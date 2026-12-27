@@ -19,6 +19,8 @@ export const playerSchema = z
     label: z.string().min(1),
     side: sideSchema,
     group: groupSchema,
+    // What to do on this play. Left out, it's worked out from the path.
+    job: z.string().min(1).optional(),
     start: positionSchema,
     // How the path is drawn. Left out means a route.
     pathType: z.enum(['route', 'block']).optional(),

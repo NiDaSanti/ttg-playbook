@@ -5,32 +5,16 @@ import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayCard } from '../../components/PlayCard/PlayCard'
 import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
-import { plays } from '../../data/plays'
+import { bookOf } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
 import { SITUATIONS } from '../../engine/facts'
 import { useCustomPlays } from '../../store/customPlays'
-import { situationSchema, type Play, type PlayKind, type Side } from '../../types/play'
+import { situationSchema, type Play, type Side } from '../../types/play'
 import styles from './PlayList.module.css'
 
-const SIDES: { side: Side; title: string; groups: { kind: PlayKind; title: string }[] }[] = [
-  {
-    side: 'offense',
-    title: 'Offense',
-    groups: [
-      { kind: 'run', title: 'Runs' },
-      { kind: 'play-action', title: 'Play Action' },
-      { kind: 'pass', title: 'Passes' },
-    ],
-  },
-  {
-    side: 'defense',
-    title: 'Defense',
-    groups: [
-      { kind: 'blitz', title: 'Blitzes' },
-      { kind: 'front', title: 'Fronts' },
-      { kind: 'coverage', title: 'Coverages' },
-    ],
-  },
+const SIDES: { side: Side; title: string }[] = [
+  { side: 'offense', title: 'Offense' },
+  { side: 'defense', title: 'Defense' },
 ]
 
 export function PlayList() {
@@ -53,17 +37,16 @@ export function PlayList() {
     )
   }
 
-  const sides = SIDES.map(({ side, title, groups }) => {
+  const { sections, pages } = useMemo(() => bookOf(customPlays), [customPlays])
+  const pageOf = new Map(pages.map(({ play, number }) => [play.id, number]))
+
+  const sides = SIDES.map(({ side, title }) => {
     const suits = (play: Play) => !when || play.goodOn?.includes(when)
-    const mine = customPlays.filter((play) => play.category === side)
-    const filled = [
-      { title: 'My Plays', plays: mine },
-      ...groups.map((group) => ({
-        title: group.title,
-        plays: plays.filter((play) => play.kind === group.kind),
-      })),
-    ]
-      .map((group) => ({ ...group, plays: group.plays.filter(suits) }))
+    const filled = sections
+      .filter((section) => section.side === side)
+      // A coach's own plays come first here, though they're at the back of the book.
+      .sort((a, b) => Number(b.id.startsWith('my-')) - Number(a.id.startsWith('my-')))
+      .map((section) => ({ title: section.title, plays: section.plays.filter(suits) }))
       .filter((group) => group.plays.length > 0)
     const total = filled.reduce((sum, group) => sum + group.plays.length, 0)
     return { side, title, groups: filled, total }
@@ -153,7 +136,7 @@ export function PlayList() {
               {title} <span className={styles.count}>{total}</span>
             </h2>
             {groups.map((group) => (
-              <Group key={group.title} title={group.title} plays={group.plays} />
+              <Group key={group.title} title={group.title} plays={group.plays} pageOf={pageOf} />
             ))}
           </section>
         ))}
@@ -162,7 +145,9 @@ export function PlayList() {
   )
 }
 
-function Group({ title, plays }: { title: string; plays: Play[] }) {
+type GroupProps = { title: string; plays: Play[]; pageOf: Map<string, number> }
+
+function Group({ title, plays, pageOf }: GroupProps) {
   return (
     <div className={styles.group}>
       <h3 className={styles.groupTitle}>
@@ -170,7 +155,7 @@ function Group({ title, plays }: { title: string; plays: Play[] }) {
       </h3>
       <div className={styles.grid}>
         {plays.map((play) => (
-          <PlayCard key={play.id} play={play} />
+          <PlayCard key={play.id} play={play} page={pageOf.get(play.id) ?? 0} />
         ))}
       </div>
     </div>

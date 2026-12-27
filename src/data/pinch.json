@@ -10,16 +10,16 @@
   "beats": "power",
   "stopsAt": 1.65,
   "players": [
-    {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21.6,"y":1.2},"path":[{"x":21.6,"y":1.2,"time":0},{"x":22.7,"y":2.3,"time":1}]},
-    {"id":"lt-d","label":"T","side":"defense","group":"DL","start":{"x":26.2,"y":1.3},"path":[{"x":26.2,"y":1.3,"time":0},{"x":25.6,"y":2.6,"time":1}]},
-    {"id":"rt-d","label":"T","side":"defense","group":"DL","start":{"x":29,"y":1.2},"path":[{"x":29,"y":1.2,"time":0},{"x":27.6,"y":2.8,"time":1}]},
-    {"id":"re","label":"E","side":"defense","group":"DL","start":{"x":31.6,"y":1.2},"path":[{"x":31.6,"y":1.2,"time":0},{"x":29.4,"y":3.1,"time":1}]},
-    {"id":"sam","label":"S","side":"defense","group":"LB","start":{"x":35.2,"y":1.5},"path":[{"x":35.2,"y":1.5,"time":0},{"x":36.4,"y":1.6,"time":1.65}]},
-    {"id":"mike","label":"M","side":"defense","group":"LB","start":{"x":28,"y":5},"path":[{"x":28,"y":5,"time":0},{"x":33,"y":4,"time":1.65}]},
-    {"id":"will","label":"W","side":"defense","group":"LB","start":{"x":24.4,"y":2.6},"path":[{"x":24.4,"y":2.6,"time":0},{"x":24.5,"y":-0.6,"time":0.5},{"x":27.6,"y":-3.3,"time":1.1},{"x":30.7,"y":-3.4,"time":1.65}]},
-    {"id":"lc","label":"C","side":"defense","group":"DB","start":{"x":8.3,"y":6.8},"path":[{"x":8.3,"y":6.8,"time":0},{"x":8.6,"y":7.2,"time":1.2}]},
-    {"id":"rc","label":"C","side":"defense","group":"DB","start":{"x":45,"y":6.8},"path":[{"x":45,"y":6.8,"time":0},{"x":44.2,"y":6.9,"time":1.3}]},
-    {"id":"ss","label":"SS","side":"defense","group":"DB","start":{"x":34,"y":9},"path":[{"x":34,"y":9,"time":0},{"x":34.5,"y":6.5,"time":1.65}]},
-    {"id":"fs","label":"FS","side":"defense","group":"DB","start":{"x":24,"y":13},"path":[{"x":24,"y":13,"time":0},{"x":28,"y":11,"time":1.65}]}
+    {"id":"le","label":"E","side":"defense","group":"DL","job":"Crash inside and clog the middle.","start":{"x":21.6,"y":1.2},"path":[{"x":21.6,"y":1.2,"time":0},{"x":22.7,"y":2.3,"time":1}]},
+    {"id":"lt-d","label":"T","side":"defense","group":"DL","job":"Crash inside and clog the middle.","start":{"x":26.2,"y":1.3},"path":[{"x":26.2,"y":1.3,"time":0},{"x":25.6,"y":2.6,"time":1}]},
+    {"id":"rt-d","label":"T","side":"defense","group":"DL","job":"Crash inside and clog the middle.","start":{"x":29,"y":1.2},"path":[{"x":29,"y":1.2,"time":0},{"x":27.6,"y":2.8,"time":1}]},
+    {"id":"re","label":"E","side":"defense","group":"DL","job":"Crash inside and clog the middle.","start":{"x":31.6,"y":1.2},"path":[{"x":31.6,"y":1.2,"time":0},{"x":29.4,"y":3.1,"time":1}]},
+    {"id":"sam","label":"S","side":"defense","group":"LB","job":"Hold the right edge. Nothing gets outside you.","start":{"x":35.2,"y":1.5},"path":[{"x":35.2,"y":1.5,"time":0},{"x":36.4,"y":1.6,"time":1.65}]},
+    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Read the run and go to the ball.","start":{"x":28,"y":5},"path":[{"x":28,"y":5,"time":0},{"x":33,"y":4,"time":1.65}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","job":"Shoot the gap behind the line.","start":{"x":24.4,"y":2.6},"path":[{"x":24.4,"y":2.6,"time":0},{"x":24.5,"y":-0.6,"time":0.5},{"x":27.6,"y":-3.3,"time":1.1},{"x":30.7,"y":-3.4,"time":1.65}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Take X.","start":{"x":8.3,"y":6.8},"path":[{"x":8.3,"y":6.8,"time":0},{"x":8.6,"y":7.2,"time":1.2}]},
+    {"id":"rc","label":"C","side":"defense","group":"DB","job":"Take Z.","start":{"x":45,"y":6.8},"path":[{"x":45,"y":6.8,"time":0},{"x":44.2,"y":6.9,"time":1.3}]},
+    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Come up and stop the run on the right.","start":{"x":34,"y":9},"path":[{"x":34,"y":9,"time":0},{"x":34.5,"y":6.5,"time":1.65}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep middle. Last line of defense.","start":{"x":24,"y":13},"path":[{"x":24,"y":13,"time":0},{"x":28,"y":11,"time":1.65}]}
   ]
 }

@@ -27,3 +27,7 @@
   stroke: var(--color-block);
   stroke-width: 1.4;
 }
+
+.quiet {
+  opacity: 0.2;
+}

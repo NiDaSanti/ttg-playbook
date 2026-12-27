@@ -1,0 +1,53 @@
+/* Along the top of the sheet. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow: auto hidden;
+  padding: 8px 12px 0;
+  scrollbar-width: none;
+}
+
+.tab {
+  display: grid;
+  flex: 1 0 auto;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-muted);
+  background: var(--color-surface-raised);
+  touch-action: manipulation;
+}
+
+.tab[aria-current] {
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+@media (hover: hover) {
+  .tab:not([aria-current]):hover {
+    color: var(--color-text);
+  }
+}
+
+/* Down the right edge of the sheet. */
+@media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) {
+  .tabs {
+    flex-direction: column;
+    overflow: hidden auto;
+    padding: 12px 0;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    width: 44px;
+    min-height: 84px;
+    max-height: 132px;
+    padding: 0;
+    border-radius: 0 8px 8px 0;
+    writing-mode: vertical-rl;
+  }
+}

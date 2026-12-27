@@ -10,16 +10,16 @@
   "beats": "shotgun-rb-screen",
   "stopsAt": 2.5,
   "players": [
-    {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21.2,"y":1.2},"path":[{"x":21.2,"y":1.2,"time":0},{"x":22.4,"y":4.2,"time":1.6}]},
-    {"id":"lt-d","label":"T","side":"defense","group":"DL","start":{"x":27.1,"y":1.4},"path":[{"x":27.1,"y":1.4,"time":0},{"x":27.1,"y":0.6,"time":0.9},{"x":27.3,"y":-6.9,"time":2.5}]},
-    {"id":"rt-d","label":"T","side":"defense","group":"DL","start":{"x":29.6,"y":1.2},"path":[{"x":29.6,"y":1.2,"time":0},{"x":29.6,"y":0.7,"time":0.3}]},
-    {"id":"re","label":"E","side":"defense","group":"DL","start":{"x":31.1,"y":1.2},"path":[{"x":31.1,"y":1.2,"time":0},{"x":31,"y":0.7,"time":0.3}]},
-    {"id":"sam","label":"S","side":"defense","group":"LB","start":{"x":35.5,"y":4},"path":[{"x":35.5,"y":4,"time":0},{"x":34.8,"y":6.8,"time":1.6}]},
-    {"id":"mike","label":"M","side":"defense","group":"LB","start":{"x":23,"y":4},"path":[{"x":23,"y":4,"time":0},{"x":18,"y":2.5,"time":0.9},{"x":15.5,"y":1,"time":1.4},{"x":14.6,"y":-2,"time":2},{"x":14.3,"y":-2.6,"time":2.5}]},
-    {"id":"will","label":"W","side":"defense","group":"LB","start":{"x":15.8,"y":5},"path":[{"x":15.8,"y":5,"time":0},{"x":16.8,"y":6.4,"time":0.9},{"x":17.8,"y":12.6,"time":2.5}]},
-    {"id":"lc","label":"C","side":"defense","group":"DB","start":{"x":8.2,"y":6},"path":[{"x":8.2,"y":6,"time":0},{"x":9.6,"y":13,"time":2.4}]},
-    {"id":"rc","label":"C","side":"defense","group":"DB","start":{"x":44.6,"y":6},"path":[{"x":44.6,"y":6,"time":0},{"x":43.3,"y":11.4,"time":2.4}]},
-    {"id":"ss","label":"SS","side":"defense","group":"DB","start":{"x":37,"y":13},"path":[{"x":37,"y":13,"time":0},{"x":38.5,"y":16,"time":2.4}]},
-    {"id":"fs","label":"FS","side":"defense","group":"DB","start":{"x":16,"y":14},"path":[{"x":16,"y":14,"time":0},{"x":13,"y":16.5,"time":2.4}]}
+    {"id":"le","label":"E","side":"defense","group":"DL","job":"Rush the left edge.","start":{"x":21.2,"y":1.2},"path":[{"x":21.2,"y":1.2,"time":0},{"x":22.4,"y":4.2,"time":1.6}]},
+    {"id":"lt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the left.","start":{"x":27.1,"y":1.4},"path":[{"x":27.1,"y":1.4,"time":0},{"x":27.1,"y":0.6,"time":0.9},{"x":27.3,"y":-6.9,"time":2.5}]},
+    {"id":"rt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the right.","start":{"x":29.6,"y":1.2},"path":[{"x":29.6,"y":1.2,"time":0},{"x":29.6,"y":0.7,"time":0.3}]},
+    {"id":"re","label":"E","side":"defense","group":"DL","job":"Rush over the right tackle.","start":{"x":31.1,"y":1.2},"path":[{"x":31.1,"y":1.2,"time":0},{"x":31,"y":0.7,"time":0.3}]},
+    {"id":"sam","label":"S","side":"defense","group":"LB","job":"Man on Y.","start":{"x":35.5,"y":4},"path":[{"x":35.5,"y":4,"time":0},{"x":34.8,"y":6.8,"time":1.6}]},
+    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Man on R.","start":{"x":23,"y":4},"path":[{"x":23,"y":4,"time":0},{"x":18,"y":2.5,"time":0.9},{"x":15.5,"y":1,"time":1.4},{"x":14.6,"y":-2,"time":2},{"x":14.3,"y":-2.6,"time":2.5}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","job":"Man on H.","start":{"x":15.8,"y":5},"path":[{"x":15.8,"y":5,"time":0},{"x":16.8,"y":6.4,"time":0.9},{"x":17.8,"y":12.6,"time":2.5}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Man on X.","start":{"x":8.2,"y":6},"path":[{"x":8.2,"y":6,"time":0},{"x":9.6,"y":13,"time":2.4}]},
+    {"id":"rc","label":"C","side":"defense","group":"DB","job":"Man on Z.","start":{"x":44.6,"y":6},"path":[{"x":44.6,"y":6,"time":0},{"x":43.3,"y":11.4,"time":2.4}]},
+    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Deep right half.","start":{"x":37,"y":13},"path":[{"x":37,"y":13,"time":0},{"x":38.5,"y":16,"time":2.4}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep left half.","start":{"x":16,"y":14},"path":[{"x":16,"y":14,"time":0},{"x":13,"y":16.5,"time":2.4}]}
   ]
 }

@@ -12,9 +12,11 @@ type RouteProps = {
   type?: Player['pathType']
   // Drawn heavier, in the highlight color.
   watch?: boolean
+  // Someone else's position is being studied.
+  quiet?: boolean
 }
 
-export function Route({ path, type = 'route', watch = false }: RouteProps) {
+export function Route({ path, type = 'route', watch = false, quiet = false }: RouteProps) {
   const endId = useId()
   if (path.length < 2) return null
 
@@ -44,7 +46,7 @@ export function Route({ path, type = 'route', watch = false }: RouteProps) {
           <path className={`${styles.arrow} ${watch ? styles.watch : ''}`} d="M0 1 L10 5 L0 9 L2 5 z" />
         )}
       </marker>
-      <polyline className={`${styles[type]} ${watch ? styles.watch : ''}`} points={points} markerEnd={`url(#${endId})`} />
+      <polyline className={`${styles[type]} ${watch ? styles.watch : ''} ${quiet ? styles.quiet : ''}`} points={points} markerEnd={`url(#${endId})`} />
     </>
   )
 }

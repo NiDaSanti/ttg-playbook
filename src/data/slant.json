@@ -9,33 +9,33 @@
   "goodOn": ["first", "medium", "red-zone"],
   "hotReceiver": "x",
   "players": [
-    { "id": "lt", "label": "T", "side": "offense", "group": "OL", "start": { "x": 22.65, "y": -1 }, "path": [] },
-    { "id": "lg", "label": "G", "side": "offense", "group": "OL", "start": { "x": 24.65, "y": -1 }, "path": [] },
-    { "id": "c", "label": "C", "side": "offense", "group": "OL", "start": { "x": 26.65, "y": -1 }, "path": [] },
-    { "id": "rg", "label": "G", "side": "offense", "group": "OL", "start": { "x": 28.65, "y": -1 }, "path": [] },
-    { "id": "rt", "label": "T", "side": "offense", "group": "OL", "start": { "x": 30.65, "y": -1 }, "path": [] },
+    { "id": "lt", "label": "T", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 22.65, "y": -1 }, "path": [] },
+    { "id": "lg", "label": "G", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 24.65, "y": -1 }, "path": [] },
+    { "id": "c", "label": "C", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 26.65, "y": -1 }, "path": [] },
+    { "id": "rg", "label": "G", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 28.65, "y": -1 }, "path": [] },
+    { "id": "rt", "label": "T", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 30.65, "y": -1 }, "path": [] },
     {
-      "id": "x", "label": "X", "side": "offense", "group": "WR", "start": { "x": 8, "y": -1 },
+      "id": "x", "label": "X", "side": "offense", "group": "WR", "job": "Slant. Run up 3 yards, then break inside.", "start": { "x": 8, "y": -1 },
       "path": [{ "x": 8, "y": -1, "time": 0 }, { "x": 8, "y": 3, "time": 0.7 }, { "x": 15, "y": 8, "time": 1.9 }]
     },
     {
-      "id": "h", "label": "H", "side": "offense", "group": "WR", "start": { "x": 14, "y": -2 },
+      "id": "h", "label": "H", "side": "offense", "group": "WR", "job": "Flat. Break outside, 3 yards deep.", "start": { "x": 14, "y": -2 },
       "path": [{ "x": 14, "y": -2, "time": 0 }, { "x": 12, "y": 0.5, "time": 0.6 }, { "x": 4, "y": 2.5, "time": 1.9 }]
     },
     {
-      "id": "z", "label": "Z", "side": "offense", "group": "WR", "start": { "x": 45, "y": -2 },
+      "id": "z", "label": "Z", "side": "offense", "group": "WR", "job": "Slant. Run up 3 yards, then break inside.", "start": { "x": 45, "y": -2 },
       "path": [{ "x": 45, "y": -2, "time": 0 }, { "x": 45, "y": 3, "time": 0.8 }, { "x": 38, "y": 8, "time": 2 }]
     },
     {
-      "id": "y", "label": "Y", "side": "offense", "group": "TE", "start": { "x": 32.65, "y": -1 },
+      "id": "y", "label": "Y", "side": "offense", "group": "TE", "job": "Run up 5 yards.", "start": { "x": 32.65, "y": -1 },
       "path": [{ "x": 32.65, "y": -1, "time": 0 }, { "x": 32.65, "y": 5, "time": 1.2 }]
     },
     {
-      "id": "qb", "label": "Q", "side": "offense", "group": "QB", "start": { "x": 26.65, "y": -5 },
+      "id": "qb", "label": "Q", "side": "offense", "group": "QB", "job": "Drop 2 yards. Throw to a slant as it breaks.", "start": { "x": 26.65, "y": -5 },
       "path": [{ "x": 26.65, "y": -5, "time": 0 }, { "x": 26.65, "y": -7, "time": 0.8 }]
     },
     {
-      "id": "rb", "label": "R", "side": "offense", "group": "RB", "pathType": "block", "start": { "x": 23.5, "y": -5 },
+      "id": "rb", "label": "R", "side": "offense", "group": "RB", "job": "Block to the left.", "pathType": "block", "start": { "x": 23.5, "y": -5 },
       "path": [{ "x": 23.5, "y": -5, "time": 0 }, { "x": 22.65, "y": -3.5, "time": 0.7 }]
     },
     {"id": "le", "label": "E", "side": "defense", "group": "DL", "start": {"x": 21.6, "y": 1.2}, "path": [{"x": 21.6, "y": 1.2, "time": 0}, {"x": 21.6, "y": 0.7, "time": 0.3}]},

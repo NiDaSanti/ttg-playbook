@@ -34,6 +34,13 @@
   /* Only for who to watch, so the eye goes there first. */
   --color-watch: #ff8a33;
 
+  /* The printed page */
+  --color-paper: #f6f8f5;
+  --color-paper-line: #d3dbd4;
+  --color-ink: #14201a;
+  --color-ink-muted: #56645b;
+  --color-ink-watch: #c8470b;
+
   --font-heading: 'Saira Condensed', system-ui, sans-serif;
   --font-body: 'Saira Semi Condensed', system-ui, sans-serif;
 

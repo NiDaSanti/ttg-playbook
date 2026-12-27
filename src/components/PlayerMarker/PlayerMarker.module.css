@@ -34,3 +34,13 @@
 .label.onWatch {
   fill: var(--color-on-accent);
 }
+
+.quiet {
+  opacity: 0.35;
+}
+
+.ring {
+  fill: none;
+  stroke: var(--color-first-down);
+  stroke-width: 0.22;
+}

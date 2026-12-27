@@ -1,0 +1,112 @@
+import { Link } from 'react-router'
+import type { Page } from '../../data/book'
+import { matchupsOf } from '../../data/plays'
+import { SITUATIONS, factsOf, playersToWatch } from '../../engine/facts'
+import { jobsOf, positionName } from '../../engine/jobs'
+import { recordOf } from '../../engine/results'
+import { useMyPosition } from '../../store/myPosition'
+import { useResults } from '../../store/results'
+import styles from './PlaySheet.module.css'
+
+// The printed side of a page: what the play is, and everyone's job on it.
+export function PlaySheet({ page }: { page: Page }) {
+  const { play, number } = page
+  const { mine, pick } = useMyPosition()
+  const { beats, losesTo } = matchupsOf(play)
+  const { tries, wins, averageYards } = recordOf(
+    play.id,
+    useResults((state) => state.results),
+  )
+  const jobs = jobsOf(play)
+  const teammates = jobs.flatMap((job) => job.players)
+  const watched = playersToWatch(play)
+  const isMine = (player: { id: string; label: string }) =>
+    player.id === mine?.id && player.label === mine.label
+  const studying = teammates.some(isMine)
+
+  const role = play.hotReceiver
+    ? { id: play.hotReceiver, name: 'Hot receiver' }
+    : { id: play.ballCarrier, name: 'Ball carrier' }
+
+  return (
+    <article className={styles.sheet} aria-label={`${play.name}, page ${number}`}>
+      {play.description && <p className={styles.description}>{play.description}</p>}
+
+      <dl className={styles.facts}>
+        {factsOf(play).map(({ label, value }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+        {tries > 0 && (
+          <>
+            <div>
+              <dt>Worked</dt>
+              <dd>
+                {wins} of {tries}
+              </dd>
+            </div>
+            <div>
+              <dt>Average</dt>
+              <dd>{averageYards.toFixed(1).replace('-', '−')} yd</dd>
+            </div>
+          </>
+        )}
+      </dl>
+
+      <div className={styles.jobsHeader}>
+        <h2>Assignments</h2>
+        {studying && (
+          <button type="button" className={styles.everyone} onClick={() => pick()}>
+            Show everyone
+          </button>
+        )}
+      </div>
+      <ul className={styles.jobs}>
+        {jobs.map(({ players, text }) => (
+          <li
+            key={players[0].id}
+            className={studying && !players.some(isMine) ? styles.quiet : undefined}
+          >
+            <span className={styles.badges}>
+              {players.map((player) => (
+                <button
+                  key={player.id}
+                  type="button"
+                  className={`${styles.badge} ${watched.has(player.id) ? styles.watch : ''}`}
+                  aria-label={positionName(player, teammates)}
+                  aria-pressed={isMine(player)}
+                  onClick={() => pick(isMine(player) ? undefined : player)}
+                >
+                  {player.label}
+                </button>
+              ))}
+            </span>
+            <span className={styles.job}>
+              {players.some(({ id }) => id === role.id) && <strong>{role.name}. </strong>}
+              {text}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <footer className={styles.notes}>
+        {play.goodOn && (
+          <p>Good on {play.goodOn.map((situation) => SITUATIONS[situation]).join(', ')}</p>
+        )}
+        {beats && (
+          <p>
+            Beats <Link to={`/plays/${beats.id}`}>{beats.name}</Link>
+          </p>
+        )}
+        {losesTo && (
+          <p>
+            Loses to <Link to={`/plays/${losesTo.id}`}>{losesTo.name}</Link>
+          </p>
+        )}
+        <p className={styles.number}>{number}</p>
+      </footer>
+    </article>
+  )
+}

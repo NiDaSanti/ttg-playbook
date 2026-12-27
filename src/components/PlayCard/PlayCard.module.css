@@ -1,19 +1,17 @@
 .card {
+  position: relative;
   display: block;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  border-radius: 6px;
+  color: var(--color-ink);
+  background: var(--color-paper);
   touch-action: manipulation;
-  transition:
-    border-color 150ms,
-    background-color 150ms;
+  transition: box-shadow 150ms;
 }
 
 @media (hover: hover) {
   .card:hover {
-    border-color: var(--color-accent);
-    background: var(--color-surface-raised);
+    box-shadow: 0 0 0 3px var(--color-accent);
   }
 }
 
@@ -27,7 +25,7 @@
 }
 
 .name {
-  margin-top: 9px;
+  padding-top: 8px;
   font-family: var(--font-heading);
   font-size: 19px;
   font-weight: 600;
@@ -35,13 +33,31 @@
 }
 
 .summary {
-  margin-bottom: 10px;
+  margin: 0 30px 10px 12px;
   font-size: 13px;
   line-height: 1.4;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
+}
+
+/* Where a book puts it. */
+.page {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  .page {
+    top: 6px;
+    right: 7px;
+    bottom: auto;
+    font-size: 13px;
+  }
+
   .name {
     margin: 1px 7px 2px;
     font-size: 14px;

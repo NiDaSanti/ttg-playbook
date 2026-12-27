@@ -10,16 +10,16 @@
   "beats": "play-action-boot",
   "stopsAt": 2.2,
   "players": [
-    {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21,"y":1.2},"path":[{"x":21,"y":1.2,"time":0},{"x":19.4,"y":-2.5,"time":1},{"x":18.2,"y":-6.4,"time":2.2}]},
-    {"id":"lt-d","label":"T","side":"defense","group":"DL","start":{"x":25,"y":1.2},"path":[{"x":25,"y":1.2,"time":0},{"x":25.9,"y":1.9,"time":1}]},
-    {"id":"rt-d","label":"T","side":"defense","group":"DL","start":{"x":29,"y":1.2},"path":[{"x":29,"y":1.2,"time":0},{"x":29.4,"y":1.9,"time":1}]},
-    {"id":"re","label":"E","side":"defense","group":"DL","start":{"x":35,"y":1.2},"path":[{"x":35,"y":1.2,"time":0},{"x":34.4,"y":-2.5,"time":1.2},{"x":32.8,"y":-4,"time":2.2}]},
-    {"id":"sam","label":"S","side":"defense","group":"LB","start":{"x":36,"y":3.5},"path":[{"x":36,"y":3.5,"time":0},{"x":33,"y":5.5,"time":2.2}]},
-    {"id":"mike","label":"M","side":"defense","group":"LB","start":{"x":26.65,"y":4.5},"path":[{"x":26.65,"y":4.5,"time":0},{"x":26.65,"y":6,"time":1},{"x":23,"y":7.4,"time":2.2}]},
-    {"id":"will","label":"W","side":"defense","group":"LB","start":{"x":15.5,"y":4.5},"path":[{"x":15.5,"y":4.5,"time":0},{"x":13.5,"y":3,"time":0.7},{"x":6.5,"y":4.6,"time":2.2}]},
-    {"id":"lc","label":"C","side":"defense","group":"DB","start":{"x":8.4,"y":6.5},"path":[{"x":8.4,"y":6.5,"time":0},{"x":8.9,"y":15,"time":2.2}]},
-    {"id":"rc","label":"C","side":"defense","group":"DB","start":{"x":45,"y":6.5},"path":[{"x":45,"y":6.5,"time":0},{"x":43.2,"y":13.8,"time":2.2}]},
-    {"id":"ss","label":"SS","side":"defense","group":"DB","start":{"x":33,"y":9},"path":[{"x":33,"y":9,"time":0},{"x":29,"y":10,"time":2.2}]},
-    {"id":"fs","label":"FS","side":"defense","group":"DB","start":{"x":22,"y":13},"path":[{"x":22,"y":13,"time":0},{"x":18,"y":14,"time":2.2}]}
+    {"id":"le","label":"E","side":"defense","group":"DL","job":"Stay wide and wait. Q cannot get outside you.","start":{"x":21,"y":1.2},"path":[{"x":21,"y":1.2,"time":0},{"x":19.4,"y":-2.5,"time":1},{"x":18.2,"y":-6.4,"time":2.2}]},
+    {"id":"lt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the left.","start":{"x":25,"y":1.2},"path":[{"x":25,"y":1.2,"time":0},{"x":25.9,"y":1.9,"time":1}]},
+    {"id":"rt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the right.","start":{"x":29,"y":1.2},"path":[{"x":29,"y":1.2,"time":0},{"x":29.4,"y":1.9,"time":1}]},
+    {"id":"re","label":"E","side":"defense","group":"DL","job":"Stay wide and wait. Q cannot get outside you.","start":{"x":35,"y":1.2},"path":[{"x":35,"y":1.2,"time":0},{"x":34.4,"y":-2.5,"time":1.2},{"x":32.8,"y":-4,"time":2.2}]},
+    {"id":"sam","label":"S","side":"defense","group":"LB","job":"Short zone on the right.","start":{"x":36,"y":3.5},"path":[{"x":36,"y":3.5,"time":0},{"x":33,"y":5.5,"time":2.2}]},
+    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Short middle. Watch for Y crossing.","start":{"x":26.65,"y":4.5},"path":[{"x":26.65,"y":4.5,"time":0},{"x":26.65,"y":6,"time":1},{"x":23,"y":7.4,"time":2.2}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","job":"Left flat. Take H.","start":{"x":15.5,"y":4.5},"path":[{"x":15.5,"y":4.5,"time":0},{"x":13.5,"y":3,"time":0.7},{"x":6.5,"y":4.6,"time":2.2}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Stay with X deep.","start":{"x":8.4,"y":6.5},"path":[{"x":8.4,"y":6.5,"time":0},{"x":8.9,"y":15,"time":2.2}]},
+    {"id":"rc","label":"C","side":"defense","group":"DB","job":"Stay with Z deep.","start":{"x":45,"y":6.5},"path":[{"x":45,"y":6.5,"time":0},{"x":43.2,"y":13.8,"time":2.2}]},
+    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Middle, 10 yards deep.","start":{"x":33,"y":9},"path":[{"x":33,"y":9,"time":0},{"x":29,"y":10,"time":2.2}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep help on the left.","start":{"x":22,"y":13},"path":[{"x":22,"y":13,"time":0},{"x":18,"y":14,"time":2.2}]}
   ]
 }
