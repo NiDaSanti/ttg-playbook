@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "front",
   "description": "The four linemen crash inside to clog the middle while Will shoots the gap behind them.",
+  "goodOn": ["short", "red-zone"],
+  "rushers": ["le", "lt-d", "rt-d", "re", "will"],
   "beats": "power",
   "stopsAt": 1.65,
   "players": [

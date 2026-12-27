@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "blitz",
   "description": "Sam and Mike rush while the left end drops into the throwing lane. Zone behind it, three deep.",
+  "goodOn": ["medium", "long"],
+  "rushers": ["lt-d", "rt-d", "re", "sam", "mike"],
   "beats": "slant",
   "stopsAt": 2,
   "players": [

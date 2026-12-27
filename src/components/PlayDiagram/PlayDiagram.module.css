@@ -1,0 +1,24 @@
+/* Heavier lines so routes stay visible at this size. */
+.diagram {
+  --path-width: 0.36;
+  overflow: hidden;
+  aspect-ratio: 53.3 / 35;
+}
+
+.offense {
+  fill: var(--color-player);
+}
+
+.offense.watch {
+  fill: var(--color-watch);
+}
+
+.defense {
+  fill: none;
+  stroke: var(--color-player);
+  stroke-width: 0.38;
+}
+
+.defense.watch {
+  stroke: var(--color-watch);
+}

@@ -40,7 +40,7 @@
 
 .title {
   overflow: hidden;
-  font-size: 26px;
+  font-size: 28px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

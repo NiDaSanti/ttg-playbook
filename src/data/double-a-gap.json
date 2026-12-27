@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "blitz",
   "description": "Mike and Will attack both sides of the center. Everyone else is in man, with nobody deep.",
+  "goodOn": ["long", "red-zone"],
+  "rushers": ["le", "lt-d", "rt-d", "re", "mike", "will"],
   "beats": "inside-zone",
   "stopsAt": 0.9,
   "players": [

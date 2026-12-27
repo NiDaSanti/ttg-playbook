@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "coverage",
   "description": "Zone. Both corners and the free safety each take a deep third, so nothing gets behind them.",
+  "goodOn": ["first"],
+  "rushers": ["le", "lt-d", "rt-d", "re"],
   "beats": "play-action-post",
   "players": [
     {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21.6,"y":1.2},"path":[{"x":21.6,"y":1.2,"time":0},{"x":21.6,"y":1.9,"time":0.6}]},

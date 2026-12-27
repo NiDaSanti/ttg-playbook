@@ -5,6 +5,7 @@
   "category": "offense",
   "kind": "pass",
   "description": "H and Y cross close together over the middle to shake off man coverage.",
+  "goodOn": ["short", "medium"],
   "hotReceiver": "h",
   "beats": "corner-blitz",
   "players": [

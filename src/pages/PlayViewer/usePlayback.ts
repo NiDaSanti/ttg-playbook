@@ -3,13 +3,16 @@ import { toTransform } from '../../engine/coords'
 import { playDuration, positionAt } from '../../engine/motion'
 import type { Play } from '../../types/play'
 
-// One clock for the whole play. Markers and the progress bar move through
-// refs, so React doesn't re-render on each frame.
+// One clock for the whole play. Markers and the timeline move through refs,
+// so React doesn't re-render on each frame.
 export function usePlayback(play: Play) {
   const [isPlaying, setIsPlaying] = useState(false)
+  const [isSlow, setIsSlow] = useState(false)
   const time = useRef(0)
   const markers = useRef(new Map<string, SVGGElement>())
   const progress = useRef<HTMLDivElement>(null)
+  const slider = useRef<HTMLInputElement>(null)
+  const clock = useRef<HTMLSpanElement>(null)
   const duration = playDuration(play)
 
   const draw = useCallback(() => {
@@ -21,6 +24,8 @@ export function usePlayback(play: Play) {
     if (progress.current) {
       progress.current.style.transform = `scaleX(${duration > 0 ? time.current / duration : 0})`
     }
+    if (slider.current) slider.current.value = String(time.current)
+    if (clock.current) clock.current.textContent = time.current.toFixed(1)
   }, [play, duration])
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export function usePlayback(play: Play) {
 
     function tick(now: number) {
       // Capped, so the play doesn't jump ahead after the tab was hidden.
-      const elapsed = last === undefined ? 0 : Math.min(now - last, 100) / 1000
+      const elapsed = last === undefined ? 0 : (Math.min(now - last, 100) / 1000) * (isSlow ? 0.5 : 1)
       last = now
       time.current = Math.min(duration, time.current + elapsed)
       draw()
@@ -40,7 +45,7 @@ export function usePlayback(play: Play) {
 
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [isPlaying, duration, draw])
+  }, [isPlaying, isSlow, duration, draw])
 
   function toggle() {
     if (!isPlaying && time.current >= duration) time.current = 0
@@ -53,10 +58,29 @@ export function usePlayback(play: Play) {
     draw()
   }
 
+  // Dragging the timeline holds the play wherever the finger is.
+  function seek(to: number) {
+    setIsPlaying(false)
+    time.current = to
+    draw()
+  }
+
   const registerMarker = useCallback((id: string, element: SVGGElement | null) => {
     if (element) markers.current.set(id, element)
     else markers.current.delete(id)
   }, [])
 
-  return { isPlaying, toggle, restart, registerMarker, progress }
+  return {
+    isPlaying,
+    isSlow,
+    duration,
+    toggle,
+    toggleSlow: () => setIsSlow(!isSlow),
+    restart,
+    seek,
+    registerMarker,
+    progress,
+    slider,
+    clock,
+  }
 }

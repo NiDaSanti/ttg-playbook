@@ -6,6 +6,7 @@
   "kind": "pass",
   "beats": "sam-edge",
   "description": "Quick throw. X and Z break inside while H runs to the flat to pull a defender away.",
+  "goodOn": ["first", "medium", "red-zone"],
   "hotReceiver": "x",
   "players": [
     { "id": "lt", "label": "T", "side": "offense", "group": "OL", "start": { "x": 22.65, "y": -1 }, "path": [] },

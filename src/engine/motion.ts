@@ -27,6 +27,13 @@ export function stopPlayersAt(players: Player[], time = Infinity): Player[] {
   })
 }
 
+// How far a path travels, in yards.
+export function pathLength(path: Position[]) {
+  return path
+    .slice(1)
+    .reduce((sum, { x, y }, i) => sum + Math.hypot(x - path[i].x, y - path[i].y), 0)
+}
+
 // When the last player stops moving.
 export function playDuration({ players }: Play): number {
   return Math.max(0, ...players.flatMap(({ path }) => path.map((point) => point.time)))

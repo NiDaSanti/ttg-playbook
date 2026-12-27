@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "front",
   "description": "Both ends stay wide and wait instead of chasing the run, so the quarterback has nowhere to roll.",
+  "goodOn": ["first", "short"],
+  "rushers": ["le", "lt-d", "rt-d", "re"],
   "beats": "play-action-boot",
   "stopsAt": 2.2,
   "players": [

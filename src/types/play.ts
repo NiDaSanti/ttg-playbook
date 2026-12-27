@@ -44,6 +44,9 @@ export function canBeHot(group: Group): boolean {
 // How plays are grouped on the dashboard. The first three are offense.
 export const kindSchema = z.enum(['run', 'play-action', 'pass', 'blitz', 'front', 'coverage'])
 
+// The downs a play suits.
+export const situationSchema = z.enum(['first', 'short', 'medium', 'long', 'red-zone'])
+
 export const playSchema = z
   .object({
     id: z.string().min(1),
@@ -66,12 +69,29 @@ export const playSchema = z
     description: z.string().optional(),
     // Id of the player to throw to right away if a blitz comes.
     hotReceiver: z.string().min(1).optional(),
+    // Id of the player who runs the ball.
+    ballCarrier: z.string().min(1).optional(),
+    // Ids of the defenders who go after the ball instead of covering.
+    rushers: z.array(z.string().min(1)).optional(),
+    // When to call it.
+    goodOn: z.array(situationSchema).optional(),
   })
   .refine(
     ({ hotReceiver, players }) =>
       hotReceiver === undefined ||
       players.some((player) => player.id === hotReceiver && canBeHot(player.group)),
     { path: ['hotReceiver'], message: 'Hot receiver must be a WR, TE or RB in the play' },
+  )
+  .refine(
+    ({ ballCarrier, players }) =>
+      ballCarrier === undefined ||
+      players.some((player) => player.id === ballCarrier && player.side === 'offense'),
+    { path: ['ballCarrier'], message: 'Ball carrier must be on offense in the play' },
+  )
+  .refine(
+    ({ rushers = [], players }) =>
+      rushers.every((id) => players.some((player) => player.id === id && player.side === 'defense')),
+    { path: ['rushers'], message: 'Rushers must be defenders in the play' },
   )
 
 export type Position = z.infer<typeof positionSchema>
@@ -80,4 +100,5 @@ export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>
 export type Player = z.infer<typeof playerSchema>
 export type PlayKind = z.infer<typeof kindSchema>
+export type Situation = z.infer<typeof situationSchema>
 export type Play = z.infer<typeof playSchema>

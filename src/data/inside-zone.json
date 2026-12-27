@@ -5,6 +5,8 @@
   "category": "offense",
   "kind": "run",
   "description": "Inside run. The line steps right together and R hits the gap to the right of the center.",
+  "goodOn": ["first", "short"],
+  "ballCarrier": "rb",
   "beats": "2-man",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":22.8,"y":0.4,"time":0.7},{"x":22.8,"y":2.2,"time":1.6}]},

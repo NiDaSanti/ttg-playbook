@@ -280,12 +280,12 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 key={player.id}
                 path={[player.start, ...player.points]}
                 type={player.pathType}
-                hot={player.hot}
+                watch={player.hot}
               />
             ))}
             {selected && <Selection player={selected} />}
             {players.map((player) => (
-              <PlayerMarker key={player.id} player={player} hot={player.hot} />
+              <PlayerMarker key={player.id} player={player} watch={player.hot} />
             ))}
           </Field>
         </div>

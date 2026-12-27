@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "coverage",
   "description": "Zone. Two safeties split the deep field while both corners stay short to take away the flats.",
+  "goodOn": ["medium", "long"],
+  "rushers": ["le", "lt-d", "rt-d", "re"],
   "beats": "pistol-curl-flat",
   "players": [
     {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21.2,"y":1.2},"path":[{"x":21.2,"y":1.2,"time":0},{"x":21.6,"y":0.7,"time":0.3}]},

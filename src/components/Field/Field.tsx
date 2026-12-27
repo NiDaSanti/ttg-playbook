@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import { useId, type ComponentProps } from 'react'
 import { FIELD_WIDTH, toSvg, type View } from '../../engine/coords'
 import styles from './Field.module.css'
 
@@ -9,10 +9,17 @@ const TICK = 0.67
 const BACK = 60
 const FRONT = 80
 const APRON = 80
+// The ball sits on the offense's own 40, so the painted numbers have a place.
+const BALL_ON = 40
+const NUMBERS_FROM_SIDELINE = 8
+const FIRST_DOWN = 10
 
 const yards = Array.from({ length: BACK + FRONT - 1 }, (_, i) => i + 1 - BACK)
 const lines = yards.filter((yard) => yard % 5 === 0)
 const ticks = yards.filter((yard) => yard % 5 !== 0)
+const numbers = lines
+  .map((yard) => ({ yard, number: 50 - Math.abs(50 - (BALL_ON + yard)) }))
+  .filter(({ number }) => number >= 10 && number % 10 === 0)
 const top = toSvg({ x: 0, y: FRONT }).y
 const height = FRONT + BACK
 
@@ -31,6 +38,7 @@ export function Field({ children, className = '', simple = false, view, ...props
     ...HASHES.map((hash) => hash - TICK / 2),
     FIELD_WIDTH - 0.5 - TICK,
   ]
+  const lightId = useId()
   // Small drawings run edge to edge instead of showing out of bounds.
   const left = simple ? -APRON : 0
   const width = FIELD_WIDTH - left * 2
@@ -63,6 +71,35 @@ export function Field({ children, className = '', simple = false, view, ...props
             height={5}
           />
         ))}
+      {!simple && (
+        <>
+          {/* Stadium light, brightest around the ball. */}
+          <radialGradient
+            id={lightId}
+            gradientUnits="userSpaceOnUse"
+            cx={FIELD_WIDTH / 2}
+            cy={toSvg({ x: 0, y: 6 }).y}
+            r={38}
+          >
+            <stop className={styles.light} offset="0" stopOpacity="0.38" />
+            <stop className={styles.light} offset="1" stopOpacity="0" />
+          </radialGradient>
+          <rect y={top} width={FIELD_WIDTH} height={height} fill={`url(#${lightId})`} />
+          {numbers.map(({ yard, number }) =>
+            // Each number faces its own sideline.
+            [NUMBERS_FROM_SIDELINE, FIELD_WIDTH - NUMBERS_FROM_SIDELINE].map((x, i) => (
+              <text
+                key={`${yard}-${i}`}
+                className={styles.number}
+                transform={`translate(${x} ${toSvg({ x, y: yard }).y}) rotate(${i ? -90 : 90})`}
+                aria-hidden="true"
+              >
+                {number}
+              </text>
+            )),
+          )}
+        </>
+      )}
       {!simple &&
         tickColumns.map((x) => (
           <path
@@ -75,10 +112,18 @@ export function Field({ children, className = '', simple = false, view, ...props
         className={styles.line}
         d={lines.map((yard) => `M${left} ${toSvg({ x: 0, y: yard }).y}h${width}`).join('')}
       />
-      <path
-        className={styles.scrimmage}
-        d={`M${left} ${toSvg({ x: 0, y: 0 }).y}h${width}`}
-      />
+      {[
+        { yard: 0, className: styles.scrimmage },
+        { yard: FIRST_DOWN, className: styles.firstDown },
+      ].map(({ yard, className }) => {
+        const d = `M${left} ${toSvg({ x: 0, y: yard }).y}h${width}`
+        return (
+          <g key={yard}>
+            <path className={`${className} ${styles.glow}`} d={d} />
+            <path className={className} d={d} />
+          </g>
+        )
+      })}
       {!simple && (
         <path
           className={styles.sideline}

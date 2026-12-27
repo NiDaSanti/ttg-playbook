@@ -5,6 +5,7 @@
   "category": "offense",
   "kind": "pass",
   "description": "Let the rush come, then throw short to R behind three linemen on the left.",
+  "goodOn": ["long"],
   "hotReceiver": "rb",
   "beats": "fire-zone",
   "players": [

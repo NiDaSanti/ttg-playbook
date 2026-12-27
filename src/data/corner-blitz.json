@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "blitz",
   "description": "The right corner attacks off the edge and the strong safety takes Z. Man coverage elsewhere.",
+  "goodOn": ["first", "short"],
+  "rushers": ["le", "lt-d", "rt-d", "re", "rc"],
   "beats": "toss-sweep",
   "stopsAt": 1.6,
   "players": [

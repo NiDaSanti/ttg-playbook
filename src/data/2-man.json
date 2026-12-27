@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "coverage",
   "description": "Man coverage on all five receivers, with two safeties deep to help. Only four rush.",
+  "goodOn": ["medium", "long"],
+  "rushers": ["le", "lt-d", "rt-d", "re"],
   "beats": "shotgun-rb-screen",
   "stopsAt": 2.5,
   "players": [

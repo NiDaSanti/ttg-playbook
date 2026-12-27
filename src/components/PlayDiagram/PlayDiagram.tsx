@@ -1,0 +1,54 @@
+import { standardView, toSvg } from '../../engine/coords'
+import { playersToWatch } from '../../engine/facts'
+import { pathLength } from '../../engine/motion'
+import type { Play } from '../../types/play'
+import { Field } from '../Field/Field'
+import { Route } from '../Route/Route'
+import styles from './PlayDiagram.module.css'
+
+// Shorter paths, in yards, would only cover the player at this size.
+const MIN_PATH = 2.5
+
+// A play drawn small. Labels would be unreadable, so players are plain shapes.
+export function PlayDiagram({ play }: { play: Play }) {
+  const watched = playersToWatch(play)
+  // Players to watch are drawn last, so nothing crosses over them.
+  const taught = play.players
+    .filter((player) => (player.side === 'defense') === (play.category === 'defense'))
+    .sort((a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)))
+  return (
+    <div className={styles.diagram} aria-hidden="true">
+      <Field simple view={standardView(taught.flatMap(({ start, path }) => [start, ...path]))}>
+        {taught
+          .filter((player) => pathLength(player.path) >= MIN_PATH)
+          .map((player) => (
+            <Route
+              key={player.id}
+              path={player.path}
+              type={player.pathType}
+              watch={watched.has(player.id)}
+            />
+          ))}
+        {taught.map((player) => {
+          const { x, y } = toSvg(player.start)
+          const watch = watched.has(player.id) ? styles.watch : ''
+          return player.side === 'offense' ? (
+            <circle
+              key={player.id}
+              className={`${styles.offense} ${watch}`}
+              cx={x}
+              cy={y}
+              r={0.7}
+            />
+          ) : (
+            <path
+              key={player.id}
+              className={`${styles.defense} ${watch}`}
+              d={`M${x - 0.7} ${y - 0.7} l1.4 1.4 m0 -1.4 l-1.4 1.4`}
+            />
+          )
+        })}
+      </Field>
+    </div>
+  )
+}

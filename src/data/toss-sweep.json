@@ -5,6 +5,8 @@
   "category": "offense",
   "kind": "run",
   "description": "Outside run. Q tosses it to R, who gets wide behind F and the pulling right tackle.",
+  "goodOn": ["first"],
+  "ballCarrier": "rb",
   "beats": "double-a-gap",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":24.4,"y":1,"time":1}]},

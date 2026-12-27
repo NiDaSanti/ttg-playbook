@@ -5,6 +5,8 @@
   "category": "offense",
   "kind": "run",
   "description": "Inside run. The left guard pulls and F kicks out the edge. R follows them off the right side.",
+  "goodOn": ["short", "red-zone"],
+  "ballCarrier": "rb",
   "beats": "edge-contain",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":23.4,"y":0.6,"time":1}]},

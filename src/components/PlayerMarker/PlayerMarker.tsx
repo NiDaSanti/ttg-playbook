@@ -5,22 +5,22 @@ import styles from './PlayerMarker.module.css'
 
 type PlayerMarkerProps = {
   player: Pick<Player, 'id' | 'label' | 'side' | 'start'>
-  // The hot receiver is filled in.
-  hot?: boolean
+  // Drawn in the highlight color.
+  watch?: boolean
   // The viewer moves the marker through this ref on every frame.
   ref?: Ref<SVGGElement>
 }
 
-export function PlayerMarker({ player, hot = false, ref }: PlayerMarkerProps) {
+export function PlayerMarker({ player, watch = false, ref }: PlayerMarkerProps) {
   const isOffense = player.side === 'offense'
   return (
     <g ref={ref} data-player={player.id} transform={toTransform(player.start)}>
       {isOffense ? (
-        <circle className={`${styles.offense} ${hot ? styles.hot : ''}`} r={0.86} />
+        <circle className={`${styles.offense} ${watch ? styles.watch : ''}`} r={0.86} />
       ) : (
-        <path className={styles.defense} d="M-0.6 -0.6 L0.6 0.6 M0.6 -0.6 L-0.6 0.6" />
+        <path className={`${styles.defense} ${watch ? styles.watch : ''}`} d="M-0.6 -0.6 L0.6 0.6 M0.6 -0.6 L-0.6 0.6" />
       )}
-      <text className={styles.label} y={isOffense ? 0 : -1.5}>
+      <text className={`${styles.label} ${watch && isOffense ? styles.onWatch : ''}`} y={isOffense ? 0 : -1.5}>
         {player.label}
       </text>
     </g>

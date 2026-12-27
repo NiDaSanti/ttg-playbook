@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "blitz",
   "description": "Sam rushes off the offense's right edge. Man coverage behind it, with one safety deep.",
+  "goodOn": ["medium", "long"],
+  "rushers": ["le", "lt-d", "rt-d", "re", "sam"],
   "beats": "shotgun-mesh",
   "stopsAt": 2.1,
   "players": [

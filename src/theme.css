@@ -1,38 +1,43 @@
-/* Every color and font in the app. Placeholder values until Los picks the finals. */
+/* Every color and font in the app. A night game: dark stadium, lit turf, and
+   the colors painted on it. Placeholder values until Los picks the finals. */
 :root {
-  /* Brand */
-  --color-black: #0a0a0c;
-  --color-red: #d0021b;
-  --color-white: #ffffff;
-
   /* App */
-  --color-bg: var(--color-black);
-  --color-surface: #131316;
-  --color-surface-raised: #1e1e23;
-  --color-border: #2a2a30;
-  --color-text: var(--color-white);
-  --color-muted: #9c9ca6;
-  --color-accent: var(--color-red);
-  --color-on-accent: var(--color-white);
-  --color-focus: var(--color-white);
+  --color-bg: #07100b;
+  --color-surface: #0e1a13;
+  --color-surface-raised: #17271d;
+  --color-border: #243a2c;
+  --color-text: #f3f8f4;
+  --color-muted: #9fb3a6;
+  /* Pylon orange. */
+  --color-accent: #ff7a1a;
+  --color-on-accent: #1a0a00;
+  --color-focus: #ffd23f;
 
   /* Field */
-  --color-field: #131417;
-  --color-field-band: #17181c;
-  --color-field-line: #3a3d44;
+  --color-field: #14502f;
+  --color-field-band: #185a36;
+  --color-field-light: #3f9a63;
+  --color-field-line: #7fae91;
+  --color-field-number: #a8cdb6;
   /* Out of bounds. */
-  --color-field-apron: #0d0e10;
-  --color-scrimmage: #8d919b;
-  --color-route: #e4e6ea;
-  --color-block: #858993;
-  /* Only the hot receiver is red, so the eye goes there first. */
-  --color-hot: #ff3b48;
-  --color-player: var(--color-white);
+  --color-field-apron: #0d3a22;
+  --color-sideline: #dfeae3;
+  /* The lines TV draws on the field. */
+  --color-scrimmage: #5cb8ff;
+  --color-first-down: #ffd23f;
 
-  --font-heading: 'Barlow Condensed', system-ui, sans-serif;
-  --font-body: 'Barlow', system-ui, sans-serif;
+  /* Players and their paths */
+  --color-player: #ffffff;
+  --color-player-fill: #0b2416;
+  --color-route: #f3f8f4;
+  --color-block: #a9c9b5;
+  /* Only for who to watch, so the eye goes there first. */
+  --color-watch: #ff8a33;
 
-  --radius: 8px;
+  --font-heading: 'Saira Condensed', system-ui, sans-serif;
+  --font-body: 'Saira Semi Condensed', system-ui, sans-serif;
+
+  --radius: 10px;
 
   --header-height: 64px;
 }

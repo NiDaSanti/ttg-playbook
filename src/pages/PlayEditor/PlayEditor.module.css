@@ -162,8 +162,8 @@
 
 .ring {
   fill: none;
-  stroke: var(--color-text);
-  stroke-width: 0.14;
+  stroke: var(--color-first-down);
+  stroke-width: 0.18;
 }
 
 .handle {

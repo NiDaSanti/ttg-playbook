@@ -2,7 +2,7 @@
 .block {
   fill: none;
   stroke: var(--color-route);
-  stroke-width: var(--path-width, 0.17);
+  stroke-width: var(--path-width, 0.2);
   stroke-linejoin: round;
 }
 
@@ -10,17 +10,17 @@
   stroke: var(--color-block);
 }
 
-.route.hot {
-  stroke: var(--color-hot);
-  stroke-width: calc(var(--path-width, 0.17) * 1.4);
+.route.watch {
+  stroke: var(--color-watch);
+  stroke-width: calc(var(--path-width, 0.2) * 1.4);
 }
 
 .arrow {
   fill: var(--color-route);
 }
 
-.arrow.hot {
-  fill: var(--color-hot);
+.arrow.watch {
+  fill: var(--color-watch);
 }
 
 .bar {

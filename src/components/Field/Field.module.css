@@ -16,20 +16,53 @@
   fill: var(--color-field-band);
 }
 
-/* Stroke widths are in yards, like everything else in the SVG. */
-.line {
+.light {
+  stop-color: var(--color-field-light);
+}
+
+/* Sizes are in yards, like everything else in the SVG. */
+.line,
+.scrimmage,
+.firstDown,
+.sideline {
   fill: none;
   stroke: var(--color-field-line);
-  stroke-width: 0.08;
+  stroke-width: 0.1;
+}
+
+.line {
+  opacity: 0.6;
+}
+
+.number {
+  fill: var(--color-field-number);
+  font-family: var(--font-heading);
+  font-size: 2.8px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  opacity: 0.3;
+  user-select: none;
 }
 
 .scrimmage {
   stroke: var(--color-scrimmage);
-  stroke-width: 0.14;
+  stroke-width: 0.2;
+}
+
+.firstDown {
+  stroke: var(--color-first-down);
+  stroke-width: 0.2;
+}
+
+/* A soft edge, like the painted lines on a broadcast. */
+.glow {
+  stroke-width: 0.55;
+  opacity: 0.25;
 }
 
 .sideline {
-  fill: none;
-  stroke: var(--color-scrimmage);
-  stroke-width: 0.14;
+  stroke: var(--color-sideline);
+  stroke-width: 0.35;
 }

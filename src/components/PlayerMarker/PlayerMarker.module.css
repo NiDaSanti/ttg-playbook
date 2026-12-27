@@ -1,19 +1,24 @@
 /* Sizes are in yards. */
 .offense {
-  fill: var(--color-bg);
+  fill: var(--color-player-fill);
   stroke: var(--color-player);
-  stroke-width: 0.12;
+  stroke-width: 0.13;
 }
 
-.offense.hot {
-  stroke: var(--color-accent);
-  fill: var(--color-accent);
+.offense.watch {
+  fill: var(--color-watch);
+  stroke: var(--color-watch);
 }
 
 .defense {
   fill: none;
   stroke: var(--color-player);
-  stroke-width: 0.2;
+  stroke-width: 0.24;
+  stroke-linecap: round;
+}
+
+.defense.watch {
+  stroke: var(--color-watch);
 }
 
 .label {
@@ -24,4 +29,8 @@
   text-anchor: middle;
   dominant-baseline: central;
   user-select: none;
+}
+
+.label.onWatch {
+  fill: var(--color-on-accent);
 }

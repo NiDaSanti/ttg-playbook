@@ -1,0 +1,41 @@
+.tabs {
+  display: flex;
+  gap: 4px;
+  max-width: 480px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.tabs button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-muted);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tabs button[aria-pressed='true'] {
+  color: var(--color-text);
+  background: var(--color-border);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .tabs {
+    max-width: 260px;
+    padding: 2px;
+  }
+
+  .tabs button {
+    min-height: 34px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+}

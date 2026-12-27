@@ -1,13 +1,15 @@
-import { Plus } from 'lucide-react'
+import { ClipboardList, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayCard } from '../../components/PlayCard/PlayCard'
+import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
 import { plays } from '../../data/plays'
 import { draftToPlay } from '../../engine/draft'
+import { SITUATIONS } from '../../engine/facts'
 import { useCustomPlays } from '../../store/customPlays'
-import type { Play, PlayKind, Side } from '../../types/play'
+import { situationSchema, type Play, type PlayKind, type Side } from '../../types/play'
 import styles from './PlayList.module.css'
 
 const SIDES: { side: Side; title: string; groups: { kind: PlayKind; title: string }[] }[] = [
@@ -34,11 +36,25 @@ const SIDES: { side: Side; title: string; groups: { kind: PlayKind; title: strin
 export function PlayList() {
   const drafts = useCustomPlays((state) => state.drafts)
   const customPlays = useMemo(() => drafts.map(draftToPlay), [drafts])
-  // Phones show one side at a time. It's in the address, so Back returns to it.
+  // Phones show one side at a time. The side and the down picked are in the
+  // address, so Back returns to them.
   const [params, setParams] = useSearchParams()
   const active: Side = params.get('side') === 'defense' ? 'defense' : 'offense'
+  const when = situationSchema.safeParse(params.get('when')).data
+
+  function change(key: 'side' | 'when', value: string) {
+    setParams(
+      (current) => {
+        if (value) current.set(key, value)
+        else current.delete(key)
+        return current
+      },
+      { replace: true },
+    )
+  }
 
   const sides = SIDES.map(({ side, title, groups }) => {
+    const suits = (play: Play) => !when || play.goodOn?.includes(when)
     const mine = customPlays.filter((play) => play.category === side)
     const filled = [
       { title: 'My Plays', plays: mine },
@@ -46,36 +62,84 @@ export function PlayList() {
         title: group.title,
         plays: plays.filter((play) => play.kind === group.kind),
       })),
-    ].filter((group) => group.plays.length > 0)
+    ]
+      .map((group) => ({ ...group, plays: group.plays.filter(suits) }))
+      .filter((group) => group.plays.length > 0)
     const total = filled.reduce((sum, group) => sum + group.plays.length, 0)
     return { side, title, groups: filled, total }
   })
 
   const tabs = (
-    <div className={styles.tabs} role="group" aria-label="Side of the ball">
-      {sides.map(({ side, title, total }) => (
-        <button
-          key={side}
-          type="button"
-          aria-pressed={side === active}
-          onClick={() => setParams({ side }, { replace: true })}
-        >
-          {title} <span className={styles.count}>{total}</span>
-        </button>
+    <SideTabs
+      label="Side of the ball"
+      active={active}
+      onChange={(side) => change('side', side)}
+      tabs={sides.map(({ side, title, total }) => ({
+        side,
+        title: (
+          <>
+            {title} <span className={styles.count}>{total}</span>
+          </>
+        ),
+      }))}
+    />
+  )
+
+  const situations = Object.entries(SITUATIONS)
+  // A menu on phones, buttons where there's room.
+  const menu = (
+    <select
+      className={styles.menu}
+      aria-label="Down"
+      value={when ?? ''}
+      onChange={(event) => change('when', event.target.value)}
+    >
+      <option value="">Every down</option>
+      {situations.map(([value, title]) => (
+        <option key={value} value={value}>
+          {title}
+        </option>
       ))}
-    </div>
+    </select>
   )
 
   return (
     <>
-      <PageHeader title="T.T.G" subtitle="Trained To Go" info={tabs}>
-        <Link className={`${ui.button} ${ui.primary}`} to="/plays/new">
-          <Plus size={18} aria-hidden /> New play
+      <PageHeader
+        title={<span className={styles.brand}>T.T.G</span>}
+        subtitle="Trained To Go"
+        info={
+          <div className={styles.headerTools}>
+            {tabs}
+            {menu}
+          </div>
+        }
+      >
+        <Link className={ui.button} to={`/call-sheet?side=${active}`} aria-label="Call sheet">
+          <ClipboardList size={18} aria-hidden /> <span className={styles.wide}>Call sheet</span>
+        </Link>
+        <Link className={`${ui.button} ${ui.primary}`} to="/plays/new" aria-label="New play">
+          <Plus size={18} aria-hidden /> <span className={styles.wide}>New play</span>
         </Link>
       </PageHeader>
       <main className={styles.page}>
         {/* On wider screens the tabs are in the header, or not needed. */}
-        <div className={styles.topTabs}>{tabs}</div>
+        <div className={styles.topTabs}>
+          {tabs}
+          {menu}
+        </div>
+        <div className={styles.downs} role="group" aria-label="Down">
+          {[['', 'Every down'], ...situations].map(([value, title]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={value === (when ?? '')}
+              onClick={() => change('when', value)}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
         {sides.map(({ side, title, groups, total }) => (
           <section
             key={side}

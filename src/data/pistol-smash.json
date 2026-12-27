@@ -5,6 +5,7 @@
   "category": "offense",
   "kind": "pass",
   "description": "X and Z stop short while H and Y run to the corners. Throw where the cornerback isn't.",
+  "goodOn": ["medium", "long", "red-zone"],
   "hotReceiver": "x",
   "beats": "cover-2",
   "players": [

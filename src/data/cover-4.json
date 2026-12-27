@@ -5,6 +5,8 @@
   "category": "defense",
   "kind": "coverage",
   "description": "Zone. Both corners and both safeties drop deep, so there are four defenders waiting on long routes.",
+  "goodOn": ["long"],
+  "rushers": ["le", "lt-d", "rt-d", "re"],
   "beats": "pistol-smash",
   "players": [
     {"id":"le","label":"E","side":"defense","group":"DL","start":{"x":21.2,"y":1.2},"path":[{"x":21.2,"y":1.2,"time":0},{"x":21.6,"y":0.7,"time":0.3}]},

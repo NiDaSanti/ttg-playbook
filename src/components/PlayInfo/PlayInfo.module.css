@@ -14,7 +14,7 @@
   white-space: nowrap;
 }
 
-/* Matches the hot receiver's marker on the field. */
+/* Matches the player's marker on the field. */
 .badge {
   display: grid;
   place-items: center;
