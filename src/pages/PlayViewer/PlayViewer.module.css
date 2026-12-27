@@ -25,19 +25,36 @@
   touch-action: none;
 }
 
-/* The job being studied, where the sheet isn't beside the field. */
-.caption {
+/* The result against an opponent, and the job being studied. */
+.captions {
   position: absolute;
   top: 8px;
   right: 8px;
   left: 8px;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  pointer-events: none;
+}
+
+.caption {
   padding: 7px 12px;
   border-radius: 6px;
   font-size: 14px;
   line-height: 1.3;
   color: var(--color-ink);
   background: var(--color-paper);
-  pointer-events: none;
+}
+
+.ball {
+  fill: var(--color-ball);
+  stroke: var(--color-player);
+  stroke-width: 0.1;
+}
+
+.laces {
+  stroke: var(--color-player);
+  stroke-width: 0.1;
 }
 
 /* The other side is there for reference, so it sits back. */
@@ -233,7 +250,8 @@
 /* Tablets and computers: one bar along the bottom, with the buttons in the
    corners, under your thumbs. */
 @media (min-width: 700px) and (min-height: 501px) {
-  .caption {
+  /* The sheet beside the field shows it. */
+  .myJob {
     display: none;
   }
 

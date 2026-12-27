@@ -1,13 +1,14 @@
 import { Eye, EyeOff, Pause, Play as PlayIcon, RotateCcw } from 'lucide-react'
-import { useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Field } from '../../components/Field/Field'
 import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
-import { viewAround } from '../../engine/coords'
+import { toTransform, viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
 import { jobOf, positionName } from '../../engine/jobs'
+import type { Matchup } from '../../engine/matchup'
 import { useMyPosition } from '../../store/myPosition'
 import type { Play, Player } from '../../types/play'
 import { usePlayback } from './usePlayback'
@@ -18,16 +19,35 @@ const SWIPE = 60
 const TAP = 10
 // How close a tap must be to a player, in pixels.
 const REACH = 28
+// Yards kept clear above the players for the result.
+const RESULT_ROOM = 4
 
 type PlayViewerProps = {
   play: Play
+  // The same play, run against an opponent. It replaces whoever was drawn there.
+  matchup?: Matchup
+  // What happened, shown over the field.
+  result?: ReactNode
+  // Chooses the opponent.
+  picker?: ReactNode
+  startsPlaying?: boolean
   // Start with both sides on the field.
   showBothSides?: boolean
   // Swiping the field turns the page.
   onTurn?: (by: 1 | -1) => void
 }
 
-export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerProps) {
+export function PlayViewer({
+  play: drawn,
+  matchup,
+  result,
+  picker,
+  startsPlaying,
+  showBothSides = false,
+  onTurn,
+}: PlayViewerProps) {
+  const play = matchup?.play ?? drawn
+  const ball = matchup?.ball
   const {
     isPlaying,
     isSlow,
@@ -37,17 +57,20 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
     restart,
     seek,
     registerMarker,
+    ballMarker,
     progress,
     slider,
     clock,
-  } = usePlayback(play)
+  } = usePlayback(play, ball, startsPlaying)
   const watched = useMemo(() => playersToWatch(play), [play])
   // Only draw paths for the side being taught, so 22 players stay readable.
   const routeSide = play.category === 'defense' ? 'defense' : 'offense'
   const opponentSide = routeSide === 'defense' ? 'offense' : 'defense'
   const taught = play.players.filter((player) => player.side === routeSide)
   // Players to watch are drawn last, so nothing crosses over them.
-  const routes = [...taught].sort(
+  // An offense runs its play as drawn, so that's what is shown, not where it was stopped.
+  const paths = routeSide === 'offense' ? drawn.players.filter(({ side }) => side === 'offense') : taught
+  const routes = [...paths].sort(
     (a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)),
   )
   const opponents = play.players.filter((player) => player.side === opponentSide)
@@ -86,17 +109,20 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
 
   // A blitz needs an offense to rush. An offensive play starts on its own.
   const [showOpponents, setShowOpponents] = useState(
-    showBothSides || routeSide === 'defense',
+    showBothSides || matchup !== undefined || routeSide === 'defense',
   )
 
   // Fits both sides, so the view doesn't jump when one is hidden.
   const whole = useMemo(
-    () =>
-      viewAround(
+    () => {
+      const around = viewAround(
         play.players.flatMap(({ start, path }) => [start, ...path]),
         play.fieldWidth,
-      ),
-    [play],
+      )
+      if (!matchup) return around
+      return { ...around, y: around.y - RESULT_ROOM, height: around.height + RESULT_ROOM }
+    },
+    [play, matchup],
   )
   const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, {
     panWithOne: true,
@@ -126,11 +152,18 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
         onPointerCancel={() => (press.current = null)}
         onPointerUp={handlePointerUp}
       >
-        {me && (
-          <p className={styles.caption}>
-            <strong>{positionName(me, taught)}</strong> {jobOf(me, play)}
-          </p>
-        )}
+        <div className={styles.captions}>
+          {me && (
+            <p className={`${styles.caption} ${styles.myJob}`}>
+              <strong>{positionName(me, taught)}</strong> {jobOf(me, play)}
+            </p>
+          )}
+          {result && (
+            <p className={styles.caption} role="status">
+              {result}
+            </p>
+          )}
+        </div>
         <Field view={view} fieldWidth={play.fieldWidth}>
           {routes.map((player) => (
             <Route
@@ -146,7 +179,14 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
             {opponents.map(renderMarker)}
           </g>
           {taught.map(renderMarker)}
+          {ball && (
+            <g ref={ballMarker} data-ball transform={toTransform(ball.start)}>
+              <ellipse className={styles.ball} rx={0.62} ry={0.4} />
+              <path className={styles.laces} d="M-0.25 0 H0.25" />
+            </g>
+          )}
         </Field>
+        {picker}
         <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} />
       </div>
 

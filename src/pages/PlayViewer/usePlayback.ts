@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toTransform } from '../../engine/coords'
 import { playDuration, positionAt } from '../../engine/motion'
+import type { Ball } from '../../engine/matchup'
 import type { Play } from '../../types/play'
 
 // One clock for the whole play. Markers and the timeline move through refs,
 // so React doesn't re-render on each frame.
-export function usePlayback(play: Play) {
-  const [isPlaying, setIsPlaying] = useState(false)
+export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
+  const [isPlaying, setIsPlaying] = useState(startsPlaying)
   const [isSlow, setIsSlow] = useState(false)
   const time = useRef(0)
   const markers = useRef(new Map<string, SVGGElement>())
+  const ballMarker = useRef<SVGGElement>(null)
   const progress = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const clock = useRef<HTMLSpanElement>(null)
@@ -21,12 +23,15 @@ export function usePlayback(play: Play) {
         .get(player.id)
         ?.setAttribute('transform', toTransform(positionAt(player, time.current)))
     }
+    if (ball) {
+      ballMarker.current?.setAttribute('transform', toTransform(positionAt(ball, time.current)))
+    }
     if (progress.current) {
       progress.current.style.transform = `scaleX(${duration > 0 ? time.current / duration : 0})`
     }
     if (slider.current) slider.current.value = String(time.current)
     if (clock.current) clock.current.textContent = time.current.toFixed(1)
-  }, [play, duration])
+  }, [play, ball, duration])
 
   useEffect(() => {
     if (!isPlaying) return
@@ -79,6 +84,7 @@ export function usePlayback(play: Play) {
     restart,
     seek,
     registerMarker,
+    ballMarker,
     progress,
     slider,
     clock,

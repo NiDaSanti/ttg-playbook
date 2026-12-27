@@ -145,6 +145,11 @@
   text-underline-offset: 3px;
 }
 
+.notes .watchLink {
+  margin-left: 6px;
+  color: var(--color-ink-watch);
+}
+
 .number {
   position: absolute;
   right: 0;

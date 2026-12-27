@@ -14,12 +14,12 @@
     {"id":"lt-d","label":"T","side":"defense","group":"DL","job":"Slant right and rush.","start":{"x":25.65,"y":1.2},"path":[{"x":25.65,"y":1.2,"time":0},{"x":26.6,"y":2.8,"time":1}]},
     {"id":"rt-d","label":"T","side":"defense","group":"DL","job":"Slant right and rush.","start":{"x":29.2,"y":1.2},"path":[{"x":29.2,"y":1.2,"time":0},{"x":29.9,"y":2.9,"time":1}]},
     {"id":"re","label":"E","side":"defense","group":"DL","job":"Slant right and rush. The corner has the edge.","start":{"x":33.6,"y":1.2},"path":[{"x":33.6,"y":1.2,"time":0},{"x":34.6,"y":2.7,"time":1}]},
-    {"id":"sam","label":"S","side":"defense","group":"LB","job":"Man on Y.","start":{"x":36.8,"y":2.5},"path":[{"x":36.8,"y":2.5,"time":0},{"x":38.6,"y":1.2,"time":1.6}]},
-    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Man on R.","start":{"x":27.5,"y":4.5},"path":[{"x":27.5,"y":4.5,"time":0},{"x":33,"y":4.5,"time":1.6}]},
-    {"id":"will","label":"W","side":"defense","group":"LB","job":"Man on F.","start":{"x":22,"y":4.5},"path":[{"x":22,"y":4.5,"time":0},{"x":27.5,"y":5,"time":1.6}]},
-    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Man on X.","start":{"x":8.3,"y":6.8},"path":[{"x":8.3,"y":6.8,"time":0},{"x":8.6,"y":7.2,"time":1.2}]},
+    {"id":"sam","label":"S","side":"defense","group":"LB","job":"Man on Y.","covers":"man","start":{"x":36.8,"y":2.5},"path":[{"x":36.8,"y":2.5,"time":0},{"x":38.6,"y":1.2,"time":1.6}]},
+    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Man on R.","covers":"man","start":{"x":27.5,"y":4.5},"path":[{"x":27.5,"y":4.5,"time":0},{"x":33,"y":4.5,"time":1.6}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","job":"Man on F.","covers":"man","start":{"x":22,"y":4.5},"path":[{"x":22,"y":4.5,"time":0},{"x":27.5,"y":5,"time":1.6}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Man on X.","covers":"man","start":{"x":8.3,"y":6.8},"path":[{"x":8.3,"y":6.8,"time":0},{"x":8.6,"y":7.2,"time":1.2}]},
     {"id":"rc","label":"C","side":"defense","group":"DB","job":"Blitz off the right edge.","start":{"x":41,"y":2},"path":[{"x":41,"y":2,"time":0},{"x":40.5,"y":-3.2,"time":1},{"x":37.3,"y":-5.6,"time":1.6}]},
-    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Man on Z.","start":{"x":40,"y":9},"path":[{"x":40,"y":9,"time":0},{"x":45.5,"y":7.4,"time":1.6}]},
-    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep middle. Help on anything long.","start":{"x":24,"y":13},"path":[{"x":24,"y":13,"time":0},{"x":31,"y":11,"time":1.6}]}
+    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Man on Z.","covers":"man","start":{"x":40,"y":9},"path":[{"x":40,"y":9,"time":0},{"x":45.5,"y":7.4,"time":1.6}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep middle. Help on anything long.","covers":{"x":26.65,"y":15},"start":{"x":24,"y":13},"path":[{"x":24,"y":13,"time":0},{"x":31,"y":11,"time":1.6}]}
   ]
 }

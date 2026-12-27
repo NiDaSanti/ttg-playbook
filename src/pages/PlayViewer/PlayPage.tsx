@@ -1,37 +1,63 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardPen, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlaySheet } from '../../components/PlaySheet/PlaySheet'
 import { SectionTabs } from '../../components/SectionTabs/SectionTabs'
 import ui from '../../components/ui/ui.module.css'
-import { bookOf } from '../../data/book'
+import { bookOf, playsFor } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
+import { describeOutcome, matchUp, type Outcome } from '../../engine/matchup'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
+import type { Play } from '../../types/play'
 import { NotFound } from '../NotFound'
 import styles from './PlayPage.module.css'
+import { OpponentPicker } from './OpponentPicker'
 import { PlayViewer } from './PlayViewer'
 
 // One page of the playbook: the play on the field, and its sheet.
 export function PlayPage() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const turned: unknown = useLocation().state?.turned
+  const [params, setParams] = useSearchParams()
+  // Which way the page was turned, or that an opponent was just picked.
+  const { turned, picked }: { turned?: unknown; picked?: unknown } = useLocation().state ?? {}
   const { drafts, remove } = useCustomPlays()
   const teamSize = useLeague((state) => state.league.playersPerSide)
-  const { sections, pages } = useMemo(() => bookOf(drafts.map(draftToPlay), teamSize), [drafts, teamSize])
+  const ownPlays = useMemo(() => drafts.map(draftToPlay), [drafts])
+  const { sections, pages } = useMemo(() => bookOf(ownPlays, teamSize), [ownPlays, teamSize])
   const index = pages.findIndex(({ play }) => play.id === id)
 
+  // The opponent is in the address, so a matchup can be linked to.
+  const current = pages[index]?.play
+  const opponents = useMemo(() => {
+    if (!current || current.category === 'special-teams') return []
+    const other = current.category === 'offense' ? 'defense' : 'offense'
+    return playsFor(teamSize, ownPlays).filter(({ category }) => category === other)
+  }, [current, ownPlays, teamSize])
+  const opponent = opponents.find((option) => option.id === params.get('vs'))
+  const matchup = useMemo(
+    () => (current && opponent ? matchUp(current, opponent) : undefined),
+    [current, opponent],
+  )
+
+  // Turning to another play on the same side keeps the opponent.
   function turn(by: 1 | -1) {
-    const next = pages[index + by]
-    if (next) navigate(`/plays/${next.play.id}`, { state: { turned: by } })
+    const next = pages[index + by]?.play
+    if (!next) return
+    const keeps = opponent && next.category === current?.category
+    navigate(`/plays/${next.id}${keeps ? `?vs=${opponent.id}` : ''}`, { state: { turned: by } })
+  }
+
+  function pickOpponent(vs: string) {
+    setParams(vs ? { vs } : {}, { replace: true, state: { picked: true } })
   }
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
-    // The timeline uses the arrow keys too.
-    if (event.target instanceof HTMLInputElement || event.metaKey || event.altKey) return
+    // The timeline and the list of opponents use the arrow keys too.
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement || event.metaKey || event.altKey) return
     if (event.key === 'ArrowRight') turn(1)
     if (event.key === 'ArrowLeft') turn(-1)
   })
@@ -118,10 +144,30 @@ export function PlayPage() {
           className={`${styles.page} ${turned === 1 ? styles.forward : ''} ${turned === -1 ? styles.back : ''}`}
         >
           <div className={styles.viewer}>
-            <PlayViewer play={play} showBothSides={draft !== undefined} onTurn={turn} />
+            <PlayViewer
+              key={opponent?.id}
+              play={play}
+              matchup={matchup}
+              result={matchup?.outcome && opponent && <Result play={play} opponent={opponent} outcome={matchup.outcome} />}
+              startsPlaying={picked === true && opponent !== undefined}
+              picker={
+                opponents.length > 0 && (
+                  <OpponentPicker
+                    play={play}
+                    opponents={opponents}
+                    value={opponent?.id ?? ''}
+                    onChange={pickOpponent}
+                    autoFocus={picked === true}
+                  />
+                )
+              }
+              showBothSides={draft !== undefined}
+              onTurn={turn}
+            />
           </div>
           <div className={styles.sheet}>
-            <PlaySheet page={page} />
+            {/* Defenders take different men against a different offense. */}
+            <PlaySheet page={matchup && play.category === 'defense' ? { ...page, play: matchup.play } : page} />
           </div>
         </div>
         <div className={styles.tabs}>
@@ -141,6 +187,21 @@ export function PlayPage() {
           )}
         </nav>
       </main>
+    </>
+  )
+}
+
+type ResultProps = { play: Play; opponent: Play; outcome: Outcome }
+
+// How it went, from the side whose page this is.
+function Result({ play, opponent, outcome }: ResultProps) {
+  const [offense, defense] = play.category === 'offense' ? [play, opponent] : [opponent, play]
+  const verdict =
+    play.beats === opponent.id ? 'Good call.' : opponent.beats === play.id ? 'Bad call.' : undefined
+  return (
+    <>
+      {verdict && <strong>{verdict} </strong>}
+      {describeOutcome(outcome, offense.name, defense.name)}
     </>
   )
 }

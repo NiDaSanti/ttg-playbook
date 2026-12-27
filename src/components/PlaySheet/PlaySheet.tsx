@@ -7,6 +7,7 @@ import { recordOf } from '../../engine/results'
 import { useLeague } from '../../store/league'
 import { useMyPosition } from '../../store/myPosition'
 import { useResults } from '../../store/results'
+import type { Play } from '../../types/play'
 import styles from './PlaySheet.module.css'
 
 // The printed side of a page: what the play is, and everyone's job on it.
@@ -99,16 +100,33 @@ export function PlaySheet({ page }: { page: Page }) {
         )}
         {beats && (
           <p>
-            Beats <Link to={`/plays/${beats.id}`}>{beats.name}</Link>
+            Beats <Link to={`/plays/${beats.id}`}>{beats.name}</Link>{' '}
+            <Watch play={play} against={beats} />
           </p>
         )}
         {losesTo && (
           <p>
-            Loses to <Link to={`/plays/${losesTo.id}`}>{losesTo.name}</Link>
+            Loses to <Link to={`/plays/${losesTo.id}`}>{losesTo.name}</Link>{' '}
+            <Watch play={play} against={losesTo} />
           </p>
         )}
         <p className={styles.number}>{number}</p>
       </footer>
     </article>
+  )
+}
+
+// Runs the two plays against each other on the field.
+function Watch({ play, against }: { play: Play; against: Play }) {
+  return (
+    <Link
+      className={styles.watchLink}
+      to={`/plays/${play.id}?vs=${against.id}`}
+      state={{ picked: true }}
+      replace
+      aria-label={`Watch it against ${against.name}`}
+    >
+      Watch
+    </Link>
   )
 }

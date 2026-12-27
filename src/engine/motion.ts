@@ -1,7 +1,7 @@
 import type { Play, Player, Position } from '../types/play'
 
 // Where a player is `time` seconds after the snap.
-export function positionAt({ start, path }: Player, time: number): Position {
+export function positionAt({ start, path }: Pick<Player, 'start' | 'path'>, time: number): Position {
   const next = path.findIndex((point) => point.time > time)
   if (next === 0 || path.length === 0) return start
   if (next === -1) {

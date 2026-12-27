@@ -15,11 +15,11 @@
     {"id":"rt-d","label":"T","side":"defense","group":"DL","job":"Rush inside, on the right.","start":{"x":29.2,"y":1.2},"path":[{"x":29.2,"y":1.2,"time":0},{"x":29.2,"y":0.7,"time":0.3}]},
     {"id":"re","label":"E","side":"defense","group":"DL","job":"Rush over the right tackle. Sam has the edge.","start":{"x":31,"y":1.2},"path":[{"x":31,"y":1.2,"time":0},{"x":31,"y":0.7,"time":0.3}]},
     {"id":"sam","label":"S","side":"defense","group":"LB","job":"Blitz off the right edge.","start":{"x":35.2,"y":1.5},"path":[{"x":35.2,"y":1.5,"time":0},{"x":34.8,"y":-2,"time":0.7},{"x":28.2,"y":-6.4,"time":2.1}]},
-    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Man on R.","start":{"x":26.65,"y":4.5},"path":[{"x":26.65,"y":4.5,"time":0},{"x":22,"y":3.4,"time":1},{"x":15.2,"y":0.3,"time":2.1}]},
-    {"id":"will","label":"W","side":"defense","group":"LB","job":"Man on H.","start":{"x":15,"y":5.5},"path":[{"x":15,"y":5.5,"time":0},{"x":19.3,"y":6.2,"time":1.2},{"x":21.8,"y":5.2,"time":2.1}]},
-    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Man on X.","start":{"x":8.9,"y":6.5},"path":[{"x":8.9,"y":6.5,"time":0},{"x":9.4,"y":13.6,"time":2.1}]},
-    {"id":"rc","label":"C","side":"defense","group":"DB","job":"Man on Z.","start":{"x":44.2,"y":6.5},"path":[{"x":44.2,"y":6.5,"time":0},{"x":45.2,"y":12.6,"time":2.1}]},
-    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Man on Y.","start":{"x":34,"y":8},"path":[{"x":34,"y":8,"time":0},{"x":31.5,"y":7,"time":1.4},{"x":27.2,"y":7.4,"time":2.1}]},
-    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep middle. Help on anything long.","start":{"x":26.65,"y":14},"path":[{"x":26.65,"y":14,"time":0},{"x":26.65,"y":16,"time":1.8}]}
+    {"id":"mike","label":"M","side":"defense","group":"LB","job":"Man on R.","covers":"man","start":{"x":26.65,"y":4.5},"path":[{"x":26.65,"y":4.5,"time":0},{"x":22,"y":3.4,"time":1},{"x":15.2,"y":0.3,"time":2.1}]},
+    {"id":"will","label":"W","side":"defense","group":"LB","job":"Man on H.","covers":"man","start":{"x":15,"y":5.5},"path":[{"x":15,"y":5.5,"time":0},{"x":19.3,"y":6.2,"time":1.2},{"x":21.8,"y":5.2,"time":2.1}]},
+    {"id":"lc","label":"C","side":"defense","group":"DB","job":"Man on X.","covers":"man","start":{"x":8.9,"y":6.5},"path":[{"x":8.9,"y":6.5,"time":0},{"x":9.4,"y":13.6,"time":2.1}]},
+    {"id":"rc","label":"C","side":"defense","group":"DB","job":"Man on Z.","covers":"man","start":{"x":44.2,"y":6.5},"path":[{"x":44.2,"y":6.5,"time":0},{"x":45.2,"y":12.6,"time":2.1}]},
+    {"id":"ss","label":"SS","side":"defense","group":"DB","job":"Man on Y.","covers":"man","start":{"x":34,"y":8},"path":[{"x":34,"y":8,"time":0},{"x":31.5,"y":7,"time":1.4},{"x":27.2,"y":7.4,"time":2.1}]},
+    {"id":"fs","label":"FS","side":"defense","group":"DB","job":"Deep middle. Help on anything long.","covers":{"x":26.65,"y":17},"start":{"x":26.65,"y":14},"path":[{"x":26.65,"y":14,"time":0},{"x":26.65,"y":16,"time":1.8}]}
   ]
 }

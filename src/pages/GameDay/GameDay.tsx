@@ -19,7 +19,7 @@ import {
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { useResults } from '../../store/results'
-import type { Side } from '../../types/play'
+import type { Play, Side } from '../../types/play'
 import { downSchema, type Down, type Result } from '../../types/result'
 import { newId } from '../../utils/newId'
 import { DownPicker } from './DownPicker'
@@ -151,6 +151,7 @@ export function GameDay() {
                 <Call
                   key={suggestion.play.id}
                   suggestion={suggestion}
+                  look={look}
                   isBest={i === 0}
                   onLog={() => go({ log: suggestion.play.id })}
                 />
@@ -234,14 +235,14 @@ function describe(result: Result, opponent?: string): string {
   return `${downName(result)}: ${yards}${ending}${opponent ? `, vs ${opponent}` : ''}`
 }
 
-type CallProps = { suggestion: Suggestion; isBest: boolean; onLog: () => void }
+type CallProps = { suggestion: Suggestion; look?: Play; isBest: boolean; onLog: () => void }
 
-function Call({ suggestion, isBest, onLog }: CallProps) {
+function Call({ suggestion, look, isBest, onLog }: CallProps) {
   const { play, chance, tries, wins, reasons } = suggestion
   const needed = MIN_RESULTS - tries
   return (
     <li className={`${styles.call} ${isBest ? styles.best : ''}`}>
-      <Link className={styles.diagram} to={`/plays/${play.id}`} aria-label={`Watch ${play.name}`}>
+      <Link className={styles.diagram} to={`/plays/${play.id}${look ? `?vs=${look.id}` : ''}`} aria-label={`Watch ${play.name}`}>
         <PlayDiagram play={play} />
       </Link>
       <div className={styles.callText}>

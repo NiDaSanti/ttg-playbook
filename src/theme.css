@@ -40,6 +40,7 @@
   /* Players and their paths */
   --color-player: #ffffff;
   --color-player-fill: #0b2416;
+  --color-ball: #8a4a20;
   --color-route: #f3f8f4;
   --color-block: #a9c9b5;
   /* Only for who to watch, so the eye goes there first. */

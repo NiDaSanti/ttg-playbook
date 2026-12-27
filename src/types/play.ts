@@ -21,6 +21,9 @@ export const playerSchema = z
     group: groupSchema,
     // What to do on this play. Left out, it's worked out from the path.
     job: z.string().min(1).optional(),
+    // For a defender who doesn't rush: 'man' follows a receiver, a spot is the middle
+    // of a zone. Lets the defense react to any play.
+    covers: z.union([z.literal('man'), positionSchema]).optional(),
     start: positionSchema,
     // How the path is drawn. Left out means a route.
     pathType: z.enum(['route', 'block']).optional(),

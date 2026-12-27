@@ -63,7 +63,7 @@ export function useZoom(whole: View, { panWithOne = false, onTakeOver }: ZoomOpt
   }
 
   const onDown = useEffectEvent((event: PointerEvent) => {
-    if ((event.target as Element).closest('button')) return
+    if ((event.target as Element).closest('button, label')) return
     // The first finger down starts over, in case an earlier one was never let go.
     if (event.isPrimary) {
       pointers.current.clear()
