@@ -1,6 +1,8 @@
 import { Eye, EyeOff, Pause, Play as PlayIcon, RotateCcw } from 'lucide-react'
 import { useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Field } from '../../components/Field/Field'
+import { useZoom } from '../../components/Field/useZoom'
+import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
 import { viewAround } from '../../engine/coords'
@@ -88,13 +90,18 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
   )
 
   // Fits both sides, so the view doesn't jump when one is hidden.
-  const view = useMemo(
-    () => viewAround(
+  const whole = useMemo(
+    () =>
+      viewAround(
         play.players.flatMap(({ start, path }) => [start, ...path]),
         play.fieldWidth,
       ),
     [play],
   )
+  const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, {
+    panWithOne: true,
+    onTakeOver: () => (press.current = null),
+  })
 
   function renderMarker(player: Player) {
     return (
@@ -113,7 +120,8 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
   return (
     <section className={styles.viewer}>
       <div
-        className={styles.field}
+        ref={area}
+        className={`${styles.field} ${isZoomed ? styles.zoomed : ''}`}
         onPointerDown={(event) => (press.current = { x: event.clientX, y: event.clientY })}
         onPointerCancel={() => (press.current = null)}
         onPointerUp={handlePointerUp}
@@ -139,6 +147,7 @@ export function PlayViewer({ play, showBothSides = false, onTurn }: PlayViewerPr
           </g>
           {taught.map(renderMarker)}
         </Field>
+        <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} />
       </div>
 
       <div className={styles.dock}>

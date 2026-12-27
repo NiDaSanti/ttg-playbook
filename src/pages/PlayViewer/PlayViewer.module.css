@@ -20,6 +20,11 @@
   -webkit-user-select: none;
 }
 
+/* One finger moves the field instead of the page. */
+.zoomed {
+  touch-action: none;
+}
+
 /* The job being studied, where the sheet isn't beside the field. */
 .caption {
   position: absolute;

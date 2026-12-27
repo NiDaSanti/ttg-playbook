@@ -3,6 +3,8 @@ import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } f
 import { flushSync } from 'react-dom'
 import { useBlocker } from 'react-router'
 import { Field } from '../../components/Field/Field'
+import { useZoom } from '../../components/Field/useZoom'
+import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
@@ -50,13 +52,16 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
   // Set once, so the field doesn't zoom while a player is being dragged.
-  const [view] = useState(() =>
+  const [whole] = useState(() =>
     standardView(
       opened.players.flatMap(({ start, points }) => [start, ...points]),
       opened.fieldWidth,
     ),
   )
   const drag = useRef<Drag | null>(null)
+  // Where an empty spot was pressed. Used when the finger lifts, if it wasn't a pinch.
+  const press = useRef<Position | null>(null)
+  const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, { onTakeOver: dropTouch })
   const saved = useRef(false)
   const nameInput = useRef<HTMLInputElement>(null)
 
@@ -107,13 +112,14 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       const last = pointIndex === null ? player.start : player.points[pointIndex]
       drag.current = { ...target, from: at, last, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
-      setAdding(null)
-      dispatch({ type: 'select', id: player.id })
-    } else if (adding) {
-      dispatch({ type: 'place', group: adding, at: snapToField(at, visible, fieldWidth) })
-    } else if (selected) {
-      dispatch({ type: 'addPoint', at: snapToField(at, visible, fieldWidth) })
+    } else if (adding || selected) {
+      press.current = snapToField(at, visible, fieldWidth)
     }
+  }
+
+  function select(player: DraftPlayer) {
+    setAdding(null)
+    dispatch({ type: 'select', id: player.id })
   }
 
   function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
@@ -129,6 +135,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     )
     if (isSamePosition(to, current.last)) return
 
+    if (!current.moved) select(player)
     dispatch({
       type: 'update',
       player:
@@ -140,8 +147,21 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     drag.current = { ...current, last: to, moved: true }
   }
 
-  function endDrag() {
+  function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
+    if (!event.isPrimary) return
+    const at = press.current
+    if (drag.current && !drag.current.moved) select(drag.current.player)
+    else if (at && adding) dispatch({ type: 'place', group: adding, at })
+    else if (at && selected) dispatch({ type: 'addPoint', at })
     drag.current = null
+    press.current = null
+  }
+
+  // A second finger landed, so the first one wasn't drawing. Puts back anything it moved.
+  function dropTouch() {
+    if (drag.current?.moved) dispatch({ type: 'undo' })
+    drag.current = null
+    press.current = null
   }
 
   function change(changes: Partial<DraftPlayer>) {
@@ -273,15 +293,15 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
           </div>
         </div>
 
-        <div className={`${styles.canvas} ${fieldWidth < 45 ? styles.narrow : ''}`}>
+        <div ref={area} className={`${styles.canvas} ${fieldWidth < 45 ? styles.narrow : ''}`}>
           <Field
             view={view}
             fieldWidth={fieldWidth}
             className={styles.field}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
-            onPointerUp={endDrag}
-            onPointerCancel={endDrag}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={dropTouch}
           >
             {players.map((player) => (
               <Route
@@ -296,6 +316,12 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
               <PlayerMarker key={player.id} player={player} watch={player.hot} />
             ))}
           </Field>
+          <ZoomButtons
+            isZoomed={isZoomed}
+            canZoomIn={canZoomIn}
+            zoomBy={zoomBy}
+            className={styles.zoom}
+          />
         </div>
 
         {error ? (

@@ -15,8 +15,9 @@
   margin: 0 16px;
 }
 
-/* The whole field, at its own shape. */
+/* The whole field, at its own shape. The zoom buttons sit in its corner. */
 .canvas {
+  position: relative;
   aspect-ratio: 53.3 / 35;
 }
 
@@ -24,6 +25,18 @@
 @media (max-width: 599px) and (orientation: portrait) {
   .narrow {
     aspect-ratio: 42 / 35;
+  }
+}
+
+/* On an upright phone they would cover players, so they go beside the hint. */
+@media (max-width: 699px) and (min-height: 501px) {
+  .canvas .zoom {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+
+  .editor .hint {
+    margin-right: 116px;
   }
 }
 
@@ -273,6 +286,11 @@
 
   /* The selected player's tools need the room. */
   .whileSelected {
+    display: none;
+  }
+
+  /* No room for them off the field. Pinching still works. */
+  .canvas .zoom {
     display: none;
   }
 
