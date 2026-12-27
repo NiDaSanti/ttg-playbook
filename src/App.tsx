@@ -1,6 +1,7 @@
 import { Navigate, Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { CallSheet } from './pages/CallSheet/CallSheet'
+import { GameDay } from './pages/GameDay/GameDay'
 import { NotFound } from './pages/NotFound'
 import { EditorPage } from './pages/PlayEditor/EditorPage'
 import { PlayList } from './pages/PlayList/PlayList'
@@ -23,6 +24,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Navigate to="/plays" replace /> },
       { path: '/plays', element: <PlayList /> },
       { path: '/call-sheet', element: <CallSheet /> },
+      { path: '/game-day', element: <GameDay /> },
       { path: '/plays/new', element: <EditorPage /> },
       { path: '/plays/:id', element: <PlayPage /> },
       { path: '/plays/:id/edit', element: <EditorPage /> },

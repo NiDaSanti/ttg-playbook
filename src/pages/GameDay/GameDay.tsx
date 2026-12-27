@@ -1,0 +1,254 @@
+import { ArrowLeft, Trash2 } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import { PageHeader } from '../../components/PageHeader/PageHeader'
+import { PlayDiagram } from '../../components/PlayDiagram/PlayDiagram'
+import { SideTabs } from '../../components/SideTabs/SideTabs'
+import ui from '../../components/ui/ui.module.css'
+import { plays } from '../../data/plays'
+import { draftToPlay } from '../../engine/draft'
+import {
+  FIRST_AND_TEN,
+  MIN_RESULTS,
+  downName,
+  nextDown,
+  suggest,
+  worked,
+  type Suggestion,
+} from '../../engine/results'
+import { useCustomPlays } from '../../store/customPlays'
+import { useResults } from '../../store/results'
+import type { Side } from '../../types/play'
+import { downSchema, type Down, type Result } from '../../types/result'
+import { newId } from '../../utils/newId'
+import { DownPicker } from './DownPicker'
+import styles from './GameDay.module.css'
+import { LogResult, type Logged } from './LogResult'
+import { LookPicker } from './LookPicker'
+
+const SUGGESTIONS = 6
+const RECENT = 12
+
+function readDown(params: URLSearchParams): Down {
+  const result = downSchema.safeParse({
+    down: Number(params.get('down')),
+    distance: Number(params.get('to')),
+    redZone: params.has('red'),
+  })
+  return result.success ? result.data : FIRST_AND_TEN
+}
+
+export function GameDay() {
+  const drafts = useCustomPlays((state) => state.drafts)
+  const { results, add, remove } = useResults()
+  const all = useMemo(() => [...drafts.map(draftToPlay), ...plays], [drafts])
+
+  // The situation is in the address, so it survives a look at a play and back.
+  const [params, setParams] = useSearchParams()
+  const logging = all.find((play) => play.id === params.get('log'))
+  const side: Side =
+    (logging?.category ?? params.get('side')) === 'defense' ? 'defense' : 'offense'
+  const now = readDown(params)
+  const opponents = all.filter((play) => play.category !== side)
+  const look = opponents.find((play) => play.id === params.get('look'))
+
+  function go(to: { side?: Side; now?: Down; look?: string; log?: string }) {
+    const next = { side, now, look: look?.id, ...to }
+    setParams(
+      {
+        side: next.side,
+        down: String(next.now.down),
+        to: String(next.now.distance),
+        ...(next.now.redZone && { red: '1' }),
+        ...(next.look && { look: next.look }),
+        ...(next.log && { log: next.log }),
+      },
+      { replace: true },
+    )
+  }
+
+  const suggestions = useMemo(
+    () => suggest(all.filter((play) => play.category === side), now, look, results),
+    // `now` is a new object on every render, so its values are listed instead.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, side, now.down, now.distance, now.redZone, look, results],
+  )
+  const recent = results.filter((result) => result.side === side).slice(-RECENT).reverse()
+
+  function save({ now: then, look: opponentId, yards, ending }: Logged): boolean {
+    if (!logging) return false
+    const isSaved = add({
+      ...then,
+      id: newId('result'),
+      playId: logging.id,
+      playName: logging.name,
+      side,
+      opponentId: opponentId || undefined,
+      yards,
+      ending,
+      at: new Date().toISOString(),
+    })
+    // The next look is unknown until they line up again.
+    if (isSaved) go({ now: nextDown(then, { yards, ending }), look: '' })
+    return isSaved
+  }
+
+  function handleRemove(result: Result) {
+    if (!window.confirm(`Delete this ${result.playName} result?`)) return
+    if (!remove(result.id)) window.alert("Your browser wouldn't delete the result.")
+  }
+
+  const tabs = (
+    <SideTabs
+      label="Your side of the ball"
+      active={side}
+      onChange={(next) => go({ side: next, look: '' })}
+      tabs={[
+        { side: 'offense', title: "We're on offense" },
+        { side: 'defense', title: "We're on defense" },
+      ]}
+    />
+  )
+
+  return (
+    <>
+      <PageHeader
+        start={
+          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${side}`} aria-label="All plays">
+            <ArrowLeft aria-hidden />
+          </Link>
+        }
+        title="Game Day"
+        subtitle={`${downName(now)}${now.redZone ? ', red zone' : ''}`}
+        info={tabs}
+      />
+      <main className={styles.page}>
+        <section className={styles.panel} aria-label="Situation">
+          <div className={styles.topTabs}>{tabs}</div>
+          <DownPicker value={now} onChange={(value) => go({ now: value })} />
+          <LookPicker
+            side={side}
+            plays={opponents}
+            value={look?.id ?? ''}
+            onChange={(id) => go({ look: id })}
+          />
+        </section>
+        <div className={styles.board}>
+          <section aria-label="Suggested calls">
+            <h2 className={styles.heading}>Suggested calls</h2>
+            <ol className={styles.calls}>
+              {suggestions.slice(0, SUGGESTIONS).map((suggestion, i) => (
+                <Call
+                  key={suggestion.play.id}
+                  suggestion={suggestion}
+                  isBest={i === 0}
+                  onLog={() => go({ log: suggestion.play.id })}
+                />
+              ))}
+            </ol>
+            <label className={styles.other}>
+              <span>Called something else?</span>
+              <select
+                className={styles.select}
+                value=""
+                onChange={(event) => go({ log: event.target.value })}
+              >
+                <option value="">Pick a play to log</option>
+                {suggestions.slice(SUGGESTIONS).map(({ play }) => (
+                  <option key={play.id} value={play.id}>
+                    {play.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </section>
+          <section aria-label="Results">
+            <h2 className={styles.heading}>Latest results</h2>
+            {recent.length === 0 ? (
+              <p className={styles.empty}>
+                Nothing logged yet. After each snap, tap Log result on the play you called.
+              </p>
+            ) : (
+              <ul className={styles.results}>
+                {recent.map((result) => (
+                  <li key={result.id} className={styles.result}>
+                    <span
+                      className={`${styles.mark} ${worked(result) ? styles.good : ''}`}
+                    >
+                      {worked(result) ? 'Worked' : 'Stopped'}
+                    </span>
+                    <span className={styles.resultText}>
+                      <strong>{result.playName}</strong>
+                      <span>{describe(result, all.find(({ id }) => id === result.opponentId)?.name)}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className={`${ui.iconButton} ${ui.plain}`}
+                      aria-label={`Delete ${result.playName} result`}
+                      onClick={() => handleRemove(result)}
+                    >
+                      <Trash2 size={18} aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </main>
+      {logging && (
+        <LogResult
+          key={logging.id}
+          play={logging}
+          side={side}
+          now={now}
+          look={look?.id ?? ''}
+          opponents={opponents}
+          onSave={save}
+          onClose={() => go({})}
+        />
+      )}
+    </>
+  )
+}
+
+function describe(result: Result, opponent?: string): string {
+  const ending = { normal: '', touchdown: ', touchdown', turnover: ', turnover' }[result.ending]
+  const yards = `${String(result.yards).replace('-', '−')} yd`
+  return `${downName(result)}: ${yards}${ending}${opponent ? `, vs ${opponent}` : ''}`
+}
+
+type CallProps = { suggestion: Suggestion; isBest: boolean; onLog: () => void }
+
+function Call({ suggestion, isBest, onLog }: CallProps) {
+  const { play, chance, tries, wins, reasons } = suggestion
+  const needed = MIN_RESULTS - tries
+  return (
+    <li className={`${styles.call} ${isBest ? styles.best : ''}`}>
+      <Link className={styles.diagram} to={`/plays/${play.id}`} aria-label={`Watch ${play.name}`}>
+        <PlayDiagram play={play} />
+      </Link>
+      <div className={styles.callText}>
+        <h3 className={styles.callName}>{play.name}</h3>
+        {reasons.length > 0 && <p className={styles.reasons}>{reasons.join('. ')}</p>}
+        {needed > 0 ? (
+          <p className={styles.reasons}>
+            {tries === 0 ? 'No results yet' : `Worked ${wins} of ${tries}`}
+          </p>
+        ) : (
+          <p className={styles.chance}>
+            <strong>{Math.round(chance * 100)}%</strong> likely, worked {wins} of {tries}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        className={`${ui.button} ${isBest ? ui.primary : ''} ${styles.log}`}
+        aria-label={`Log result: ${play.name}`}
+        onClick={onLog}
+      >
+        Log result
+      </button>
+    </li>
+  )
+}

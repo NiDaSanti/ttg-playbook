@@ -79,7 +79,7 @@
 }
 
 /* Only the icons fit beside the name. */
-@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) and (max-width: 800px) {
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) and (max-width: 960px) {
   .wide {
     display: none;
   }

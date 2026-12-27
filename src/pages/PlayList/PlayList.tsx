@@ -1,4 +1,4 @@
-import { ClipboardList, Plus } from 'lucide-react'
+import { ClipboardList, Plus, Timer } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
@@ -115,6 +115,9 @@ export function PlayList() {
           </div>
         }
       >
+        <Link className={ui.button} to={`/game-day?side=${active}`} aria-label="Game day">
+          <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
+        </Link>
         <Link className={ui.button} to={`/call-sheet?side=${active}`} aria-label="Call sheet">
           <ClipboardList size={18} aria-hidden /> <span className={styles.wide}>Call sheet</span>
         </Link>

@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, ClipboardPen, Pencil, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
@@ -40,6 +40,9 @@ export function PlayPage() {
         subtitle={play.category === 'defense' ? 'Defense' : 'Offense'}
         info={<PlayInfo play={play} />}
       >
+        <Link className={ui.iconButton} to={`/game-day?log=${play.id}`} aria-label="Log result">
+          <ClipboardPen size={20} aria-hidden />
+        </Link>
         {draft && (
           <>
             <Link className={ui.iconButton} to={`/plays/${draft.id}/edit`} aria-label="Edit play">
