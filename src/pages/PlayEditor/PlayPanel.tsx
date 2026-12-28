@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Dices } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Dices, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Explain } from '../../components/Explain/Explain'
 import ui from '../../components/ui/ui.module.css'
@@ -6,17 +6,25 @@ import { CATEGORIES } from '../../data/book'
 import { formationsFor, type Formation } from '../../data/formations'
 import { inOrder, needsJob, shortJob } from '../../engine/assignments'
 import { conceptsFor, type Concept } from '../../engine/concepts'
-import { toSvg } from '../../engine/coords'
+import { coverageCalled, coveragesFor, isSent, pressuresFor, runCoverage, runPressure } from '../../engine/coverages'
+import { FIELD_WIDTH, toSvg } from '../../engine/coords'
 import { GROUPS, countSide } from '../../engine/draft'
 import type { Test } from '../../engine/gauntlet'
+import { formationFits, lineUpMine, toFormation } from '../../engine/library'
 import { lineCallsFor, type LineCall } from '../../engine/lineCalls'
 import { pairsOf } from '../../engine/matchmaking'
 import { FORMATS, formatOf, type Format } from '../../engine/league'
 import { positionName } from '../../engine/jobs'
+import type { MyFormation } from '../../types/library'
 import type { Draft, DraftPlayer } from '../../types/draft'
-import type { Category, Group, Play, Side } from '../../types/play'
+import { newId } from '../../utils/newId'
+import { situationSchema, type Category, type Group, type Play, type Side, type Situation } from '../../types/play'
+import { situationNames } from '../../engine/facts'
+import { useLibrary } from '../../store/library'
 import { Badge } from './Badge'
 import styles from './Panel.module.css'
+import { PassOrder } from './PassOrder'
+import { SaveAs } from './SaveAs'
 import { TestPanel } from './TestPanel'
 
 // Making a play, in order. Any step can be opened at any time.
@@ -28,11 +36,18 @@ const STEPS: { value: Step; name: string }[] = [
   { value: 'test', name: 'Test it' },
 ]
 
+// The Assign step has a lot in it, so one part shows at a time.
+export type Section = 'players' | 'order' | 'plays' | 'coverages' | 'blitzes' | 'line' | 'notes'
+
 type PlayPanelProps = {
   draft: Draft
   play: Play
   step: Step
   onStep: (step: Step) => void
+  section: Section
+  onSection: (section: Section) => void
+  // Work from before, to pick up again.
+  offer: ReactNode
   // Which team is being set up.
   side: Side
   onSide: (side: Side) => void
@@ -44,8 +59,14 @@ type PlayPanelProps = {
   onFormat: (format: Format) => void
   onConcept: (concept: Concept) => void
   onLineCall: (call: LineCall) => void
+  // Everyone at once, for a coverage, a blitz or a saved formation.
+  onPlayers: (players: DraftPlayer[]) => void
+  notes: ReactNode
+  onGoodOn: (goodOn: Situation[]) => void
   onSurprise: () => void
-  onWatch: (test: Test) => void
+  // The test running on the field.
+  running?: string
+  onRun: (test: Test) => void
   onSelect: (player: DraftPlayer) => void
   onDescribe: (description: string) => void
   onCategory: (category: Category) => void
@@ -53,7 +74,7 @@ type PlayPanelProps = {
 
 // The whole play, a step at a time.
 export function PlayPanel({
-  draft, play, step, onStep, side, onSide, match, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onSurprise, onWatch, onSelect, onDescribe, onCategory,
+  draft, play, step, onStep, section, onSection, offer, side, onSide, match, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onPlayers, notes, onGoodOn, onSurprise, running, onRun, onSelect, onDescribe, onCategory,
 }: PlayPanelProps) {
   // Open on an empty field, since it comes first.
   const [isChoosing, setIsChoosing] = useState(draft.players.length === 0)
@@ -61,11 +82,30 @@ export function PlayPanel({
   const count = countSide(players, side)
   const formations = formationsFor(side, draft)
   const concepts = side === 'offense' ? conceptsFor(players) : []
+  const called = coverageCalled(players)
+  const coverages = side === 'defense' ? coveragesFor(players) : []
+  const pressures = side === 'defense' ? pressuresFor(players, draft.fieldWidth) : []
+  const library = useLibrary()
+  const mine = library.formations.filter((formation) => formationFits(formation, side, draft))
   const lineCalls = lineCallsFor(players, side)
   const kind = formatOf({ playersPerSide: teamSize, fieldWidth: draft.fieldWidth, format: draft.format })
+  const downs = situationNames(kind?.league.firstDown ?? 10)
   const teammates = inOrder(play.players.filter((player) => player.side === side))
   const waiting = inOrder(players.filter((player) => player.side === side && needsJob(player)))
 
+  const carrier = side === 'offense' ? players.find(({ carries }) => carries) : undefined
+  const sections: { value: Section; name: string }[] =
+    teammates.length === 0 ? [] : [
+      { value: 'players' as const, name: 'Players' },
+      ...(side === 'offense' ? [{ value: 'order' as const, name: 'Pass order' }] : []),
+      ...(concepts.length > 0 ? [{ value: 'plays' as const, name: 'Plays' }] : []),
+      ...(coverages.length > 0 ? [{ value: 'coverages' as const, name: 'Coverages' }] : []),
+      ...(pressures.length > 1 ? [{ value: 'blitzes' as const, name: 'Blitzes' }] : []),
+      ...(lineCalls.length > 0 ? [{ value: 'line' as const, name: 'Line' }] : []),
+      { value: 'notes' as const, name: 'Notes' },
+    ]
+  // The other side may not have the one that was open.
+  const open = sections.some(({ value }) => value === section) ? section : 'players'
   const at = STEPS.findIndex(({ value }) => value === step)
   const next = STEPS[at + 1]
   const ours = players.filter((player) => player.side === (draft.category === 'defense' ? 'defense' : 'offense'))
@@ -75,6 +115,41 @@ export function PlayPanel({
     match: pairsOf(players).length > 0,
     test: false,
   }
+  // Above the built-in ones, once there are some.
+  const saved = (mine.length > 0 || count > 0) && (
+          <div role="group" aria-label="My formations">
+            <h2 className={styles.heading}>
+              My formations <span>{mine.length > 0 ? 'Saved on this device' : 'Save one to use it again'}</span>
+            </h2>
+            {mine.length > 0 && (
+              <div className={`${styles.formations} ${styles.mine}`}>
+                {mine.map((formation) => (
+                  <div key={formation.id}>
+                    <button type="button" className={styles.formation} onClick={() => onPlayers(lineUpMine(players, formation, draft.fieldWidth))}>
+                      <FormationPicture formation={centered(formation)} />
+                      {formation.name}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.remove}
+                      aria-label={`Delete ${formation.name}`}
+                      onClick={() => window.confirm(`Delete the "${formation.name}" formation?`) && library.removeFormation(formation.id)}
+                    >
+                      <X size={16} aria-hidden />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {count > 0 && (
+              <SaveAs
+                label="Save this formation"
+                suggestion={`My ${side} ${mine.length + 1}`}
+                onSave={(name) => library.saveFormation(toFormation(players, side, draft, newId('formation'), name))}
+              />
+            )}
+          </div>
+        )
   const sides = (
     <div className={styles.segments} role="group" aria-label="Side">
       {(['offense', 'defense'] as const).map((option) => (
@@ -99,7 +174,8 @@ export function PlayPanel({
       </nav>
 
       {/* Starts at the top on each step. */}
-      <div key={step} className={styles.body}>
+      <div key={`${step} ${step === 'assign' ? open : ''}`} className={styles.body}>
+        {offer}
         {step === 'line' && (
           <>
         <div>
@@ -130,6 +206,7 @@ export function PlayPanel({
           </button>
         )}
         {sides}
+        {mine.length > 0 && saved}
         {formations.length > 0 && (
           <div role="group" aria-label={`Line up the ${side}`}>
             <h2 className={styles.heading}>Formation</h2>
@@ -143,6 +220,7 @@ export function PlayPanel({
             </div>
           </div>
         )}
+        {mine.length === 0 && saved}
         {count < teamSize && (
           <div role="group" aria-label={`Add ${side}`}>
             <h2 className={styles.heading}>
@@ -169,7 +247,16 @@ export function PlayPanel({
         {step === 'assign' && (
           <>
             {sides}
-            {teammates.length > 0 && (
+            {sections.length > 0 && (
+              <div className={styles.sections} role="group" aria-label="What to assign">
+                {sections.map(({ value, name }) => (
+                  <button key={value} type="button" aria-pressed={open === value} onClick={() => onSection(value)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+            {open === 'players' && teammates.length > 0 && (
               <div>
                 <h2 className={styles.heading}>
                   Assignments <span>{teammates.length - waiting.length} of {teammates.length} set</span>
@@ -203,7 +290,11 @@ export function PlayPanel({
                 )}
               </div>
             )}
-        {concepts.length > 0 && (
+            {open === 'order' && (carrier
+              ? <p className={styles.about}>{carrier.label} carries the ball on this one, so there’s no pass.</p>
+              : <PassOrder players={players} play={play} teamSize={teamSize} onPlayers={onPlayers} onSelect={onSelect} />)}
+            {open === 'notes' && notes}
+        {open === 'plays' && concepts.length > 0 && (
           <div role="group" aria-label="Whole plays">
             <h2 className={styles.heading}>
               Whole plays <span>A job for everyone</span>
@@ -218,7 +309,37 @@ export function PlayPanel({
             </div>
           </div>
         )}
-        {lineCalls.length > 0 && (
+        {open === 'coverages' && coverages.length > 0 && (
+          <div role="group" aria-label="Coverages">
+            <h2 className={styles.heading}>
+              Coverages <span>{called ? `In ${called.name}` : 'Who goes deep'}</span>
+            </h2>
+            <div className={styles.kinds}>
+              {coverages.map((call) => (
+                <button key={call.name} type="button" className={styles.tile} aria-pressed={call === called} onClick={() => onPlayers(runCoverage(players, call, draft.fieldWidth))}>
+                  <strong>{call.name}</strong>
+                  {call.about}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {open === 'blitzes' && pressures.length > 1 && (
+          <div role="group" aria-label="Blitzes">
+            <h2 className={styles.heading}>
+              Blitzes <span>Who else rushes</span>
+            </h2>
+            <div className={styles.kinds}>
+              {pressures.map((call) => (
+                <button key={call.name} type="button" className={styles.tile} aria-pressed={isSent(players, call)} onClick={() => onPlayers(runPressure(players, call, draft.fieldWidth))}>
+                  <strong>{call.name}</strong>
+                  {call.about}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {open === 'line' && lineCalls.length > 0 && (
           <div role="group" aria-label="Line calls">
             <h2 className={styles.heading}>
               Line calls <span>One tap for the whole line</span>
@@ -241,7 +362,7 @@ export function PlayPanel({
 
         {step === 'test' && (
           <>
-            {draft.category !== 'special-teams' && <TestPanel draft={draft} play={play} onWatch={onWatch} />}
+            {draft.category !== 'special-teams' && <TestPanel draft={draft} play={play} running={running} onRun={onRun} />}
         {countSide(players, play.category === 'defense' ? 'defense' : 'offense') > 0 && play.category !== 'special-teams' && (
           <div>
             <h2 className={styles.heading}>
@@ -261,6 +382,24 @@ export function PlayPanel({
             value={draft.description}
             onChange={(event) => onDescribe(event.target.value)}
           />
+          {draft.category !== 'special-teams' && (
+            <div>
+              <h3 className={styles.heading}>
+                When to call it <span>Game Day uses this</span>
+              </h3>
+              <div className={`${styles.segments} ${styles.wrap}`} role="group" aria-label="When to call it">
+                {situationSchema.options.map((when) => {
+                  const chosen = draft.goodOn ?? []
+                  const isOn = chosen.includes(when)
+                  return (
+                    <button key={when} type="button" aria-pressed={isOn} onClick={() => onGoodOn(isOn ? chosen.filter((other) => other !== when) : [...chosen, when])}>
+                      {downs[when]}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
           <div className={styles.segments} role="group" aria-label="Play type">
             {CATEGORIES.map(({ category, title }) => (
               <button key={category} type="button" aria-pressed={draft.category === category} onClick={() => onCategory(category)}>
@@ -282,8 +421,14 @@ export function PlayPanel({
   )
 }
 
+// The picture shows a full field, so a narrow one goes in the middle of it.
+const centered = (formation: MyFormation): Pick<Formation, 'players' | 'side'> => ({
+  side: formation.side,
+  players: formation.players.map((player) => ({ ...player, start: { x: player.start.x + (FIELD_WIDTH - formation.fieldWidth) / 2, y: player.start.y } })),
+})
+
 // Where everyone stands, small enough for a button.
-function FormationPicture({ formation: { players, side } }: { formation: Formation }) {
+function FormationPicture({ formation: { players, side } }: { formation: Pick<Formation, 'players' | 'side'> }) {
   const ys = players.map(({ start }) => toSvg(start).y)
   const [top, bottom] = [Math.min(...ys) - 2, Math.max(...ys) + 2]
   return (

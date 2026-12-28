@@ -139,6 +139,6 @@ test('every built-in play is explained, and every pass has reads', () => {
       expect([play.id, text.length > 20]).toEqual([play.id, true])
       expect([play.id, /undefined|NaN| {2}|\.\./.test(text)]).toEqual([play.id, false])
     }
-    if (play.category === 'offense' && !isRun(play)) expect([play.id, readsOf(play).length >= 2]).toEqual([play.id, true])
+    if (play.category === 'offense' && !isRun(play)) expect([play.id, readsOf(play).length >= 1]).toEqual([play.id, true])
   }
 })

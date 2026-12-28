@@ -1,0 +1,15 @@
+.card {
+  fill: #ffd84d;
+  stroke: rgb(0 0 0 / 55%);
+  stroke-width: 0.1;
+}
+
+.text {
+  fill: #14181c;
+  font-family: var(--font-heading);
+  font-size: 1.4px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+}

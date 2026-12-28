@@ -1,7 +1,8 @@
-import { ArrowLeft, FlipVertical2, Play as PlayIcon, Redo2, Undo2, X } from 'lucide-react'
+import { ArrowLeft, FlipVertical2, Play as PlayIcon, Redo2, Square, Undo2, X } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from 'react'
 import { useBlocker } from 'react-router'
 import { Field } from '../../components/Field/Field'
+import { FieldNote } from '../../components/FieldNote/FieldNote'
 import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { MatchupLine } from '../../components/MatchupLine/MatchupLine'
@@ -22,7 +23,6 @@ import {
   draftToPlay,
   findTarget,
   findZone,
-  flipPlayers,
   fromOption,
   handleOf,
   isSamePosition,
@@ -37,17 +37,20 @@ import {
   type Target,
 } from '../../engine/draft'
 import { editorReducer, startEditing } from '../../engine/editor'
-import type { Test } from '../../engine/gauntlet'
+import { runGauntlet, type Test } from '../../engine/gauntlet'
 import { link, pairsOf } from '../../engine/matchmaking'
 import { bendOf, curvedPath, fitStroke } from '../../engine/curve'
 import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
 import { zonesOf } from '../../engine/zones'
 import type { Draft, DraftPlayer } from '../../types/draft'
-import type { Group, Position, Side } from '../../types/play'
+import type { Group, Play, Position, Side } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
+import { NotesPanel } from './NotesPanel'
+import { LiveRun } from './LiveRun'
 import { MatchPanel } from './MatchPanel'
-import { PlayPanel, type Step } from './PlayPanel'
+import { PlayPanel, type Section, type Step } from './PlayPanel'
+import { dropUnfinished, keepUnfinished } from '../../store/unfinished'
 import { PlayerPanel, type Tab } from './PlayerPanel'
 import styles from './PlayEditor.module.css'
 
@@ -75,13 +78,19 @@ type Drag = Target & {
 
 type PlayEditorProps = {
   draft: Draft
+  // It was picked up again, so it's already different from what's saved.
+  isUnsaved?: boolean
+  // Work from before that was never saved, to offer back.
+  unfinished?: Draft
+  onResume: () => void
+  onForget: () => void
   // Returns false if the play could not be saved.
   onSave: (draft: Draft) => boolean
   onSaved: (draft: Draft) => void
   onClose: () => void
 }
 
-export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEditorProps) {
+export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onResume, onForget, onSave, onSaved, onClose }: PlayEditorProps) {
   // Kept from when the editor opened, so saving doesn't change what we compare to.
   const [initial] = useState(opened)
   const [{ draft, selectedId, past, future }, dispatch] = useReducer(editorReducer, initial, startEditing)
@@ -97,6 +106,10 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const [tab, setTab] = useState<Tab>('assignment')
   // Watching the play alone, or against one of its tests.
   const [previewing, setPreviewing] = useState<'alone' | Test>()
+  // Running right on the field: against who's drawn there, or against one of the tests.
+  const [running, setRunning] = useState<'mine' | Play>()
+  // Which part of the Assign step is open. Kept here so it's the same after setting a player.
+  const [section, setSection] = useState<Section>('players')
   // The name Surprise me gave it, so the next one can replace it.
   const [madeUp, setMadeUp] = useState('')
   const [error, setError] = useState('')
@@ -116,6 +129,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const press = useRef<Position | null>(null)
   // A route being traced with a finger, and whether it replaces the old one.
   const stroke = useRef<{ line: Position[]; isAgain: boolean; pressed: { x: number; y: number }; moved: boolean } | null>(null)
+  // A note being dragged, and where on it the finger is.
+  const noteDrag = useRef<{ id: string; dx: number; dy: number; moved: boolean } | null>(null)
   const [sketch, setSketch] = useState<Position[]>()
   const isMatching = step === 'match' && selectedId === null
   const isDrawing = drawing && selectedId !== null
@@ -127,7 +142,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   // On the Option tab, drawing changes his second assignment instead of his first.
   const isOption = tab === 'option' && selected?.option !== undefined
   const shown = selected && (isOption ? asOption(selected) : selected)
-  const changed = JSON.stringify(draft) !== JSON.stringify(initial)
+  const changed = isUnsaved || JSON.stringify(draft) !== JSON.stringify(initial)
 
   useEffect(() => {
     if (!changed) return
@@ -136,16 +151,34 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     return () => window.removeEventListener('beforeunload', warn)
   }, [changed])
 
+  // Kept as it changes, a moment after the last one.
+  useEffect(() => {
+    if (!changed) return
+    const timer = setTimeout(() => !saved.current && keepUnfinished(draft), 300)
+    return () => clearTimeout(timer)
+  }, [changed, draft])
+
   // Asks before any way out of the page: Close, or the browser's back button.
   const blocker = useBlocker(() => changed && !saved.current)
   useEffect(() => {
     if (blocker.state !== 'blocked') return
-    if (window.confirm('Leave without saving your changes?')) blocker.proceed()
-    else blocker.reset()
-  }, [blocker])
+    if (window.confirm('Leave without saving your changes?')) {
+      saved.current = true
+      dropUnfinished(initial.id)
+      blocker.proceed()
+    } else blocker.reset()
+  }, [blocker, initial.id])
 
   const preview = useMemo(() => draftToPlay(draft), [draft])
   const zones = useMemo(() => zonesOf(preview), [preview])
+  const hasBothSides = players.some((player) => player.side === 'offense') && players.some((player) => player.side === 'defense')
+  // What's running, worked out again with each change.
+  const live = useMemo((): Test | undefined => {
+    if (!running || preview.category === 'special-teams' || (running === 'mine' && !hasBothSides)) return undefined
+    const theirs = preview.category === 'defense' ? 'offense' : 'defense'
+    const opponent: Play = running === 'mine' ? { ...preview, category: theirs, name: `the ${theirs}` } : running
+    return runGauntlet(preview, [opponent])[0]
+  }, [running, preview, hasBothSides])
   // Kept below the top of the whole field, so it can always be reached.
   const handle =
     shown && tab !== 'motion' && (tab !== 'option' || isOption) ? handleOf(shown, VIEW_FRONT - whole.y, fieldWidth) : null
@@ -169,6 +202,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary || event.button !== 0) return
     setError('')
+    // Everyone is away from where they were drawn, so a tap only stops it.
+    if (running) return setRunning(undefined)
     const { at, scale, visible } = pointerPosition(event)
     if (isMatching) {
       const target = findTarget(players, null, at, scale * (event.pointerType === 'mouse' ? REACH.mouse : REACH.touch))
@@ -182,6 +217,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     const placing = adding !== null || isDrawing
     const reach = placing ? PLACING_REACH : scale * (event.pointerType === 'mouse' ? REACH.mouse : REACH.touch)
     // A path can go right past a teammate, so only the player being drawn can be grabbed.
+    const isOnNote = (event.target as Element).closest('[data-note]') !== null
     const target =
       findTarget(
         isDrawing && shown ? [shown] : players.map((player) => (player.id === shown?.id ? shown : player)),
@@ -190,7 +226,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
         reach,
         handle,
       ) ??
-      (placing ? null : findZone(players, zones, selectedId, at))
+      (placing || isOnNote ? null : findZone(players, zones, selectedId, at))
 
     // In Draw, a finger that slides traces the route: on from its end, or again from the player.
     if (isDrawing && shown && (!target || target.part === 'start' || target.part === 'handle')) {
@@ -210,7 +246,13 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       drag.current = { ...target, whole: real, from: at, origin, last: origin, pressed, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
     } else {
-      press.current = snapToField(at, visible, fieldWidth)
+      // Drawn on top of zones, so a note wins over a bubble but not over a player.
+      const id = placing ? undefined : (event.target as Element).closest('[data-note]')?.getAttribute('data-note')
+      const note = draft.notes?.find((other) => other.id === id)
+      if (note) {
+        noteDrag.current = { id: note.id, dx: note.x - at.x, dy: note.y - at.y, moved: false }
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } else press.current = snapToField(at, visible, fieldWidth)
     }
   }
 
@@ -239,6 +281,16 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       }
       stroke.current = { ...traced, line: [...traced.line, inside], moved: true }
       setSketch(stroke.current.line)
+      return
+    }
+    const held = noteDrag.current
+    if (held && event.isPrimary) {
+      const { at, visible } = pointerPosition(event)
+      const to = snapToField({ x: at.x + held.dx, y: at.y + held.dy }, visible, fieldWidth)
+      const note = draft.notes?.find(({ id }) => id === held.id)
+      if (!note || isSamePosition(to, note)) return
+      dispatch({ type: 'setNotes', notes: (draft.notes ?? []).map((other) => (other === note ? { ...note, ...to } : other)), sameStep: held.moved })
+      noteDrag.current = { ...held, moved: true }
       return
     }
     const current = drag.current
@@ -279,6 +331,10 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary) return
     if (isMatching) return finishMatch(event)
+    if (noteDrag.current) {
+      noteDrag.current = null
+      return
+    }
     const traced = stroke.current
     stroke.current = null
     setSketch(undefined)
@@ -347,10 +403,11 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   // A second finger landed, so the first one wasn't drawing. Puts back anything it moved.
   function dropTouch() {
     // A line being dragged hasn't changed anything yet.
-    if (drag.current?.moved && !isMatching) dispatch({ type: 'undo' })
+    if ((drag.current?.moved || noteDrag.current?.moved) && !isMatching) dispatch({ type: 'undo' })
     setLead(undefined)
     setPicked(undefined)
     stroke.current = null
+    noteDrag.current = null
     setSketch(undefined)
     drag.current = null
     press.current = null
@@ -417,6 +474,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
         "Your browser wouldn't save the play. Its storage may be full or turned off.",
       )
     saved.current = true
+    dropUnfinished(draft.id)
     onSaved(draft)
   }
 
@@ -453,8 +511,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
 
   const first = players.find((player) => player.id === picked)
   const pairs = isMatching || selected ? pairsOf(players) : []
-  const hasBothSides = players.some((player) => player.side === 'offense') && players.some((player) => player.side === 'defense')
-  const hint = isMatching
+  const hint = running
+    ? (live?.text ?? 'Change anything and watch it here. Tap the field to stop.')
+    : isMatching
     ? first
       ? `${first.label}: now tap who ${first.side === 'offense' ? 'to match with on defense' : 'to cover or who blocks them'}.`
       : said || (hasBothSides ? 'Drag from one player to another to match them up.' : 'Bring in the other team to start matching.')
@@ -508,7 +567,10 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
           className={ui.button}
           aria-label="Watch it"
           disabled={players.length === 0}
-          onClick={() => setPreviewing('alone')}
+          onClick={() => {
+            setPreviewing(live ?? 'alone')
+            setRunning(undefined)
+          }}
         >
           <PlayIcon size={18} aria-hidden /> <span className={styles.wide}>Watch</span>
         </button>
@@ -517,7 +579,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
         </button>
       </PageHeader>
 
-      <main className={styles.editor}>
+      <main className={styles.editor} data-studio>
         <div ref={area} className={`${styles.canvas} ${fieldWidth < 45 ? styles.narrow : ''}`}>
           <Field
             view={view}
@@ -535,7 +597,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 key={zone.playerId}
                 zone={zone}
                 picked={zone.playerId === selectedId}
-                quiet={isMatching || (selected !== undefined && zone.playerId !== selectedId)}
+                quiet={isMatching || running !== undefined || (selected !== undefined && zone.playerId !== selectedId)}
               />
             ))}
             {players.map((player) => (
@@ -548,15 +610,15 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 }}
                 watch={player.hot || player.carries}
                 runs={player.id === selectedId && isOption ? 'option' : undefined}
-                quiet={isMatching}
+                quiet={isMatching || running !== undefined}
               />
             ))}
-            {players.map(({ id, read, start, points, pathType, carries }) =>
-              read && points.length > 0 && pathType === 'route' && !carries
-                ? <ReadBadge key={id} start={start} path={curvedPath(start, points)} number={read} quiet={isMatching} />
+            {!running && players.map(({ id, read, hot, start, points, pathType, carries }) =>
+              (read || hot) && points.length > 0 && pathType === 'route' && !carries
+                ? <ReadBadge key={id} start={start} path={curvedPath(start, points)} number={read} hot={hot} quiet={isMatching} />
                 : null,
             )}
-            {pairs.flatMap(({ kind: pairKind, target, by }) =>
+            {!running && pairs.flatMap(({ kind: pairKind, target, by }) =>
               by
                 .filter((player) => isMatching || player.id === selectedId || target.id === selectedId)
                 .map((player) => (
@@ -570,10 +632,12 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 )),
             )}
             {isMatching && first && lead && <MatchupLine from={first.start} to={lead} kind="cover" isLoose />}
-            {shown && <Selection player={shown} />}
+            {!running && shown && <Selection player={shown} />}
+            {!isMatching && draft.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
             {sketch && <polyline className={styles.sketch} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
-            {handle && !sketch && <Handle at={handle} on={isDrawing} />}
-            {players.map((player) => (
+            {!running && handle && !sketch && <Handle at={handle} on={isDrawing} />}
+            {running && <LiveRun play={preview} matchup={live?.matchup} />}
+            {!running && players.map((player) => (
               <PlayerMarker
                 key={player.id}
                 player={player}
@@ -586,6 +650,16 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
         </div>
 
         <div className={styles.bar}>
+          <button
+            type="button"
+            className={`${ui.button} ${styles.run}`}
+            aria-pressed={running !== undefined}
+            disabled={players.length === 0}
+            onClick={() => setRunning(running ? undefined : 'mine')}
+          >
+            {running ? <Square size={16} fill="currentColor" aria-hidden /> : <PlayIcon size={17} fill="currentColor" aria-hidden />}
+            {running ? 'Stop' : 'Run'}
+          </button>
           <div className={styles.group}>
             <button type="button" aria-label="Undo" disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
               <Undo2 size={20} aria-hidden />
@@ -597,7 +671,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
               type="button"
               aria-label="Flip the play"
               disabled={players.length === 0}
-              onClick={() => dispatch({ type: 'setPlayers', players: flipPlayers(players, fieldWidth) })}
+              onClick={() => dispatch({ type: 'flip' })}
             >
               <FlipVertical2 size={20} aria-hidden />
             </button>
@@ -646,6 +720,24 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             play={preview}
             step={step}
             onStep={openStep}
+            section={section}
+            onSection={setSection}
+            offer={
+              unfinished && !changed ? (
+                <div className={styles.offer} role="status">
+                  <p>
+                    <strong>{unfinished.name.trim() || 'A play with no name'}</strong>
+                    You left this before saving it.
+                  </p>
+                  <button type="button" className={`${ui.button} ${ui.primary}`} onClick={onResume}>
+                    Pick it up
+                  </button>
+                  <button type="button" className={ui.button} onClick={onForget}>
+                    Throw it away
+                  </button>
+                </div>
+              ) : null
+            }
             side={side}
             onSide={(next) => {
               setSide(next)
@@ -674,8 +766,12 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
               dispatch({ type: 'setPlayers', players: runConcept(players, concept, fieldWidth, isFlag(draft.format)) })
             }
             onLineCall={(call) => dispatch({ type: 'setPlayers', players: runLineCall(players, call, fieldWidth) })}
+            onPlayers={(next) => dispatch({ type: 'setPlayers', players: next })}
+            notes={<NotesPanel notes={draft.notes ?? []} fieldWidth={fieldWidth} onChange={(notes, sameStep) => dispatch({ type: 'setNotes', notes, sameStep })} />}
+            onGoodOn={(goodOn) => dispatch({ type: 'setGoodOn', goodOn })}
             onSurprise={surprise}
-            onWatch={setPreviewing}
+            running={running === 'mine' ? undefined : running?.id}
+            onRun={(test) => setRunning(running === test.opponent ? undefined : test.opponent)}
             onSelect={select}
             onDescribe={(description) => dispatch({ type: 'describe', description })}
             onCategory={(category) => {

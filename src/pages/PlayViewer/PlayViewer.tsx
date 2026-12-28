@@ -4,6 +4,7 @@ import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { Field } from '../../components/Field/Field'
 import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
+import { FieldNote } from '../../components/FieldNote/FieldNote'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
@@ -136,6 +137,7 @@ export function PlayViewer({
       const around = viewAround(
         [
           ...play.players.flatMap(({ start, path, motion }) => [start, ...path, ...(motion ? [motion] : [])]),
+          ...(drawn.notes ?? []),
           // The edges of each zone, so no bubble is cut off. The view adds its own room at the sides.
           ...zones.flatMap(({ center, rx, ry }) => [
             { x: center.x - rx + 2.5, y: center.y + ry },
@@ -147,7 +149,7 @@ export function PlayViewer({
       if (!matchup) return around
       return { ...around, y: around.y - RESULT_ROOM, height: around.height + RESULT_ROOM }
     },
-    [play, matchup, zones],
+    [play, matchup, zones, drawn.notes],
   )
   // Just the two lines and whoever they're after.
   const trench = useMemo(() => {
@@ -259,10 +261,13 @@ export function PlayViewer({
             />
           ))}
           {!matchup && !isLine &&
-            play.reads?.map((id, i) => {
-              const player = alone.players.find((other) => other.id === id)
-              return player && player.path.length > 1 && <ReadBadge key={id} start={player.start} path={player.path} number={i + 1} quiet={me !== undefined && player !== me} />
+            alone.players.map((player) => {
+              const { id, start, path } = player
+              const number = (play.reads?.indexOf(id) ?? -1) + 1 || undefined
+              const hot = id === play.hotReceiver
+              return (number || hot) && path.length > 1 && <ReadBadge key={id} start={start} path={path} number={number} hot={hot} quiet={me !== undefined && player !== me} />
             })}
+          {!isLine && drawn.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
           {/* Hidden, not removed, so they stay in step with the clock. */}
           <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>
             {opponents.map(renderMarker)}

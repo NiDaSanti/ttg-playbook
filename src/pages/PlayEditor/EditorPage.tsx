@@ -6,6 +6,7 @@ import { pairsOf } from '../../engine/matchmaking'
 import { formatOf } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
+import { dropUnfinished, findUnfinished } from '../../store/unfinished'
 import { categorySchema } from '../../types/play'
 import { newId } from '../../utils/newId'
 import { NotFound } from '../NotFound'
@@ -30,14 +31,25 @@ export function EditorPage() {
           categorySchema.safeParse(params.get('side')).data,
         ),
   )
-  const draft = id === undefined ? blank : drafts.find((option) => option.id === id)
+  // Work that was never saved, and whether the coach wants it back.
+  const [unfinished, setUnfinished] = useState(() => (source ? undefined : findUnfinished(id, drafts)))
+  const [isResumed, setIsResumed] = useState(false)
+  const opened = id === undefined ? blank : drafts.find((option) => option.id === id)
+  const draft = opened && isResumed && unfinished ? unfinished : opened
 
   if (!draft) return <NotFound />
 
   return (
     <PlayEditor
-      key={draft.id}
+      key={`${draft.id}${isResumed ? ' resumed' : ''}`}
       draft={draft}
+      isUnsaved={isResumed}
+      unfinished={isResumed ? undefined : unfinished}
+      onResume={() => setIsResumed(true)}
+      onForget={() => {
+        if (unfinished) dropUnfinished(unfinished.id)
+        setUnfinished(undefined)
+      }}
       onSave={save}
       onSaved={(saved) => {
         // The playbook shows one kind of football at a time, so it follows the play.

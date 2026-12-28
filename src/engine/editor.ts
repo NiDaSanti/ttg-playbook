@@ -1,10 +1,10 @@
 import type { Draft, DraftPlayer } from '../types/draft'
-import type { Group, Position } from '../types/play'
-import { countSide, createPlayer, isSamePosition, sideOf } from './draft'
+import type { FieldNote, Group, Position, Situation } from '../types/play'
+import { countSide, createPlayer, flipPlayers, isSamePosition, sideOf } from './draft'
 import { relink } from './matchmaking'
 
 // What undo brings back: the players, and the kind of football they're lined up for.
-type Version = Pick<Draft, 'players' | 'teamSize' | 'fieldWidth' | 'format'>
+type Version = Pick<Draft, 'players' | 'teamSize' | 'fieldWidth' | 'format' | 'notes'>
 
 export type EditorState = {
   draft: Draft
@@ -33,6 +33,10 @@ export type EditorAction =
   | { type: 'setCategory'; category: Draft['category'] }
   // Only one player carries the ball too.
   | { type: 'toggleCarries' }
+  | { type: 'setNotes'; notes: FieldNote[]; sameStep?: boolean }
+  // The whole play the other way around, notes too.
+  | { type: 'flip' }
+  | { type: 'setGoodOn'; goodOn: Situation[] }
   | { type: 'undo' }
   | { type: 'redo' }
 
@@ -40,7 +44,7 @@ export function startEditing(draft: Draft): EditorState {
   return { draft, selectedId: null, past: [], future: [] }
 }
 
-const versionOf = ({ players, teamSize, fieldWidth, format }: Draft): Version => ({ players, teamSize, fieldWidth, format })
+const versionOf = ({ players, teamSize, fieldWidth, format, notes }: Draft): Version => ({ players, teamSize, fieldWidth, format, notes })
 
 function withPlayers(state: EditorState, players: DraftPlayer[], sameStep = false): EditorState {
   return {
@@ -86,7 +90,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       return withPlayers(state, action.players)
     case 'setFormat': {
       const { players: next, teamSize, fieldWidth, format } = action
-      return { ...withPlayers(state, next), draft: { ...draft, players: next, teamSize, fieldWidth, format }, selectedId: null }
+      return { ...withPlayers(state, next), draft: { ...draft, players: next, teamSize, fieldWidth, format, notes: draft.notes?.map((note) => ({ ...note, x: Math.min(note.x, fieldWidth - 1) })) }, selectedId: null }
     }
     case 'removePlayer':
       if (selectedId === null) return state
@@ -110,6 +114,15 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state,
         players.map((p) => ({ ...p, carries: p.id === selectedId && !p.carries })),
       )
+    case 'setNotes':
+      return { ...withPlayers(state, players, action.sameStep), draft: { ...draft, notes: action.notes } }
+    case 'flip': {
+      const notes = draft.notes?.map((note) => ({ ...note, x: Math.round((draft.fieldWidth - note.x) * 100) / 100 }))
+      const flipped = withPlayers(state, flipPlayers(players, draft.fieldWidth))
+      return { ...flipped, draft: { ...flipped.draft, notes } }
+    }
+    case 'setGoodOn':
+      return { ...state, draft: { ...draft, goodOn: action.goodOn } }
     case 'describe':
       return { ...state, draft: { ...draft, description: action.description } }
     case 'rename':

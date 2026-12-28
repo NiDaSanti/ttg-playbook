@@ -99,6 +99,9 @@ export const kindSchema = z.enum(['run', 'play-action', 'pass', 'blitz', 'front'
 // The downs a play suits.
 export const situationSchema = z.enum(['first', 'short', 'medium', 'long', 'red-zone'])
 
+// Words a coach puts on the field.
+export const fieldNoteSchema = positionSchema.extend({ id: z.string().min(1), text: z.string().max(60) })
+
 export const playSchema = z
   .object({
     id: z.string().min(1),
@@ -132,6 +135,7 @@ export const playSchema = z
     rushers: z.array(z.string().min(1)).optional(),
     // When to call it.
     goodOn: z.array(situationSchema).optional(),
+    notes: z.array(fieldNoteSchema).optional(),
   })
   .refine(
     ({ hotReceiver, players, teamSize }) =>
@@ -162,4 +166,5 @@ export type OptionWhen = z.infer<typeof optionWhenSchema>
 export type Category = z.infer<typeof categorySchema>
 export type PlayKind = z.infer<typeof kindSchema>
 export type Situation = z.infer<typeof situationSchema>
+export type FieldNote = z.infer<typeof fieldNoteSchema>
 export type Play = z.infer<typeof playSchema>

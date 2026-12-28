@@ -221,3 +221,63 @@
     font-size: 20px;
   }
 }
+
+.run {
+  flex: none;
+  min-width: 82px;
+}
+
+.run[aria-pressed='true'] {
+  color: var(--color-on-selected);
+  background: var(--color-selected);
+  box-shadow: var(--pressed), var(--halo);
+}
+
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.offer p {
+  flex: 1 1 100%;
+  color: var(--color-muted);
+}
+
+.offer strong {
+  display: block;
+  font-size: 16px;
+  color: var(--color-text);
+}
+
+.offer button {
+  flex: 1;
+}
+
+/* A small screen needs the words more than the gaps. */
+@media (max-width: 599px) {
+  /* Tall enough for three lines, so the panel below doesn't move with the words. */
+  .bar {
+    gap: 8px;
+    min-height: 62px;
+  }
+
+  /* While it runs, the result needs the space more than undo does. */
+  .run[aria-pressed='true'] + .group {
+    display: none;
+  }
+
+  .run {
+    min-width: 0;
+    padding: 0 11px;
+  }
+
+  .hint {
+    font-size: 13px;
+  }
+}

@@ -7,6 +7,7 @@
   "description": "H and Y cross close together over the middle to shake off man coverage.",
   "goodOn": ["short", "medium"],
   "hotReceiver": "h",
+  "reads": ["h", "y", "z"],
   "beats": "corner-blitz",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","job":"Pass block.","start":{"x":22.65,"y":-1},"path":[]},

@@ -77,6 +77,11 @@ export function stopPlayersAt(players: Player[], time = Infinity): Player[] {
   })
 }
 
+// Seconds he stands still after the snap before he goes.
+export function waitOf({ path: [from, to] }: Pick<Player, 'path'>): number {
+  return from && to && from.x === to.x && from.y === to.y ? to.time : 0
+}
+
 // How far a path travels, in yards.
 export function pathLength(path: Position[]) {
   return path

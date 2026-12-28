@@ -7,6 +7,7 @@
   "description": "Let the rush come, then throw short to R behind three linemen on the left.",
   "goodOn": ["long"],
   "hotReceiver": "rb",
+  "reads": ["rb"],
   "beats": "fire-zone",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","job":"Let the rush go, then get out left and block for R.","start":{"x":22.65,"y":-1},"pathType":"block","path":[{"x":22.65,"y":-1,"time":0},{"x":22.6,"y":-2,"time":0.9},{"x":13,"y":1,"time":2.7}]},

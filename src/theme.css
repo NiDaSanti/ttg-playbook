@@ -282,6 +282,8 @@
 }
 
 /* Full view. See src/store/fullView.ts. */
+/* The play studio needs the room too. Its close button leads back. */
+:root:root:has([data-studio]),
 :root:root[data-full] {
   --taskbar-space: 0px;
   --safe-bottom: env(safe-area-inset-bottom);

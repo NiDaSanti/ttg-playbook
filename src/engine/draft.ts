@@ -5,7 +5,7 @@ import { FIELD_WIDTH } from './coords'
 import { bendOf, curvedPath, isCurved, setBend } from './curve'
 import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 import { rushesByPath } from './matchup'
-import { motionPath, pathLength } from './motion'
+import { motionPath, pathLength, waitOf } from './motion'
 import { describe } from './pairs'
 import type { Zone } from './zones'
 
@@ -97,7 +97,7 @@ export function isSamePosition(a: Position, b: Position): boolean {
 }
 
 // Changes where every point is, and the bends between them.
-const mapPoints = (points: DrawnPoint[], change: (at: Position) => Position): DrawnPoint[] =>
+export const mapPoints = (points: DrawnPoint[], change: (at: Position) => Position): DrawnPoint[] =>
   points.map((point) => ({ ...point, ...change(point), ...(point.bend && { bend: change(point.bend) }) }))
 
 // Moves a player and carries his path along with him.
@@ -218,7 +218,7 @@ export function mirrorMate(players: DraftPlayer[], player: DraftPlayer, fieldWid
 
 export function mirrorTo(player: DraftPlayer, mate: DraftPlayer, fieldWidth = FIELD_WIDTH): DraftPlayer {
   const turn = ({ x, y }: Position) => snapToField({ x: mate.start.x - (x - player.start.x), y }, undefined, fieldWidth)
-  return { ...mate, points: mapPoints(player.points, turn), pathType: player.pathType, speed: player.speed, carries: false }
+  return { ...mate, points: mapPoints(player.points, turn), pathType: player.pathType, speed: player.speed, wait: player.wait, carries: false }
 }
 
 // The middle of a zone stays past the line, on the field.
@@ -232,6 +232,11 @@ export function giveJob(player: DraftPlayer, job: DefenderJob, fieldWidth = FIEL
   const { x, y } = player.start
   return { ...player, job, zone: snapToField({ x, y: Math.max(5, y + 2.5) }, undefined, fieldWidth) }
 }
+
+// Whether he goes after the ball. Until a coach gives him a job, his path says so.
+export const isRushing = ({ side, group, job, start, points }: DraftPlayer): boolean =>
+  side === 'defense' &&
+  (job ? job === 'rush' : rushesByPath({ group, path: points.length > 0 ? [start, ...points].map((at, time) => ({ ...at, time })) : [] }))
 
 export const isBlocking = ({ side, group, pathType, points }: DraftPlayer): boolean =>
   side === 'offense' && (pathType === 'block' || (group === 'OL' && points.length === 0))
@@ -388,7 +393,9 @@ export function createPlayer(
 export function timedPath(player: DraftPlayer): PathPoint[] {
   const { start, speed } = player
   const path: PathPoint[] = [{ ...start, time: 0 }]
-  let time = 0
+  const wait = player.side === 'offense' ? (player.wait ?? 0) : 0
+  let time = wait
+  if (wait > 0) path.push({ ...start, time: wait })
   for (const point of curvedPath(start, pointsOf(player)).slice(1)) {
     const from = path[path.length - 1]
     const arrives = time + distance(from, point) / YARDS_PER_SECOND[speed]
@@ -398,7 +405,7 @@ export function timedPath(player: DraftPlayer): PathPoint[] {
     time = arrives
     path.push({ ...point, time: rounded })
   }
-  return path.length > 1 ? path : []
+  return path.length > (wait > 0 ? 2 : 1) ? path : []
 }
 
 export function draftToPlay(draft: Draft): Play {
@@ -422,6 +429,8 @@ export function draftToPlay(draft: Draft): Play {
     teamSize,
     fieldWidth,
     description: description.trim() || undefined,
+    goodOn: draft.goodOn?.length ? draft.goodOn : undefined,
+    notes: draft.notes?.some(({ text }) => text.trim()) ? draft.notes.filter(({ text }) => text.trim()) : undefined,
     hotReceiver: players.find((player) => player.hot)?.id,
     reads: readsFrom(players),
     ballCarrier: players.find((player) => player.carries && player.side === 'offense')?.id,
@@ -438,19 +447,19 @@ export function draftToPlay(draft: Draft): Play {
       start: player.start,
       motion: timedMotion(player),
       path: timedPath(player),
-      ...drawnOf(player.points),
+      ...drawnOf(player.points, player.wait),
       option: player.option && {
         when: player.option.when,
         read: player.option.read.trim() || undefined,
         pathType: player.option.pathType,
         path: timedPath(asOption(player)),
-        ...drawnOf(player.option.points),
+        ...drawnOf(player.option.points, player.wait),
       },
     })),
   }
 }
 
-const drawnOf = (points: DrawnPoint[]) => (isCurved(points) ? { drawn: points } : {})
+const drawnOf = (points: DrawnPoint[], wait = 0) => (isCurved(points) || (wait > 0 && points.length > 0) ? { drawn: points } : {})
 
 function readsFrom(players: DraftPlayer[]): string[] | undefined {
   const reads = players
@@ -486,8 +495,8 @@ export function defenderJob(player: Player, play: Play): Pick<DraftPlayer, 'job'
 }
 
 function speedOf({ path }: Player): Speed {
-  const time = path.at(-1)?.time
-  if (!time) return 'normal'
+  const time = (path.at(-1)?.time ?? 0) - waitOf({ path })
+  if (time <= 0) return 'normal'
   const pace = pathLength(path) / time
   const speeds = Object.keys(YARDS_PER_SECOND) as Speed[]
   return speeds.sort((a, b) => Math.abs(YARDS_PER_SECOND[a] - pace) - Math.abs(YARDS_PER_SECOND[b] - pace))[0]
@@ -510,6 +519,8 @@ export function playToDraft(play: Play, id: string): Draft {
     fieldWidth: play.fieldWidth ?? DEFAULT_LEAGUE.fieldWidth,
     name: `${play.name} copy`.slice(0, 40),
     description: (play.description ?? '').slice(0, 240),
+    ...(play.goodOn && { goodOn: play.goodOn }),
+    ...(play.notes && { notes: play.notes }),
     players: addLineUp(
       [],
       play.players
@@ -522,6 +533,7 @@ export function playToDraft(play: Play, id: string): Draft {
           points: defenderJob(player, play).job === 'zone' ? [] : (player.drawn ?? player.path.slice(1).map(({ x, y }) => ({ x, y }))),
           pathType: player.pathType ?? 'route',
           speed: speedOf(player),
+          ...(waitOf(player) > 0 && player.drawn && { wait: waitOf(player) }),
           hot: player.id === play.hotReceiver,
           ...(play.reads?.includes(player.id) && { read: play.reads.indexOf(player.id) + 1 }),
           ...(player.motion && { motion: motionOf(player) }),

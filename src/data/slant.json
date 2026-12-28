@@ -8,6 +8,7 @@
   "description": "Quick throw. X and Z break inside while H runs to the flat to pull a defender away.",
   "goodOn": ["first", "medium", "red-zone"],
   "hotReceiver": "x",
+  "reads": ["x", "z", "h"],
   "players": [
     { "id": "lt", "label": "T", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 22.65, "y": -1 }, "path": [] },
     { "id": "lg", "label": "G", "side": "offense", "group": "OL", "job": "Pass block.", "start": { "x": 24.65, "y": -1 }, "path": [] },

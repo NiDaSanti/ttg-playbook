@@ -7,6 +7,7 @@
   "description": "X and Z stop short while H and Y run to the corners. Throw where the cornerback isn't.",
   "goodOn": ["medium", "long", "red-zone"],
   "hotReceiver": "x",
+  "reads": ["x", "h", "z", "y"],
   "beats": "cover-2",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","job":"Pass block.","start":{"x":22.65,"y":-1},"path":[]},

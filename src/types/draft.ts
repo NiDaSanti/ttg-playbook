@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { categorySchema, drawnPointSchema, groupSchema, optionWhenSchema, positionSchema, sideSchema, takesSchema } from './play'
+import { categorySchema, drawnPointSchema, fieldNoteSchema, groupSchema, optionWhenSchema, positionSchema, sideSchema, situationSchema, takesSchema } from './play'
 
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
@@ -40,6 +40,8 @@ export const draftPlayerSchema = z.object({
   read: z.number().int().min(1).max(5).optional(),
   // Runs with the ball.
   carries: z.boolean().optional(),
+  // Seconds to stand still after the snap before running.
+  wait: z.number().min(0).max(2).optional(),
   // The assignment in the coach's words. Left out, it's read from the drawing.
   note: z.string().optional(),
 })
@@ -55,6 +57,9 @@ export const draftSchema = z.object({
   // Which kind of football. See FORMATS.
   format: z.string().optional(),
   players: z.array(draftPlayerSchema),
+  notes: z.array(fieldNoteSchema).optional(),
+  // The downs to call it on.
+  goodOn: z.array(situationSchema).optional(),
 })
 
 export type Speed = z.infer<typeof speedSchema>

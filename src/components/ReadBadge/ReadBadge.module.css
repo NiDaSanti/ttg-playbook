@@ -18,6 +18,15 @@
   user-select: none;
 }
 
+.badge .hot circle {
+  fill: #d93a12;
+}
+
+.hot svg {
+  color: #fff;
+  fill: #fff;
+}
+
 .quiet {
   opacity: 0.25;
 }

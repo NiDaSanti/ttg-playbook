@@ -17,7 +17,7 @@ export function PlayInfo({ play }: { play: Play }) {
       {watched && (
         <p className={styles.hot}>
           <span className={styles.badge}>{watched.label}</span>{' '}
-          {hot ? 'Hot receiver' : 'Ball carrier'}
+          {hot ? 'Hot route' : 'Ball carrier'}
         </p>
       )}
       <div className={styles.text}>

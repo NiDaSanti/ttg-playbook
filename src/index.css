@@ -88,6 +88,7 @@ select {
   pointer-events: none;
 }
 
+[data-look='future']:has([data-studio]) body::after,
 [data-look='future'][data-full] body::after {
   display: none;
 }

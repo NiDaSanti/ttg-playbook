@@ -12,15 +12,15 @@ const isRoute = ({ side, path, pathType, group }: Player) =>
   side === 'offense' && group !== 'QB' && pathType !== 'block' && path.length > 1
 const deepest = ({ path }: Player) => Math.max(...path.map(({ y }) => y))
 
-// Who the quarterback looks at, in order. When nobody has said, it's the hot receiver
-// and then short to deep.
+// Who the quarterback looks at, in order. When nobody has said, it's short to
+// deep. The hot route isn't part of it. That's only for a fast rush.
 export function readsOf(play: Play): Player[] {
   if (play.category !== 'offense' || isRun(play)) return []
   const routes = play.players.filter((player) => isRoute(player) && (player.group !== 'OL'))
   const named = play.reads?.flatMap((id) => routes.filter((player) => player.id === id)) ?? []
   if (named.length > 0) return named
   return [...routes]
-    .sort((a, b) => Number(b.id === play.hotReceiver) - Number(a.id === play.hotReceiver) || deepest(a) - deepest(b))
+    .sort((a, b) => deepest(a) - deepest(b))
     .slice(0, 3)
 }
 
@@ -34,10 +34,12 @@ function onRoute(player: Player, play: Play): string {
 function readText(play: Play): string {
   const [first, second, third, ...rest] = readsOf(play)
   if (!first) return 'Nobody has a route yet.'
+  const hot = play.players.find(({ id }) => id === play.hotReceiver)
   const said = [
     `${play.kind === 'play-action' ? 'Finish the fake, then look' : 'Look'} for ${first.label}${onRoute(first, play)} first.`,
     second && `If ${first.label} is covered, go to ${second.label}${onRoute(second, play)}${third ? `, then ${third.label}${onRoute(third, play)}` : ''}.`,
     rest.length > 0 && `${listOf(rest)} ${rest.length > 1 ? 'are' : 'is'} next.`,
+    hot && `If the rush comes fast, don’t wait. Throw the hot route to ${hot.label}${hot === first ? '' : onRoute(hot, play)} right away.`,
     'If nobody is open, throw it away.',
   ]
   return said.filter(Boolean).join(' ')

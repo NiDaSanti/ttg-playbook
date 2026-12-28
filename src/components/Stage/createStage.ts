@@ -180,7 +180,7 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
   function holderAt(time: number): Actor | undefined {
     if (pass) {
       if (time < pass.time) return passer()
-      return time < pass.arrives ? undefined : actors.find(({ player }) => player.id === pass?.receiver.id || player.id === `vs-${pass?.receiver.id}`)
+      return time < pass.arrives || pass.isMissed ? undefined : actors.find(({ player }) => player.id === pass?.receiver.id || player.id === `vs-${pass?.receiver.id}`)
     }
     if (!ball) return passer()
     const at = positionAt(ball, time)
@@ -198,15 +198,17 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     if (pass && !holder) {
       const quarterback = passer()
       const start = quarterback ? positionAt(quarterback.player, pass.time) : pass.to
-      const share = (time - pass.time) / (pass.arrives - pass.time)
+      const share = Math.min(1, (time - pass.time) / (pass.arrives - pass.time))
       const spot = { x: start.x + (pass.to.x - start.x) * share, y: start.y + (pass.to.y - start.y) * share }
       const length = Math.hypot(pass.to.x - start.x, pass.to.y - start.y)
       // Longer throws go higher.
-      const height = 2.25 + (1.55 - 2.25) * share + length * 0.28 * share * (1 - share)
+      const dropped = Math.max(0, time - pass.arrives) * 5
+      const height = Math.max(0.2, 2.25 + (1.55 - 2.25) * share + length * 0.28 * share * (1 - share) - dropped)
       const next = toScene(pass.to, fieldWidth, height + length * 0.28 * (0.5 - share))
       football.position.copy(toScene(spot, fieldWidth, height))
       football.lookAt(next)
-      football.rotateZ(time * 40)
+      // Stops spinning once it's down.
+      football.rotateZ(Math.min(time, pass.arrives) * 40)
       return spot
     }
     if (!holder) return { x: fieldWidth / 2, y: 0 }

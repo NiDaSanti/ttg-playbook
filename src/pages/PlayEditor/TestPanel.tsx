@@ -1,4 +1,4 @@
-import { Check, Play as PlayIcon, Star, X } from 'lucide-react'
+import { Check, Play as PlayIcon, Square, Star, X } from 'lucide-react'
 import { useMemo } from 'react'
 import { looksFor } from '../../data/starters'
 import { gradeOf, runGauntlet, type Test } from '../../engine/gauntlet'
@@ -10,10 +10,10 @@ const STARS = [1, 2, 3, 4, 5]
 const CONFETTI = Array.from({ length: 28 }, (_, i) => i)
 const COLORS = ['#ff7a1a', '#ffd23f', '#6fd3ff', '#46c878', '#ffffff']
 
-type TestPanelProps = { draft: Draft; play: Play; onWatch: (test: Test) => void }
+type TestPanelProps = { draft: Draft; play: Play; running?: string; onRun: (test: Test) => void }
 
 // The play against everything the other team might do, with a grade.
-export function TestPanel({ draft, play, onWatch }: TestPanelProps) {
+export function TestPanel({ draft, play, running, onRun }: TestPanelProps) {
   const isOffense = draft.category === 'offense'
   const tests = useMemo(
     () =>
@@ -54,13 +54,13 @@ export function TestPanel({ draft, play, onWatch }: TestPanelProps) {
       <ul className={styles.roster}>
         {tests.map((test) => (
           <li key={test.opponent.id}>
-            <button type="button" aria-label={`Watch it against ${test.opponent.name}`} onClick={() => onWatch(test)}>
+            <button type="button" aria-label={`Run it against ${test.opponent.name}`} aria-pressed={test.opponent.id === running} onClick={() => onRun(test)}>
               {test.isWin ? <Check className={styles.win} size={22} aria-label="Works" /> : <X className={styles.loss} size={22} aria-label="Doesn’t work" />}
               <span className={styles.job}>
                 <strong>{test.opponent.name}</strong>
                 {test.text}
               </span>
-              <PlayIcon size={17} aria-hidden />
+              {test.opponent.id === running ? <Square size={17} fill="currentColor" aria-hidden /> : <PlayIcon size={17} aria-hidden />}
             </button>
           </li>
         ))}

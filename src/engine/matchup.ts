@@ -5,14 +5,17 @@ import { jobOf } from './jobs'
 import { passSet } from './line'
 import { pathLength, playDuration, positionAt, stopPlayersAt } from './motion'
 import { runOptions } from './options'
+import { ORDINALS } from './reads'
 
 // Runs any offensive play against any defense. The offense follows its drawing.
 // The defense lines up to it, covers, rushes, gets blocked and chases the ball.
 // It's a picture of how the two fit together, not a prediction.
 
 export type Outcome =
-  | { type: 'open'; receiver: Player; yards: number; space: number }
-  | { type: 'covered' }
+  // `isHot` when the rush forced it. `read` is 1 for the first one the quarterback looks at.
+  | { type: 'open'; receiver: Player; yards: number; space: number; isHot?: boolean; read?: number }
+  // `hot` was thrown to because of the rush, with a defender right there.
+  | { type: 'covered'; hot?: Player }
   | { type: 'sack'; time: number }
   | { type: 'run'; carrier: Player; yards: number; tackled: boolean }
   // The defense was drawn to stop exactly this play.
@@ -32,7 +35,8 @@ export type Matchup = {
 }
 
 // `to` is where it's caught, and `space` how far the nearest defender is from it.
-export type Pass = { time: number; arrives: number; receiver: Player; space: number; to: Position }
+// `isMissed` when a defender is close enough to knock it down.
+export type Pass = { time: number; arrives: number; receiver: Player; space: number; to: Position; isHot?: boolean; read?: number; isMissed?: boolean }
 
 // A play run with nobody throwing, so any throw can be tried and judged.
 export type Rehearsal = {
@@ -43,7 +47,7 @@ export type Rehearsal = {
   isSack: boolean
   // What happens if it goes to this receiver now. A higher score is a better throw.
   tryThrow: (receiverId: string, time: number) => (Pass & { score: number }) | undefined
-  // The best throw of the whole play.
+  // The throw he should make: hot if the rush is fast, or else the first read to come open.
   best?: Pass
   ballFor: (pass?: Pass) => Ball | undefined
 }
@@ -76,6 +80,8 @@ const DOUBLE = 1.5
 const BLOCK_REACH = 4.4
 // A receiver with this much room, in yards, is open.
 export const OPEN = 2.5
+// A rush that gets there sooner than this is a fast one, so the ball goes to the hot route.
+export const FAST_RUSH = 3
 // Zone defenders this deep keep everyone in front of them.
 const DEEP = 10
 
@@ -346,7 +352,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       if (!isHeld) {
         if (hasBall && tackle === undefined && gap(me.at, spot(hasBall)) < TACKLE) tackle = time
         if (rushes && !carrier && quarterback && sack === undefined && gap(me.at, spot(quarterback)) < TACKLE + 0.2) sack = time
-        if (thrown && time > thrown.arrives + 0.1 && tackle === undefined && gap(me.at, spot(thrown.receiver)) < TACKLE) tackle = time
+        if (thrown && !thrown.isMissed && time > thrown.arrives + 0.1 && tackle === undefined && gap(me.at, spot(thrown.receiver)) < TACKLE) tackle = time
       }
     }
 
@@ -357,7 +363,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       break
     }
     // A catch gets a moment to be seen, and then as long as the receiver keeps running.
-    const receiverDone = thrown && time >= (thrown.receiver.path.at(-1)?.time ?? 0)
+    const receiverDone = thrown && (thrown.isMissed || time >= (thrown.receiver.path.at(-1)?.time ?? 0))
     if (thrown && receiverDone && time >= thrown.arrives + 0.5) {
       end = time
       break
@@ -433,11 +439,12 @@ function spaceFor(from: Position, to: Position, defense: Position[]): number {
 }
 
 // The quarterback's best throw before the rush gets there.
-function findThrow(scene: Scene, take: Take, from = scene.receivers): Pass | undefined {
+function findThrow(scene: Scene, take: Take, from = scene.receivers, isHot = false, room = OPEN): Pass | undefined {
   const { quarterback, offensePlay } = scene
   if (!quarterback) return undefined
   const setAt = quarterback.path.at(-1)?.time ?? 0
-  const earliest = Math.max(0.9, setAt * 0.8)
+  // A hot throw doesn't wait for the full drop.
+  const earliest = isHot ? 0.6 : Math.max(0.9, setAt * 0.8)
   const latest = Math.min(take.sack ?? Infinity, playDuration(offensePlay)) - 0.15
   let best: (Pass & { score: number }) | undefined
   for (const receiver of from) {
@@ -446,8 +453,8 @@ function findThrow(scene: Scene, take: Take, from = scene.receivers): Pass | und
     for (let time = earliest; time <= latest; time += 0.1) {
       const { isCatchable, ...pass } = throwTo(scene, take, quarterback, receiver, time)
       if (!isCatchable || pass.arrives > done + 0.4) continue
-      const score = pass.score - (time - earliest) * 0.35
-      if (pass.space >= OPEN && (!best || score > best.score)) best = { ...pass, score }
+      const score = pass.score - (time - earliest) * (isHot ? 2 : 0.35)
+      if (pass.space >= room && (!best || score > best.score)) best = { ...pass, score }
     }
   }
   return best
@@ -455,11 +462,22 @@ function findThrow(scene: Scene, take: Take, from = scene.receivers): Pass | und
 
 // The first of his reads to come open. If none do, it's whoever else is.
 function followReads(scene: Scene, take: Take): Pass | undefined {
-  for (const id of scene.offensePlay.reads ?? []) {
+  const { reads = [] } = scene.offensePlay
+  const hot = throwHot(scene, take)
+  if (hot) return hot
+  for (const [i, id] of reads.entries()) {
     const pass = findThrow(scene, take, scene.receivers.filter((receiver) => receiver.id === id))
-    if (pass) return pass
+    if (pass) return { ...pass, read: i + 1 }
   }
   return findThrow(scene, take)
+}
+
+// The quick throw when the rush is fast. Any `room` will do if it's that or a sack.
+function throwHot(scene: Scene, take: Take, room = OPEN): Pass | undefined {
+  if (take.sack === undefined || take.sack > FAST_RUSH) return undefined
+  const hot = scene.receivers.filter(({ id }) => id === scene.offensePlay.hotReceiver)
+  const pass = findThrow(scene, take, hot, true, room)
+  return pass && { ...pass, isHot: true, isMissed: pass.space < OPEN || undefined }
 }
 
 // One throw, and how good it is. Nobody but the hot receiver is thrown to behind the line.
@@ -470,7 +488,7 @@ function throwTo({ offensePlay }: Scene, take: Take, quarterback: Player, receiv
   const to = positionAt(receiver, arrives)
   const frame = take.frames[Math.min(take.frames.length - 1, Math.round(arrives / STEP))]
   const space = spaceFor(from, to, frame.defense)
-  const score = Math.min(space, 5) + Math.min(12, Math.max(0, to.y)) * 0.12 + (isHot ? 0.8 : 0)
+  const score = Math.min(space, 5) + Math.min(12, Math.max(0, to.y)) * 0.12
   return { time, arrives, receiver, space, to, score, isCatchable: to.y >= (isHot ? -4.5 : 0) }
 }
 
@@ -487,7 +505,8 @@ function ballOf(
     const time = step * STEP
     const holder =
       carrier && time >= handoff ? carrier : thrown && time >= thrown.arrives ? thrown.receiver : quarterback
-    let at = beside(positionAt(holder, time))
+    // A missed one stays where it came down.
+    let at = beside(thrown?.isMissed && time >= thrown.arrives ? thrown.to : positionAt(holder, time))
     if (thrown && time > thrown.time && time < thrown.arrives) {
       const from = beside(positionAt(quarterback, thrown.time))
       const to = beside(thrown.to)
@@ -525,7 +544,8 @@ export function matchUp(taught: Play, opponent: Play): Matchup {
   }
 
   const scene = sceneOf(offensePlay, defensePlay)
-  const thrown = scene.carrier ? undefined : followReads(scene, act(scene, undefined, true))
+  const rehearsal = act(scene, undefined, true)
+  const thrown = scene.carrier ? undefined : (followReads(scene, rehearsal) ?? throwHot(scene, rehearsal, 0))
   const take = act(scene, thrown)
   const { offense, defenders } = asPlayed(scene, take)
   return {
@@ -558,7 +578,7 @@ export function rehearse(drawnOffense: Play, defensePlay: Play): Rehearsal {
       const receiver = receivers.find(({ id }) => id === receiverId)
       return quarterback && receiver && throwTo(scene, take, quarterback, receiver, time)
     },
-    best: findThrow(scene, take),
+    best: followReads(scene, take),
     ballFor: (pass) => ballOf(scene, take.end, pass),
   }
 }
@@ -657,8 +677,10 @@ function outcomeOf({ carrier, quarterback, receivers }: Scene, take: Take, throw
     return { type: 'run', carrier, yards: Math.round(y), tackled: take.tackle !== undefined }
   }
   if (!quarterback || receivers.every(({ path }) => path.length === 0)) return undefined
+  if (thrown?.isMissed) return { type: 'covered', hot: thrown.receiver }
   if (thrown) {
-    return { type: 'open', receiver: thrown.receiver, yards: Math.round(thrown.to.y), space: Math.round(thrown.space) }
+    const { receiver, to, space, isHot, read } = thrown
+    return { type: 'open', receiver, yards: Math.round(to.y), space: Math.round(space), isHot, read }
   }
   return take.sack !== undefined ? { type: 'sack', time: take.sack } : { type: 'covered' }
 }
@@ -676,13 +698,14 @@ export function describeOutcome(outcome: Outcome, offense: string, defense: stri
     case 'stopped':
       return `${defense} is built to stop ${offense}.`
     case 'covered':
-      return 'Nobody gets open.'
+      return outcome.hot ? `The rush is fast, so the ball goes to ${outcome.hot.label} on the hot route, but a defender is right there.` : 'Nobody gets open.'
     case 'sack':
       return `The rush gets to the quarterback in ${outcome.time.toFixed(1)} seconds, before anyone is open.`
     case 'open': {
-      const { receiver, yards: depth, space } = outcome
+      const { receiver, yards: depth, space, isHot, read } = outcome
       const where = depth < 0 ? 'behind the line' : depth < 1 ? 'at the line' : `${yards(depth)} deep`
-      return `${receiver.label} is open ${where}, with ${space > 5 ? 'nobody within 5 yards' : `${yards(space)} of room`}.`
+      const who = isHot ? `The rush is fast, so the ball goes to the hot route. ${receiver.label}` : read ? `${receiver.label}, the ${ORDINALS[read - 1] ?? 'last'} look,` : receiver.label
+      return `${who} is open ${where}, with ${space > 5 ? 'nobody within 5 yards' : `${yards(space)} of room`}.`
     }
     case 'run': {
       const { carrier, yards: gain, tackled } = outcome

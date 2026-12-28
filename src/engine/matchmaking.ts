@@ -1,8 +1,8 @@
 import type { Draft, DraftPlayer } from '../types/draft'
 import { canBeHot, type Play, type Side, type Takes } from '../types/play'
-import { addLineUp, giveJob, isBlocking, movePlayer, playToDraft, speedOfRunner, takesOf } from './draft'
+import { addLineUp, giveJob, isBlocking, isRushing, movePlayer, playToDraft, speedOfRunner, takesOf } from './draft'
 import { FIELD_WIDTH } from './coords'
-import { SPEED, offenseWins, rushesByPath, type Outcome } from './matchup'
+import { SPEED, offenseWins, type Outcome } from './matchup'
 import { coverCost, describe, findMatches, pairUp } from './pairs'
 
 // One on one matchups in the play creator.
@@ -14,9 +14,7 @@ export type Pair = { kind: PairKind; target: DraftPlayer; by: DraftPlayer[] }
 
 const across = (side: Side): Side => (side === 'offense' ? 'defense' : 'offense')
 
-export const isRusher = ({ side, job, group, start, points }: DraftPlayer): boolean =>
-  side === 'defense' &&
-  (job ? job === 'rush' : rushesByPath({ group, path: points.length > 0 ? [start, ...points].map((at, time) => ({ ...at, time })) : [] }))
+export const isRusher = isRushing
 
 // Someone a defender could be told to cover.
 const canCatch = ({ side, group }: DraftPlayer, teamSize: number) => side === 'offense' && canBeHot(group, teamSize)

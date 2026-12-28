@@ -33,7 +33,7 @@ export function PlaySheet({ page, children }: { page: Page; children?: ReactNode
   const studying = teammates.some(isMine)
 
   const role = play.hotReceiver
-    ? { id: play.hotReceiver, name: 'Hot receiver' }
+    ? { id: play.hotReceiver, name: 'Hot route' }
     : { id: play.ballCarrier, name: 'Ball carrier' }
 
   return (

@@ -7,6 +7,7 @@
   "description": "X and Z curl at 9 yards while H and R run to the flats. Throw to the one left open.",
   "goodOn": ["first", "medium"],
   "hotReceiver": "h",
+  "reads": ["x", "h", "z", "rb"],
   "beats": "cover-3",
   "players": [
     {"id":"lt","label":"T","side":"offense","group":"OL","job":"Pass block.","start":{"x":22.65,"y":-1},"path":[]},

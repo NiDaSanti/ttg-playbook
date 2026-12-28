@@ -1,17 +1,22 @@
-import { ArrowRight, Check, Flame, FlipHorizontal2, Pencil, Swords, Trash2, Undo2 } from 'lucide-react'
+import { ArrowRight, Check, Flame, FlipHorizontal2, Pencil, Swords, Trash2, Undo2, X } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import ui from '../../components/ui/ui.module.css'
 import { toSvg } from '../../engine/coords'
 import { inOrder, needsJob } from '../../engine/assignments'
 import { curvedPath, setRound, straighten } from '../../engine/curve'
 import { asOption, fromOption, giveJob, isBlocking, mirrorMate, mirrorTo, setMotion, setRead, takesOf, type MotionKind } from '../../engine/draft'
+import { routeFor, toRoute } from '../../engine/library'
 import { link } from '../../engine/matchmaking'
 import { jobOf, positionName } from '../../engine/jobs'
+import { ORDINALS } from '../../engine/reads'
 import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import { canBeHot, type DrawnPoint, type OptionWhen, type Play, type Position } from '../../types/play'
+import { useLibrary } from '../../store/library'
+import { newId } from '../../utils/newId'
 import { Badge } from './Badge'
 import styles from './Panel.module.css'
+import { SaveAs } from './SaveAs'
 
 export type Tab = 'assignment' | 'motion' | 'option'
 
@@ -30,7 +35,8 @@ const WHENS: { when: OptionWhen; name: string; about: string }[] = [
   { when: 'off', name: 'Off', about: 'The defender plays back' },
   { when: 'other', name: 'My own', about: 'Write your own read' },
 ]
-const READS = [1, 2, 3, 4]
+// Seconds to hold before running, for delays and screens.
+const WAITS = [0, 0.5, 1, 1.5]
 
 type PlayerPanelProps = {
   player: DraftPlayer
@@ -69,6 +75,7 @@ export function PlayerPanel({
     // Linemen have to stay set, and the quarterback takes the snap.
     ...(isSkill && group !== 'QB' ? [{ value: 'motion' as const, name: 'Motion', isOn: motion !== undefined }] : []),
   ]
+  const library = useLibrary()
   const hasTyped = useRef(false)
   const startTyping = () => (hasTyped.current = false)
   function type(changes: Partial<DraftPlayer>) {
@@ -147,7 +154,7 @@ export function PlayerPanel({
     return (
       <>
         {renderDraw(target)}
-        {renderCurves(target)}
+        {/* These don't move when one is picked, so the next is always in the same place. */}
         {treesFor(target, fieldWidth).map(({ title, presets }) => (
           <div key={title} role="group" aria-label={title}>
             <h3 className={styles.heading}>{title}</h3>
@@ -167,6 +174,8 @@ export function PlayerPanel({
             </div>
           </div>
         ))}
+        {renderCurves(target)}
+        {renderMine(target)}
       </>
     )
   }
@@ -188,6 +197,43 @@ export function PlayerPanel({
         <button type="button" className={ui.button} disabled={target.points.length === 0} onClick={() => setPoints(target, [])}>
           Clear
         </button>
+      </div>
+    )
+  }
+
+  // Routes the coach saved, turned around for players on the right.
+  function renderMine(target: DraftPlayer) {
+    const canSave = target.points.length > 0 && target.pathType === 'route'
+    if (group === 'QB' || (library.routes.length === 0 && !canSave)) return null
+    return (
+      <div role="group" aria-label="My routes">
+        <h3 className={styles.heading}>My routes</h3>
+        {library.routes.length > 0 && (
+          <div className={`${styles.tiles} ${styles.mine}`}>
+            {library.routes.map((route) => {
+              const preset: Assignment = { name: route.name, pathType: 'route', points: routeFor(route, target.start, fieldWidth) }
+              return (
+                <div key={route.id}>
+                  <button type="button" className={styles.tile} aria-pressed={isAssigned(target, preset)} onClick={() => assign(preset, false)}>
+                    <RoutePicture start={target.start} preset={preset} />
+                    {route.name}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    aria-label={`Delete ${route.name}`}
+                    onClick={() => window.confirm(`Delete the "${route.name}" route?`) && library.removeRoute(route.id)}
+                  >
+                    <X size={16} aria-hidden />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        )}
+        {canSave && (
+          <SaveAs label="Save this route" suggestion={`My route ${library.routes.length + 1}`} onSave={(name) => library.saveRoute(toRoute(target, fieldWidth, newId('route'), name))} />
+        )}
       </div>
     )
   }
@@ -279,9 +325,9 @@ export function PlayerPanel({
                   Quarterback’s read <span>Who gets looked at first</span>
                 </h3>
                 <div className={styles.segments} role="group" aria-label="Quarterback’s read">
-                  {READS.map((read) => (
-                    <button key={read} type="button" aria-pressed={player.read === read} onClick={() => onChangeAll(setRead(players, player.id, read))}>
-                      {['1st', '2nd', '3rd', '4th'][read - 1]}
+                  {ORDINALS.map((name, i) => (
+                    <button key={name} type="button" aria-pressed={player.read === i + 1} onClick={() => onChangeAll(setRead(players, player.id, i + 1))}>
+                      {name}
                     </button>
                   ))}
                   <button type="button" aria-pressed={!player.read} onClick={() => onChangeAll(setRead(players, player.id))}>
@@ -303,10 +349,11 @@ export function PlayerPanel({
                   </button>
                 )}
                 {canBeHot(group, teamSize) && (
-                  <button type="button" className={`${ui.button} ${styles.toggle}`} aria-label="Hot receiver" aria-pressed={player.hot} onClick={onHot}>
-                    <Flame size={17} aria-hidden /> Hot
+                  <button type="button" className={`${ui.button} ${styles.toggle}`} aria-pressed={player.hot} onClick={onHot}>
+                    <Flame size={17} aria-hidden /> Hot route
                   </button>
                 )}
+                {player.hot && <p className={styles.about}>If the rush comes fast, the ball goes to {player.label} right away.</p>}
               </div>
             )}
             <Setting name="Speed">
@@ -316,6 +363,15 @@ export function PlayerPanel({
                 </button>
               ))}
             </Setting>
+            {isOffense && group !== 'QB' && player.points.length > 0 && (
+              <Setting name="Wait">
+                {WAITS.map((wait) => (
+                  <button key={wait} type="button" aria-pressed={(player.wait ?? 0) === wait} onClick={() => onChange({ ...player, wait: wait || undefined })}>
+                    {wait === 0 ? 'Go now' : `${wait}s`}
+                  </button>
+                ))}
+              </Setting>
+            )}
             <label className={styles.field}>
               In your words
               <input

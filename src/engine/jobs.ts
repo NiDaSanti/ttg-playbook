@@ -3,7 +3,7 @@ import { FIELD_WIDTH } from './coords'
 import { shapeOf } from './curve'
 import { ELEVEN, SMALL_TEAM } from './league'
 import { HOW, techniquesOf } from './line'
-import { pathLength } from './motion'
+import { pathLength, waitOf } from './motion'
 import { routeName } from './routeName'
 
 // The middle of the field, and how close to it "inside" and "outside" mean nothing.
@@ -97,7 +97,8 @@ function defenseJob(start: Position, end: Position, middle: Middle): string {
 // coach's own play it's read from the drawing.
 export function jobOf(player: Player, play: Play): string {
   const { motion, option, start, job } = player
-  const first = mainJob(player, play)
+  const wait = job ? 0 : waitOf(player)
+  const first = `${wait > 0 ? `Wait ${wait === 0.5 ? 'half a second' : `${wait} second${wait === 1 ? '' : 's'}`}. ` : ''}${mainJob(player, play)}`
   const moved = motion && !job && player.side === 'offense' ? `Go in motion to the ${start.x > motion.x ? 'right' : 'left'}. ${first}` : first
   if (!option) return moved
   const second = mainJob({ ...player, job: undefined, path: option.path, drawn: option.drawn, pathType: option.pathType }, play)

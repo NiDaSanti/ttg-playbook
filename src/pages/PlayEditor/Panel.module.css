@@ -918,3 +918,198 @@
     padding-block: 5px;
   }
 }
+
+/* Something saved, with a small button to delete it in the corner. */
+.mine > div {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.mine .tile {
+  overflow-wrap: anywhere;
+}
+
+.remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: #fff;
+  background: rgb(6 10 14 / 62%);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mine + button,
+.mine + form {
+  margin-top: 8px;
+}
+
+.saveAs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.saveAs .input {
+  flex: 1 1 130px;
+  width: 0;
+  min-width: 0;
+}
+
+.saveAs p {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.segments.wrap button {
+  flex: 1 1 100px;
+}
+
+.details .wrap {
+  margin-top: 8px;
+}
+
+/* Who gets the pass: the place in line, the player, then the buttons. */
+.place {
+  flex: none;
+  width: 32px;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.catcher {
+  display: flex;
+  flex: 1;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.versus[data-off] .place {
+  color: var(--color-muted);
+}
+
+.versus .free {
+  width: 40px;
+}
+
+.flame[aria-pressed='true'] {
+  border-radius: var(--radius);
+  color: #fff;
+  background: #d93a12;
+}
+
+.flame[aria-pressed='true'] svg {
+  fill: currentcolor;
+}
+
+.hotNote {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.hotNote svg {
+  flex: none;
+  margin-top: 2px;
+  color: #d93a12;
+}
+
+.row:has(> .about) {
+  flex-wrap: wrap;
+}
+
+.row > .about {
+  flex-basis: 100%;
+}
+
+/* Moving someone up shouldn't make the whole list flash. */
+.order .versus {
+  animation: none;
+}
+
+/* The parts of the Assign step. They slide sideways if they don't fit. */
+/* The height is set because a box that scrolls sideways lets the grid squash it. */
+.sections {
+  display: flex;
+  min-height: 47px;
+  gap: 4px;
+  margin: 0 -14px;
+  padding: 0 14px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  box-shadow: inset 0 -1px 0 var(--color-border);
+}
+
+.sections button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 9px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.sections button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.roster button[aria-pressed='true'] {
+  background: var(--color-surface-raised);
+  box-shadow: inset 4px 0 0 var(--color-accent);
+  padding-left: 12px;
+}
+
+/* An upright phone: the choices need the height more than the name does. */
+@media (max-width: 599px) and (orientation: portrait) {
+  /* Always room for three lines, so the routes don't move when the words get longer. */
+  .player {
+    height: 66px;
+    min-height: 0;
+    padding: 0 12px;
+  }
+
+  .player .job {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 13px;
+  }
+
+  .footer {
+    padding-top: 6px;
+    padding-bottom: calc(6px + var(--safe-bottom));
+  }
+}
