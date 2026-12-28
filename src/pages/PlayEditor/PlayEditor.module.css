@@ -267,11 +267,6 @@
     min-height: 62px;
   }
 
-  /* While it runs, the result needs the space more than undo does. */
-  .run[aria-pressed='true'] + .group {
-    display: none;
-  }
-
   .run {
     min-width: 0;
     padding: 0 11px;
@@ -279,5 +274,13 @@
 
   .hint {
     font-size: 13px;
+  }
+}
+
+/* No room for everything on a phone. The speed shows while it runs, and undo when it doesn't. */
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
+  .run[aria-pressed='true'] ~ .group,
+  .idle {
+    display: none;
   }
 }

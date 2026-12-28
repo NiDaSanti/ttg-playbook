@@ -1,5 +1,5 @@
 import { Box, Crosshair, Eye, EyeOff, Map as MapIcon, Pause, Play as PlayIcon, RotateCcw, Split } from 'lucide-react'
-import { Suspense, lazy, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { Field } from '../../components/Field/Field'
 import { useZoom } from '../../components/Field/useZoom'
@@ -9,6 +9,7 @@ import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
+import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import { toSvg, viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
@@ -18,6 +19,7 @@ import { isRun, type Matchup } from '../../engine/matchup'
 import { withOptions } from '../../engine/options'
 import { zonesOf } from '../../engine/zones'
 import { useMyPosition } from '../../store/myPosition'
+import { useSpeed } from '../../store/speed'
 import type { Play, Player } from '../../types/play'
 import { usePlayback } from './usePlayback'
 import styles from './PlayViewer.module.css'
@@ -75,15 +77,14 @@ export function PlayViewer({
   const optioned = new Set(matchup?.optioned?.map(({ id }) => id.replace(/^vs-/, '')))
   const runs = (player: Player) => (matchup ? optioned.has(player.id) : isOption) ? 'option' as const : 'main' as const
   const ball = matchup?.ball
+  const speed = useSpeed((state) => state.speed)
   const {
     time,
     isPlaying,
-    isSlow,
     begin,
     duration,
     toggle,
-    toggleSlow,
-    replaySlowly,
+    replay,
     restart,
     seek,
     registerMarker,
@@ -91,7 +92,7 @@ export function PlayViewer({
     progress,
     slider,
     clock,
-  } = usePlayback(play, ball, startsPlaying)
+  } = usePlayback(play, ball, startsPlaying, { speed })
   const watched = useMemo(() => playersToWatch(play), [play])
   // Only draw paths for the side being taught, so 22 players stay readable.
   const routeSide = play.category === 'defense' ? 'defense' : 'offense'
@@ -170,13 +171,24 @@ export function PlayViewer({
 
   const inTrench = (player: Player) => techniques.has(player.id) || player.group === 'QB' || player.id === play.ballCarrier
 
+  // Slow while the line is up close, then back to how it was. Picking a speed there keeps it.
+  useEffect(() => {
+    if (!isLine) return
+    const { speed: before, setSpeed } = useSpeed.getState()
+    const slow = Math.min(before, 0.5)
+    setSpeed(slow)
+    return () => {
+      if (useSpeed.getState().speed === slow) setSpeed(before)
+    }
+  }, [isLine])
+
   // Up close and slow, since it's over in two seconds.
   function watchLine() {
     setIs3D(false)
     setIsLine(!isLine)
     if (isLine) return
     setShowOpponents(true)
-    replaySlowly()
+    replay()
   }
 
   function renderMarker(player: Player) {
@@ -317,15 +329,7 @@ export function PlayViewer({
               onChange={(event) => seek(event.target.valueAsNumber)}
             />
           </div>
-          <button
-            type="button"
-            className={styles.speed}
-            aria-label="Half speed"
-            aria-pressed={isSlow}
-            onClick={toggleSlow}
-          >
-            ½ speed
-          </button>
+          <SpeedPicker />
         </div>
 
         <div className={styles.controls}>

@@ -282,7 +282,7 @@
 }
 
 /* Full view. See src/store/fullView.ts. */
-/* The play studio needs the room too. Its close button leads back. */
+/* The play studio and a play sent to a player need the room too. */
 :root:root:has([data-studio]),
 :root:root[data-full] {
   --taskbar-space: 0px;

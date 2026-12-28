@@ -6,6 +6,7 @@ import { SCHOOL_HASHES, formatOf } from '../../engine/league'
 import { positionAt } from '../../engine/motion'
 import type { Zone } from '../../engine/zones'
 import { useLeague } from '../../store/league'
+import type { League } from '../../types/league'
 import type { Play, Player } from '../../types/play'
 import { neighbor, type Shot } from './camera'
 import { createStage, type StageScene } from './createStage'
@@ -39,18 +40,23 @@ type StageProps = {
   onTap?: (player: Player) => void
   // Who can be tapped in a drill. A defender beside a receiver doesn't get in the way.
   targets?: Set<string>
+  // Keeps the camera here, on the subject, and puts the controls away.
+  fixed?: Shot
+  // The kind of football, when it isn't the one in Settings.
+  league?: League
   children?: ReactNode
 }
 
 // The play in 3D, from behind any player. Loaded only when someone asks for it.
 export default function Stage({
-  play, ball, pass, time, subject: first, routes = NONE, zones = NO_ZONES, watched = NOBODY, onTap, targets, children,
+  play, ball, pass, time, subject: first, routes = NONE, zones = NO_ZONES, watched = NOBODY, onTap, targets, fixed, league: ownLeague, children,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const map = useRef<HTMLCanvasElement>(null)
   const scene = useRef<StageScene>(null)
   const press = useRef<{ x: number; y: number }>(null)
-  const league = useLeague((state) => state.league)
+  const mine = useLeague((state) => state.league)
+  const league = ownLeague ?? mine
   const { firstDown } = league
   const hash = formatOf(league)?.hashes ?? SCHOOL_HASHES
   const [hasFailed, setHasFailed] = useState(false)
@@ -62,7 +68,7 @@ export default function Stage({
   const subject = (isThere ? chosen : undefined) ?? first ?? quarterback?.id ?? players[0]?.id ?? 'ball'
   const following = players.find(({ id }) => id === subject)
   // The ball has no eyes to look through.
-  const view = subject === 'ball' && shot === 'eyes' ? 'above' : shot
+  const view = fixed ?? (subject === 'ball' && shot === 'eyes' ? 'above' : shot)
 
   useEffect(() => {
     const element = canvas.current
@@ -144,7 +150,7 @@ export default function Stage({
   function handleUp(event: PointerEvent<HTMLCanvasElement>) {
     const from = press.current
     press.current = null
-    if (!from) return
+    if (!from || fixed) return
     const [dx, dy] = [event.clientX - from.x, event.clientY - from.y]
     const { left, top } = event.currentTarget.getBoundingClientRect()
     if (Math.hypot(dx, dy) < TAP) {
@@ -159,6 +165,7 @@ export default function Stage({
   }
 
   function handleMap(event: PointerEvent<HTMLCanvasElement>) {
+    if (fixed) return
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect()
     const x = ((event.clientX - left) / width) * fieldWidth
     const y = box.high - ((event.clientY - top) / height) * (box.high - box.low)
@@ -196,7 +203,7 @@ export default function Stage({
         onPointerUp={handleMap}
       />
       {children}
-      {!onTap && (
+      {!onTap && !fixed && (
         <div className={styles.bar}>
           <div className={styles.who}>
             <button type="button" aria-label="Player to the left" onClick={() => step(-1)}>

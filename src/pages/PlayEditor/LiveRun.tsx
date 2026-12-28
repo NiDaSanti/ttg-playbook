@@ -4,6 +4,7 @@ import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { playersToWatch } from '../../engine/facts'
 import { withLineWork } from '../../engine/line'
 import { isRun, type Matchup } from '../../engine/matchup'
+import { useSpeed } from '../../store/speed'
 import type { Play } from '../../types/play'
 import { usePlayback } from '../PlayViewer/usePlayback'
 
@@ -15,7 +16,8 @@ const REST = 1100
 export function LiveRun({ play: drawn, matchup }: { play: Play; matchup?: Matchup }) {
   const play = useMemo(() => matchup?.play ?? withLineWork(drawn, isRun(drawn)), [drawn, matchup])
   const watched = useMemo(() => playersToWatch(drawn), [drawn])
-  const { isPlaying, toggle, registerMarker, ballMarker } = usePlayback(play, matchup?.ball, true)
+  const speed = useSpeed((state) => state.speed)
+  const { isPlaying, toggle, registerMarker, ballMarker } = usePlayback(play, matchup?.ball, true, { speed })
   const again = useEffectEvent(toggle)
 
   useEffect(() => {

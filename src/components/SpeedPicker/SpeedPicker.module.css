@@ -1,0 +1,52 @@
+.picker {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 44px;
+  border-radius: var(--radius);
+  background: var(--face);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
+}
+
+.picker svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+
+/* It fills the button, so a tap anywhere opens the list. */
+.picker select {
+  appearance: none;
+  width: 72px;
+  height: 100%;
+  padding: 0 6px 0 34px;
+  border: 0;
+  border-radius: inherit;
+  font: inherit;
+  /* Smaller than 16px and iPhones zoom the page in. */
+  font-size: 16px;
+  font-weight: 600;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.picker option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+/* Not real speed, so it stands out. */
+.changed {
+  color: var(--color-on-selected);
+  background: var(--color-selected);
+  box-shadow: var(--pressed), var(--halo);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .picker {
+    height: 38px;
+  }
+}

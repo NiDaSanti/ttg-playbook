@@ -251,27 +251,6 @@
   box-shadow: var(--raised), 0 0 0 1px var(--rim);
 }
 
-.speed {
-  flex: none;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  background: var(--face);
-  cursor: pointer;
-  touch-action: manipulation;
-  box-shadow: var(--raised), 0 0 0 1px var(--rim);
-}
-
-.speed[aria-pressed='true'] {
-  color: var(--color-on-selected);
-  background: var(--color-selected);
-  box-shadow: var(--pressed), var(--halo);
-}
-
 /* Three equal columns keep Play centered with or without the third button. */
 .controls {
   display: grid;
@@ -352,10 +331,6 @@
     grid-area: timeline;
     padding: 0 12px calc(var(--safe-bottom) / 2);
     background: var(--color-surface);
-  }
-
-  .speed {
-    min-height: 36px;
   }
 
   .controls {

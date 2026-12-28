@@ -1,10 +1,11 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardPen, Copy, Pencil, Trash2 } from 'lucide-react'
-import { useEffect, useEffectEvent, useMemo } from 'react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardPen, Copy, Pencil, Send, Trash2 } from 'lucide-react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlaySheet } from '../../components/PlaySheet/PlaySheet'
 import { Strengths } from '../../components/PlaySheet/Strengths'
+import { SendPlay } from '../../components/SendPlay/SendPlay'
 import { SectionTabs } from '../../components/SectionTabs/SectionTabs'
 import ui from '../../components/ui/ui.module.css'
 import { bookOf, playsFor } from '../../data/book'
@@ -71,6 +72,8 @@ export function PlayPage() {
     return () => window.removeEventListener('keydown', listener)
   }, [])
 
+  const [isSending, setIsSending] = useState(false)
+
   if (index === -1) return <NotFound />
   const page = pages[index]
   const { play, section, number } = page
@@ -100,9 +103,12 @@ export function PlayPage() {
           </div>
         }
       >
+        <button type="button" className={`${ui.iconButton} ${ui.primary} ${styles.send}`} aria-label="Send to players" onClick={() => setIsSending(true)}>
+          <Send size={19} aria-hidden /> <span>Send</span>
+        </button>
         {/* Game Day only knows downs, and special teams plays don't have one. */}
         {play.category !== 'special-teams' && (
-          <Link className={`${ui.iconButton} ${styles.tool}`} to={`/game-day?log=${play.id}`} aria-label="Log result">
+          <Link className={`${ui.iconButton} ${styles.tool} ${draft ? styles.extra : ''}`} to={`/game-day?log=${play.id}`} aria-label="Log result">
             <ClipboardPen size={20} aria-hidden />
           </Link>
         )}
@@ -147,6 +153,7 @@ export function PlayPage() {
           </button>
         </div>
       </PageHeader>
+      {isSending && <SendPlay play={play} opponents={opponents} opponent={opponent} onClose={() => setIsSending(false)} />}
       <main className={styles.spread}>
         <div
           key={play.id}

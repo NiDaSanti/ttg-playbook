@@ -51,14 +51,17 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
   const { kind, offense, defense, play, viewer, rehearsal } = rep
   const { title, prompt } = DRILLS[kind]
   const isDone = phase === 'done'
+  // Not the speed from the rest of the app. Reps are timed, so they start at real speed.
+  const [isSlow, setIsSlow] = useState(false)
   const ball = useMemo(() => (rehearsal ? rehearsal.ballFor(pass) : rep.ball), [rehearsal, rep, pass])
   const until = !rehearsal ? Infinity : pass ? pass.arrives + AFTER : rep.limit
-  const { time, begin, isPlaying, isSlow, toggle, toggleSlow, restart, seek, registerMarker, ballMarker, progress } = usePlayback(
+  const { time, begin, isPlaying, toggle, restart, seek, registerMarker, ballMarker, progress } = usePlayback(
     play,
     ball,
     false,
     {
       until,
+      speed: isSlow ? 0.5 : 1,
       onEnd: () => {
         if (phase === 'live') settle(judgeLate(rep))
         else if (phase === 'flight') setPhase('done')
@@ -236,7 +239,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
                 {verdict?.instead ? 'See the best throw' : 'Watch again'}
               </button>
             ) : (
-              <button type="button" className={styles.small} aria-label="Half speed" aria-pressed={isSlow} onClick={toggleSlow}>
+              <button type="button" className={styles.small} aria-label="Half speed" aria-pressed={isSlow} onClick={() => setIsSlow(!isSlow)}>
                 ½ speed
               </button>
             )}

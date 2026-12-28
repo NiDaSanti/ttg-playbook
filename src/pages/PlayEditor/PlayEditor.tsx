@@ -11,6 +11,7 @@ import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
+import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
 import { formationsFor, lineUpIn, type Formation } from '../../data/formations'
@@ -660,6 +661,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             {running ? <Square size={16} fill="currentColor" aria-hidden /> : <PlayIcon size={17} fill="currentColor" aria-hidden />}
             {running ? 'Stop' : 'Run'}
           </button>
+          <SpeedPicker className={running ? '' : styles.idle} />
           <div className={styles.group}>
             <button type="button" aria-label="Undo" disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
               <Undo2 size={20} aria-hidden />

@@ -10,6 +10,7 @@ import { PlayList } from './pages/PlayList/PlayList'
 import { PlayPage } from './pages/PlayViewer/PlayPage'
 import { DrillPage } from './pages/Train/DrillPage'
 import { Train } from './pages/Train/Train'
+import { StepPage } from './pages/Step/StepPage'
 import { Settings } from './pages/Settings/Settings'
 
 function Layout() {
@@ -32,6 +33,7 @@ const router = createBrowserRouter([
       { path: '/game-day', element: <GameDay /> },
       { path: '/train', element: <Train /> },
       { path: '/train/:kind', element: <DrillPage /> },
+      { path: '/step', element: <StepPage /> },
       { path: '/settings', element: <Settings /> },
       { path: '/plays/new', element: <EditorPage /> },
       { path: '/plays/:id', element: <PlayPage /> },

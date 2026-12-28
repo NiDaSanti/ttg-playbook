@@ -189,3 +189,35 @@
     display: none;
   }
 }
+
+/* The one that matters most, so it's the one with color. */
+.send {
+  color: var(--color-on-accent);
+  background: var(--action);
+  box-shadow: var(--action-edge);
+}
+
+.send span {
+  display: none;
+}
+
+@media (min-width: 700px) {
+  .send {
+    width: auto;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .send span {
+    display: inline;
+  }
+}
+
+/* A coach's own play has the most buttons. On a phone its name needs the room, and results
+   can still be logged from Game Day. */
+@media (max-width: 599px) {
+  .extra {
+    display: none;
+  }
+}

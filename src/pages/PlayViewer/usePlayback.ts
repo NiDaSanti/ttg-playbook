@@ -19,14 +19,14 @@ const STRETCH = 0.85
 
 // One clock for the whole play. Markers and the timeline move through refs,
 // so React doesn't re-render on each frame. `until` ends it early.
+// `speed` is 1 for real life, and can change while it runs.
 export function usePlayback(
   play: Play,
   ball?: Ball,
   startsPlaying = false,
-  { until = Infinity, onEnd }: { until?: number; onEnd?: () => void } = {},
+  { until = Infinity, speed = 1, onEnd }: { until?: number; speed?: number; onEnd?: () => void } = {},
 ) {
   const [isPlaying, setIsPlaying] = useState(startsPlaying)
-  const [isSlow, setIsSlow] = useState(false)
   // Before the snap, if anyone goes in motion.
   const begin = playStart(play)
   const time = useRef(begin)
@@ -98,7 +98,7 @@ export function usePlayback(
 
     function tick(now: number) {
       // Capped, so the play doesn't jump ahead after the tab was hidden.
-      const elapsed = last === undefined ? 0 : (Math.min(now - last, 100) / 1000) * (isSlow ? 0.5 : 1)
+      const elapsed = last === undefined ? 0 : (Math.min(now - last, 100) / 1000) * speed
       last = now
       time.current = Math.min(duration, time.current + elapsed)
       draw(true)
@@ -108,7 +108,7 @@ export function usePlayback(
 
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [isPlaying, isSlow, duration, draw])
+  }, [isPlaying, speed, duration, draw])
 
   function toggle() {
     if (!isPlaying && time.current >= duration) time.current = begin
@@ -139,18 +139,15 @@ export function usePlayback(
   return {
     time,
     isPlaying,
-    isSlow,
     begin,
     duration,
     toggle,
-    // From the beginning, slowed down, to see something quick.
-    replaySlowly: () => {
-      setIsSlow(true)
+    // From the beginning, running.
+    replay: () => {
       time.current = begin
       draw()
       setIsPlaying(true)
     },
-    toggleSlow: () => setIsSlow(!isSlow),
     restart,
     seek,
     registerMarker,
