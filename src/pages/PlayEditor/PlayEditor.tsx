@@ -18,6 +18,7 @@ import { conceptsFor, runConcept } from '../../engine/concepts'
 import { VIEW_FRONT, screenToField, standardView, toSvg } from '../../engine/coords'
 import {
   asOption,
+  bendLeg,
   draftToPlay,
   findTarget,
   findZone,
@@ -25,6 +26,7 @@ import {
   fromOption,
   handleOf,
   isSamePosition,
+  legsOf,
   movePlayer,
   movePoint,
   moveZone,
@@ -37,6 +39,7 @@ import {
 import { editorReducer, startEditing } from '../../engine/editor'
 import type { Test } from '../../engine/gauntlet'
 import { link, pairsOf } from '../../engine/matchmaking'
+import { bendOf, curvedPath, fitStroke } from '../../engine/curve'
 import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
 import { zonesOf } from '../../engine/zones'
@@ -111,6 +114,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const drag = useRef<Drag | null>(null)
   // Where an empty spot was pressed. Used when the finger lifts, if it wasn't a pinch.
   const press = useRef<Position | null>(null)
+  // A route being traced with a finger, and whether it replaces the old one.
+  const stroke = useRef<{ line: Position[]; isAgain: boolean; pressed: { x: number; y: number }; moved: boolean } | null>(null)
+  const [sketch, setSketch] = useState<Position[]>()
   const isMatching = step === 'match' && selectedId === null
   const isDrawing = drawing && selectedId !== null
   const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, { onTakeOver: dropTouch })
@@ -186,6 +192,17 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
       ) ??
       (placing ? null : findZone(players, zones, selectedId, at))
 
+    // In Draw, a finger that slides traces the route: on from its end, or again from the player.
+    if (isDrawing && shown && (!target || target.part === 'start' || target.part === 'handle')) {
+      const isAgain = target?.part === 'start'
+      const last = shown.points.at(-1)
+      const from = isAgain || !last ? shown.start : { x: last.x, y: last.y }
+      stroke.current = { line: [from], isAgain, pressed: { x: event.clientX, y: event.clientY }, moved: false }
+      press.current = target ? null : snapToField(at, visible, fieldWidth)
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
+
     if (target) {
       const origin = positionOf(target, handle)
       const pressed = { x: event.clientX, y: event.clientY }
@@ -212,6 +229,18 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   }
 
   function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
+    const traced = stroke.current
+    if (traced && event.isPrimary) {
+      if (!traced.moved && Math.hypot(event.clientX - traced.pressed.x, event.clientY - traced.pressed.y) < DRAG_START) return
+      const { at, visible } = pointerPosition(event)
+      const inside = {
+        x: Math.min(fieldWidth - 1, Math.max(1, at.x)),
+        y: Math.min(visible.front - 1, Math.max(visible.back + 1, at.y)),
+      }
+      stroke.current = { ...traced, line: [...traced.line, inside], moved: true }
+      setSketch(stroke.current.line)
+      return
+    }
     const current = drag.current
     if (!current || !event.isPrimary) return
     const { at, visible } = pointerPosition(event)
@@ -238,7 +267,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
         part === 'start' ? movePlayer(real, to, fieldWidth)
         : part === 'zone' ? moveZone(real, to)
         : part === 'motion' ? { ...real, motion: real.motion && { ...real.motion, ...to } }
-        : redraw(real, part === 'handle' ? { ...player, points: [...player.points, to] } : movePoint(player, part, to)),
+        : redraw(real, part === 'handle' ? { ...player, points: [...player.points, to] } : typeof part === 'object' ? bendLeg(player, part.leg, to) : movePoint(player, part, to)),
       sameStep: current.moved,
     })
     drag.current = { ...current, last: to, moved: true }
@@ -250,6 +279,17 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary) return
     if (isMatching) return finishMatch(event)
+    const traced = stroke.current
+    stroke.current = null
+    setSketch(undefined)
+    if (traced?.moved && selected && shown) {
+      press.current = null
+      const points = fitStroke(traced.line, (spot) => snapToField(spot, undefined, fieldWidth))
+      if (points.length > 0) {
+        dispatch({ type: 'update', player: redraw(selected, { ...shown, points: traced.isAgain ? points : [...shown.points, ...points] }) })
+      }
+      return
+    }
     const at = press.current
     if (drag.current && !drag.current.moved) {
       select(drag.current.player)
@@ -310,6 +350,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     if (drag.current?.moved && !isMatching) dispatch({ type: 'undo' })
     setLead(undefined)
     setPicked(undefined)
+    stroke.current = null
+    setSketch(undefined)
     drag.current = null
     press.current = null
   }
@@ -419,7 +461,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     : adding
     ? `Tap the field to place a ${adding}.`
     : isDrawing
-      ? 'Tap the field to add to the path. Tap Draw again when it’s done.'
+      ? selected?.points.length
+        ? 'Trace from the player to draw it over, or tap to add points.'
+        : 'Trace the route from the player, or tap to add points.'
       : !selected
         ? players.length > 0
           ? 'Tap a player to give an assignment. Drag to move.'
@@ -432,7 +476,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             ? 'Pick when to switch, then pick or draw the second route.'
             : selected.job === 'zone'
               ? 'Drag the bubble to the area to cover.'
-              : 'Pick an assignment, or drag the + to draw one.'
+              : selected.points.length > 0
+                ? 'Drag a diamond to curve the route, or a dot to move it.'
+                : 'Pick an assignment, or drag the + to draw one.'
 
   return (
     <>
@@ -497,8 +543,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 key={player.id}
                 player={{
                   ...player,
-                  path: [player.start, ...pointsOf(player)],
-                  option: player.option && { ...player.option, path: [player.start, ...player.option.points] },
+                  path: curvedPath(player.start, pointsOf(player)),
+                  option: player.option && { ...player.option, path: curvedPath(player.start, player.option.points) },
                 }}
                 watch={player.hot || player.carries}
                 runs={player.id === selectedId && isOption ? 'option' : undefined}
@@ -507,7 +553,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             ))}
             {players.map(({ id, read, start, points, pathType, carries }) =>
               read && points.length > 0 && pathType === 'route' && !carries
-                ? <ReadBadge key={id} start={start} path={[start, ...points]} number={read} quiet={isMatching} />
+                ? <ReadBadge key={id} start={start} path={curvedPath(start, points)} number={read} quiet={isMatching} />
                 : null,
             )}
             {pairs.flatMap(({ kind: pairKind, target, by }) =>
@@ -525,7 +571,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             )}
             {isMatching && first && lead && <MatchupLine from={first.start} to={lead} kind="cover" isLoose />}
             {shown && <Selection player={shown} />}
-            {handle && <Handle at={handle} on={isDrawing} />}
+            {sketch && <polyline className={styles.sketch} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
+            {handle && !sketch && <Handle at={handle} on={isDrawing} />}
             {players.map((player) => (
               <PlayerMarker
                 key={player.id}
@@ -591,6 +638,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             }}
             onDelete={() => dispatch({ type: 'removePlayer' })}
             onDone={deselect}
+            onNext={select}
           />
         ) : (
           <PlayPanel
@@ -652,7 +700,8 @@ function Handle({ at, on }: { at: Position; on: boolean }) {
   )
 }
 
-// A ring around the selected player and a handle on each point of his path, and on his motion.
+// A ring around the selected player, a dot on each point of the path, a diamond where it can
+// bend, and a dot where motion starts.
 function Selection({ player }: { player: DraftPlayer }) {
   const start = toSvg(player.start)
   const motion = player.motion && toSvg(player.motion)
@@ -660,6 +709,10 @@ function Selection({ player }: { player: DraftPlayer }) {
     <>
       <circle className={styles.ring} cx={start.x} cy={start.y} r={1.4} />
       {motion && <circle className={styles.handle} data-motion-start cx={motion.x} cy={motion.y} r={0.5} />}
+      {legsOf(player).map((leg) => {
+        const { x, y } = toSvg(bendOf(player.start, player.points, leg))
+        return <path key={`leg ${leg}`} className={`${styles.bend} ${player.points[leg].bend ? styles.bent : ''}`} data-bend={leg} d={`M${x} ${y - 0.55}l0.55 0.55l-0.55 0.55l-0.55 -0.55z`} />
+      })}
       {player.points.map((point, index) => {
         const { x, y } = toSvg(point)
         return <circle key={index} className={styles.handle} cx={x} cy={y} r={0.4} />

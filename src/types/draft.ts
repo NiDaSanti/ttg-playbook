@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { categorySchema, groupSchema, optionWhenSchema, positionSchema, sideSchema, takesSchema } from './play'
+import { categorySchema, drawnPointSchema, groupSchema, optionWhenSchema, positionSchema, sideSchema, takesSchema } from './play'
 
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
@@ -14,7 +14,7 @@ export const draftPlayerSchema = z.object({
   group: groupSchema,
   start: positionSchema,
   // Where he runs after the snap, in order. Does not repeat the start.
-  points: z.array(positionSchema),
+  points: z.array(drawnPointSchema),
   pathType: z.enum(['route', 'block']),
   speed: speedSchema,
   // Defaults here and below keep plays saved before these existed.
@@ -32,7 +32,7 @@ export const draftPlayerSchema = z.object({
       when: optionWhenSchema,
       // The coach's own read, for 'other'.
       read: z.string(),
-      points: z.array(positionSchema),
+      points: z.array(drawnPointSchema),
       pathType: z.enum(['route', 'block']),
     })
     .optional(),

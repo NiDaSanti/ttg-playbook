@@ -1,10 +1,10 @@
 import type { DraftPlayer } from '../types/draft'
-import type { Group, Position } from '../types/play'
+import type { DrawnPoint, Group } from '../types/play'
 import { FIELD_WIDTH } from './coords'
 import { isSamePosition, snapToField } from './draft'
 
 // Assignments a coach can give with one tap, instead of drawing them.
-export type Assignment = { name: string; pathType: 'route' | 'block'; points: Position[] }
+export type Assignment = { name: string; pathType: 'route' | 'block'; points: DrawnPoint[] }
 
 // Steps are written for a player on the left: x is yards toward the middle of the field.
 // Receivers' depths count from the line, and everyone else's from where he stands.

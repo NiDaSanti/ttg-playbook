@@ -1,5 +1,6 @@
 import type { Player, Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
+import { shapeOf } from './curve'
 
 export type RouteName =
   | 'Hitch' | 'Slant' | 'Out' | 'In' | 'Curl' | 'Comeback' | 'Post' | 'Corner' | 'Go' | 'Drag' | 'Flat' | 'Quick out' | 'Wheel' | 'Angle'
@@ -7,11 +8,11 @@ export type RouteName =
 // Names a route from its shape, so a drawn one is called what a coach would call it.
 // Left out when it doesn't look like any of them.
 export function routeName(
-  { side, group, start, path, pathType }: Pick<Player, 'side' | 'group' | 'start' | 'path' | 'pathType'>,
+  { side, group, start, path, drawn, pathType }: Pick<Player, 'side' | 'group' | 'start' | 'path' | 'drawn' | 'pathType'>,
   fieldWidth = FIELD_WIDTH,
 ): RouteName | undefined {
   if (side !== 'offense' || group === 'QB' || pathType === 'block') return undefined
-  const points = path.reduce<Position[]>((kept, point) => {
+  const points = (drawn ? shapeOf(start, drawn) : path).reduce<Position[]>((kept, point) => {
     const last = kept.at(-1)
     return !last || Math.hypot(point.x - last.x, point.y - last.y) > 0.6 ? [...kept, point] : kept
   }, [])

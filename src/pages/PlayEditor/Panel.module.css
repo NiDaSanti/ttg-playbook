@@ -845,3 +845,76 @@
     display: none;
   }
 }
+
+.progress {
+  height: 5px;
+  margin-bottom: 10px;
+  overflow: clip;
+  border-radius: 3px;
+  background: var(--well);
+  box-shadow: 0 0 0 1px var(--rim);
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--color-good);
+  transition: width 250ms;
+}
+
+/* Everyone and what they do, small enough to see all at once. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  gap: 6px;
+}
+
+.board .tile {
+  gap: 6px;
+  min-height: 78px;
+  overflow-wrap: anywhere;
+}
+
+.board [data-waiting] {
+  color: var(--color-accent-text);
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+.board + .next {
+  margin-top: 10px;
+}
+
+.curves {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.curves .setting {
+  width: 100%;
+}
+
+/* Always in reach, so a whole team can be set without going back. */
+.footer {
+  flex: none;
+  padding: 8px 14px calc(8px + var(--safe-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--panel);
+}
+
+.footer button {
+  width: 100%;
+}
+
+.footer i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .footer {
+    padding-block: 5px;
+  }
+}

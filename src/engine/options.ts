@@ -37,7 +37,7 @@ function shows(defense: Play, when: OptionWhen, { start }: Player): boolean {
 const takeOption = (player: Player): Player => {
   const { option, ...rest } = player
   // His note is about the first assignment, so the second is read from the drawing.
-  return option ? { ...rest, job: undefined, path: option.path, pathType: option.pathType } : player
+  return option ? { ...rest, job: undefined, path: option.path, drawn: option.drawn, pathType: option.pathType } : player
 }
 
 // Everyone's second assignment at once, to watch it without a defense.

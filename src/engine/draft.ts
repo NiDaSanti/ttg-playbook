@@ -1,7 +1,8 @@
 import type { DefenderJob, Draft, DraftPlayer, Speed } from '../types/draft'
-import type { Category, Group, PathPoint, Play, Player, Position, Side, Takes } from '../types/play'
+import type { Category, DrawnPoint, Group, PathPoint, Play, Player, Position, Side, Takes } from '../types/play'
 import type { League } from '../types/league'
 import { FIELD_WIDTH } from './coords'
+import { bendOf, curvedPath, isCurved, setBend } from './curve'
 import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 import { rushesByPath } from './matchup'
 import { motionPath, pathLength } from './motion'
@@ -95,6 +96,10 @@ export function isSamePosition(a: Position, b: Position): boolean {
   return a.x === b.x && a.y === b.y
 }
 
+// Changes where every point is, and the bends between them.
+const mapPoints = (points: DrawnPoint[], change: (at: Position) => Position): DrawnPoint[] =>
+  points.map((point) => ({ ...point, ...change(point), ...(point.bend && { bend: change(point.bend) }) }))
+
 // Moves a player and carries his path along with him.
 export function movePlayer(
   player: DraftPlayer,
@@ -103,8 +108,8 @@ export function movePlayer(
 ): DraftPlayer {
   const dx = start.x - player.start.x
   const dy = start.y - player.start.y
-  const move = (points: Position[]) =>
-    points.map(({ x, y }) => snapToField({ x: x + dx, y: y + dy }, undefined, fieldWidth))
+  const move = (points: DrawnPoint[]) =>
+    mapPoints(points, ({ x, y }) => snapToField({ x: x + dx, y: y + dy }, undefined, fieldWidth))
   return {
     ...player,
     start,
@@ -118,8 +123,8 @@ export function movePlayer(
 export function crossOver(player: DraftPlayer, start: Position, fieldWidth = FIELD_WIDTH): DraftPlayer {
   const isAcross = (player.start.x - fieldWidth / 2) * (start.x - fieldWidth / 2) < 0
   if (!isAcross) return movePlayer(player, start, fieldWidth)
-  const turn = (points: Position[]) =>
-    points.map(({ x, y }) =>
+  const turn = (points: DrawnPoint[]) =>
+    mapPoints(points, ({ x, y }) =>
       snapToField({ x: start.x - (x - player.start.x), y: start.y + y - player.start.y }, undefined, fieldWidth),
     )
   return {
@@ -176,19 +181,44 @@ export const fromOption = (player: DraftPlayer, drawn: DraftPlayer): DraftPlayer
 // The whole play the other way around.
 export function flipPlayers(players: DraftPlayer[], fieldWidth = FIELD_WIDTH): DraftPlayer[] {
   const flip = <T extends Position>(at: T): T => ({ ...at, x: Math.round((fieldWidth - at.x) * 100) / 100 })
+  const turn = ({ x, y }: Position) => flip({ x, y })
   return players.map((player) => ({
     ...player,
     start: flip(player.start),
-    points: player.points.map(flip),
+    points: mapPoints(player.points, turn),
     zone: player.zone && flip(player.zone),
     motion: player.motion && flip(player.motion),
     takes: player.takes && { ...player.takes, across: 1 - player.takes.across },
-    option: player.option && { ...player.option, points: player.option.points.map(flip) },
+    option: player.option && { ...player.option, points: mapPoints(player.option.points, turn) },
   }))
 }
 
 export function movePoint(player: DraftPlayer, index: number, to: Position): DraftPlayer {
-  return { ...player, points: player.points.map((point, i) => (i === index ? to : point)) }
+  const from = player.points[index]
+  const [dx, dy] = [(to.x - from.x) / 2, (to.y - from.y) / 2]
+  return {
+    ...player,
+    points: player.points.map((point, i) => {
+      // The bends on both sides come along, so they keep their shape.
+      const bend = point.bend && (i === index || i === index + 1) ? snapToField({ x: point.bend.x + dx, y: point.bend.y + dy }) : point.bend
+      return { ...point, ...(i === index && { x: to.x, y: to.y }), ...(bend && { bend }) }
+    }),
+  }
+}
+
+// Gives the same route, the other way around, to whoever lines up across from him.
+export function mirrorMate(players: DraftPlayer[], player: DraftPlayer, fieldWidth = FIELD_WIDTH): DraftPlayer | undefined {
+  const middle = fieldWidth / 2
+  const side = Math.sign(player.start.x - middle)
+  const off = (other: DraftPlayer) => Math.abs(fieldWidth - other.start.x - player.start.x)
+  const isReceiver = ({ side: team, group }: DraftPlayer) => team === 'offense' && (group === 'WR' || group === 'TE')
+  if (!isReceiver(player)) return undefined
+  return players.filter((other) => isReceiver(other) && Math.sign(other.start.x - middle) === -side).sort((a, b) => off(a) - off(b))[0]
+}
+
+export function mirrorTo(player: DraftPlayer, mate: DraftPlayer, fieldWidth = FIELD_WIDTH): DraftPlayer {
+  const turn = ({ x, y }: Position) => snapToField({ x: mate.start.x - (x - player.start.x), y }, undefined, fieldWidth)
+  return { ...mate, points: mapPoints(player.points, turn), pathType: player.pathType, speed: player.speed, carries: false }
 }
 
 // The middle of a zone stays past the line, on the field.
@@ -237,15 +267,27 @@ export function handleOf(player: DraftPlayer, front: number, fieldWidth = FIELD_
 }
 
 // A player, his zone, where his motion begins, the handle that adds to his path, or one of his path's points.
-export type Part = 'start' | 'zone' | 'motion' | 'handle' | number
+// `leg` is the way to one of those points, which can be bent.
+export type Part = 'start' | 'zone' | 'motion' | 'handle' | number | { leg: number }
 export type Target = { player: DraftPlayer; part: Part }
 
 export function positionOf({ player, part }: Target, handle: Position | null): Position {
   if (part === 'zone') return player.zone ?? player.start
   if (part === 'motion') return player.motion ?? player.start
   if (part === 'handle') return handle ?? player.start
+  if (typeof part === 'object') return bendOf(player.start, player.points, part.leg)
   return part === 'start' ? player.start : player.points[part]
 }
+
+// Stretches long enough to have something to grab in the middle.
+const LONG_LEG = 3
+export const legsOf = ({ start, points }: DraftPlayer): number[] =>
+  points.flatMap((point, i) => (distance(points[i - 1] ?? start, point) >= LONG_LEG ? [i] : []))
+
+export const bendLeg = (player: DraftPlayer, leg: number, to: Position): DraftPlayer => ({
+  ...player,
+  points: setBend(player.start, player.points, leg, to),
+})
 
 // What a click or tap landed on: the nearest player, or a part of the selected one.
 export function findTarget(
@@ -267,6 +309,10 @@ export function findTarget(
   for (const player of players) consider(player.start, { player, part: 'start' })
   const selected = players.find((player) => player.id === selectedId)
   selected?.points.forEach((point, part) => consider(point, { player: selected, part }))
+  // Points win where a finger could mean either.
+  if (selected && best === null) {
+    legsOf(selected).forEach((leg) => consider(bendOf(selected.start, selected.points, leg), { player: selected, part: { leg } }))
+  }
   if (selected?.job === 'zone' && selected.zone) consider(selected.zone, { player: selected, part: 'zone' })
   if (selected?.motion) consider(selected.motion, { player: selected, part: 'motion' })
   if (selected && handle) consider(handle, { player: selected, part: 'handle' })
@@ -343,7 +389,7 @@ export function timedPath(player: DraftPlayer): PathPoint[] {
   const { start, speed } = player
   const path: PathPoint[] = [{ ...start, time: 0 }]
   let time = 0
-  for (const point of pointsOf(player)) {
+  for (const point of curvedPath(start, pointsOf(player)).slice(1)) {
     const from = path[path.length - 1]
     const arrives = time + distance(from, point) / YARDS_PER_SECOND[speed]
     const rounded = Math.round(arrives * 100) / 100
@@ -392,15 +438,19 @@ export function draftToPlay(draft: Draft): Play {
       start: player.start,
       motion: timedMotion(player),
       path: timedPath(player),
+      ...drawnOf(player.points),
       option: player.option && {
         when: player.option.when,
         read: player.option.read.trim() || undefined,
         pathType: player.option.pathType,
         path: timedPath(asOption(player)),
+        ...drawnOf(player.option.points),
       },
     })),
   }
 }
+
+const drawnOf = (points: DrawnPoint[]) => (isCurved(points) ? { drawn: points } : {})
 
 function readsFrom(players: DraftPlayer[]): string[] | undefined {
   const reads = players
@@ -469,7 +519,7 @@ export function playToDraft(play: Play, id: string): Draft {
           group: player.group,
           start: player.start,
           // A zone defender's path was drawn against one offense. In a copy he follows his zone.
-          points: defenderJob(player, play).job === 'zone' ? [] : player.path.slice(1).map(({ x, y }) => ({ x, y })),
+          points: defenderJob(player, play).job === 'zone' ? [] : (player.drawn ?? player.path.slice(1).map(({ x, y }) => ({ x, y }))),
           pathType: player.pathType ?? 'route',
           speed: speedOf(player),
           hot: player.id === play.hotReceiver,

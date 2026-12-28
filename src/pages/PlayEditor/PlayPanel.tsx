@@ -4,6 +4,7 @@ import { Explain } from '../../components/Explain/Explain'
 import ui from '../../components/ui/ui.module.css'
 import { CATEGORIES } from '../../data/book'
 import { formationsFor, type Formation } from '../../data/formations'
+import { inOrder, needsJob, shortJob } from '../../engine/assignments'
 import { conceptsFor, type Concept } from '../../engine/concepts'
 import { toSvg } from '../../engine/coords'
 import { GROUPS, countSide } from '../../engine/draft'
@@ -11,7 +12,7 @@ import type { Test } from '../../engine/gauntlet'
 import { lineCallsFor, type LineCall } from '../../engine/lineCalls'
 import { pairsOf } from '../../engine/matchmaking'
 import { FORMATS, formatOf, type Format } from '../../engine/league'
-import { jobOf, positionName } from '../../engine/jobs'
+import { positionName } from '../../engine/jobs'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import type { Category, Group, Play, Side } from '../../types/play'
 import { Badge } from './Badge'
@@ -62,11 +63,8 @@ export function PlayPanel({
   const concepts = side === 'offense' ? conceptsFor(players) : []
   const lineCalls = lineCallsFor(players, side)
   const kind = formatOf({ playersPerSide: teamSize, fieldWidth: draft.fieldWidth, format: draft.format })
-  // The people with the ball first, the line last. Left to right within a position.
-  const order: Group[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB']
-  const teammates = play.players
-    .filter((player) => player.side === side)
-    .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.start.x - b.start.x)
+  const teammates = inOrder(play.players.filter((player) => player.side === side))
+  const waiting = inOrder(players.filter((player) => player.side === side && needsJob(player)))
 
   const at = STEPS.findIndex(({ value }) => value === step)
   const next = STEPS[at + 1]
@@ -171,6 +169,40 @@ export function PlayPanel({
         {step === 'assign' && (
           <>
             {sides}
+            {teammates.length > 0 && (
+              <div>
+                <h2 className={styles.heading}>
+                  Assignments <span>{teammates.length - waiting.length} of {teammates.length} set</span>
+                </h2>
+                <div className={styles.progress} aria-hidden="true">
+                  <i style={{ width: `${((teammates.length - waiting.length) / teammates.length) * 100}%` }} />
+                </div>
+                <div className={styles.board} role="group" aria-label="Assignments">
+                  {teammates.map((player) => {
+                    const drawn = players.find(({ id }) => id === player.id)
+                    const job = shortJob(player, play)
+                    return (
+                      <button
+                        key={player.id}
+                        type="button"
+                        className={styles.tile}
+                        data-waiting={(drawn && needsJob(drawn)) || undefined}
+                        aria-label={`${player.label} ${positionName(player, teammates)}: ${job}`}
+                        onClick={() => drawn && onSelect(drawn)}
+                      >
+                        <Badge player={player} />
+                        {job}
+                      </button>
+                    )
+                  })}
+                </div>
+                {waiting.length > 0 && (
+                  <button type="button" className={`${ui.button} ${ui.primary} ${styles.next}`} onClick={() => onSelect(waiting[0])}>
+                    Set {waiting[0].label}’s assignment <ChevronRight size={18} aria-hidden />
+                  </button>
+                )}
+              </div>
+            )}
         {concepts.length > 0 && (
           <div role="group" aria-label="Whole plays">
             <h2 className={styles.heading}>
@@ -199,28 +231,6 @@ export function PlayPanel({
                 </button>
               ))}
             </div>
-          </div>
-        )}
-        {teammates.length > 0 && (
-          <div>
-            <h2 className={styles.heading}>Assignments</h2>
-            <ul className={styles.roster}>
-              {teammates.map((player) => {
-                const drawn = players.find(({ id }) => id === player.id)
-                return (
-                  <li key={player.id}>
-                    <button type="button" onClick={() => drawn && onSelect(drawn)}>
-                      <Badge player={player} />
-                      <span className={styles.job}>
-                        <strong>{positionName(player, teammates)}</strong>
-                        {jobOf(player, play)}
-                      </span>
-                      <ChevronRight size={18} aria-hidden />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
           </div>
         )}
             {teammates.length === 0 && <p className={styles.about}>Nobody is lined up on {side} yet.</p>}

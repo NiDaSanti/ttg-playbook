@@ -1,4 +1,5 @@
 import type { Play, Player, Side } from '../types/play'
+import { shapeOf } from './curve'
 import { coveringOf } from './coverage'
 import { readName } from './jobs'
 import { describeLine, listOf, techniquesOf } from './line'
@@ -75,8 +76,9 @@ function runPath(play: Play): string {
   const crossing = from && to ? from.x + ((to.x - from.x) * (0 - from.y)) / (to.y - from.y || 1) : end.x
   const side = crossing < middle ? 'left' : 'right'
   const isWide = crossing < Math.min(middle - 3, ...line) - 1.5 || crossing > Math.max(middle + 3, ...line) + 1.5
-  const cuts = path.length > 2 && (path[1].x - start.x) * (end.x - start.x) < 0 && Math.abs(path[1].x - start.x) > 1
-  if (cuts) return `${label} steps the wrong way first to get the defense moving, then cuts back ${end.x < path[1].x ? 'left' : 'right'}. Don’t rush the first step.`
+  const [, first] = carrier.drawn ? shapeOf(start, carrier.drawn) : path
+  const cuts = path.length > 2 && (first.x - start.x) * (end.x - start.x) < 0 && Math.abs(first.x - start.x) > 1
+  if (cuts) return `${label} steps the wrong way first to get the defense moving, then cuts back ${end.x < first.x ? 'left' : 'right'}. Don’t rush the first step.`
   if (isWide) return `${label} heads for the ${side} edge. If the outside is open, keep going. If a defender gets there first, cut up inside.`
   if (Math.abs(crossing - middle) < 2.2) return `${label} hits the middle fast. Take the first gap that opens and don’t dance.`
   return `${label} aims just ${side} of the middle. Be patient until the blocks are set, then make one cut and go.`
@@ -93,7 +95,7 @@ function optionText(play: Play): string {
   return play.players
     .flatMap((player) => {
       if (!player.option) return []
-      const second = routeName({ ...player, path: player.option.path, pathType: player.option.pathType }, play.fieldWidth)
+      const second = routeName({ ...player, path: player.option.path, drawn: player.option.drawn, pathType: player.option.pathType }, play.fieldWidth)
       return [`${readName(player.option)}, ${player.label} changes to ${second ? `the ${NOUNS[second] ?? second.toLowerCase()}` : 'the second assignment'}.`]
     })
     .join(' ')

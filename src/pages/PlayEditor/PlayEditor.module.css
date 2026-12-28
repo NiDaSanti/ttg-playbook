@@ -138,6 +138,26 @@
   stroke-width: 0.12;
 }
 
+/* Bends the path. Filled in once it does. */
+.bend {
+  fill: var(--color-player-fill);
+  stroke: var(--color-first-down);
+  stroke-width: 0.16;
+}
+
+.bend.bent {
+  fill: var(--color-first-down);
+}
+
+/* What the finger has drawn so far. */
+.sketch {
+  fill: none;
+  stroke: var(--color-first-down);
+  stroke-width: 0.32;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .plus circle {
   fill: var(--color-first-down);
 }

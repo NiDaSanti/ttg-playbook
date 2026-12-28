@@ -1,5 +1,6 @@
 import type { Group, Play, Player, Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
+import { shapeOf } from './curve'
 import { ELEVEN, SMALL_TEAM } from './league'
 import { HOW, techniquesOf } from './line'
 import { pathLength } from './motion'
@@ -67,7 +68,9 @@ function describePath(path: Position[], middle: Middle): string {
   for (let i = 1; i < path.length; i++) {
     if (Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y) < 0.6) continue
     const next = move(path[i - 1], path[i], moves.length === 0, middle)
-    if (moves.at(-1) !== next) moves.push(next)
+    // Still going up, so it's one long run.
+    if (next.startsWith('run up to') && moves.at(-1)?.startsWith('run up to')) moves[moves.length - 1] = next
+    else if (moves.at(-1) !== next) moves.push(next)
   }
   return moves.join(', then ')
 }
@@ -97,7 +100,7 @@ export function jobOf(player: Player, play: Play): string {
   const first = mainJob(player, play)
   const moved = motion && !job && player.side === 'offense' ? `Go in motion to the ${start.x > motion.x ? 'right' : 'left'}. ${first}` : first
   if (!option) return moved
-  const second = mainJob({ ...player, job: undefined, path: option.path, pathType: option.pathType }, play)
+  const second = mainJob({ ...player, job: undefined, path: option.path, drawn: option.drawn, pathType: option.pathType }, play)
   return `${moved} ${readName(option)}: ${second[0].toLowerCase()}${second.slice(1)}`
 }
 
@@ -130,7 +133,7 @@ function mainJob(player: Player, play: Play): string {
     return `Your block: ${takes.name}. ${how}`
   }
   if (pathType === 'block' && (group !== 'OL' || path.length > 0)) return blockJob(player)
-  const moves = pathLength(path) < 1 ? '' : describePath(path, middleOf(play))
+  const moves = pathLength(path) < 1 ? '' : describePath(player.drawn ? shapeOf(start, player.drawn) : path, middleOf(play))
   if (id === play.ballCarrier) return `Take the ball${moves && `, ${moves}`}.`
   const route = routeName(player, play.fieldWidth)
   if (moves && !route && play.kind === 'play-action' && (group === 'RB' || group === 'QB')) {

@@ -19,7 +19,7 @@ export type App = {
 
 export const DASHBOARD: App = { name: 'Dashboard', to: '/', icon: LayoutDashboard, colors: ['#6fdcff', '#0b6aa6'] }
 
-// Every part of the app, in the order the Start menu and the desktop list them.
+// Every part of the app, in the order the taskbar and the dashboard list them.
 export const APPS: App[] = [
   { name: 'Playbook', to: '/plays', icon: BookOpen, colors: ['#5fd894', '#0b6b41'] },
   { name: 'Play Creator', to: '/plays/new', icon: PencilRuler, colors: ['#ffb25e', '#c74a06'] },

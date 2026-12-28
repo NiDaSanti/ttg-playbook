@@ -9,6 +9,14 @@ export const positionSchema = z.object({ x, y })
 
 export const pathPointSchema = z.object({ x, y, time: z.number().min(0) })
 
+// A point as a coach draws it.
+export const drawnPointSchema = positionSchema.extend({
+  // The way here isn't straight. It curves through this spot halfway.
+  bend: positionSchema.optional(),
+  // The cut here is rounded, not sharp.
+  round: z.boolean().optional(),
+})
+
 export const sideSchema = z.enum(['offense', 'defense'])
 
 export const groupSchema = z.enum(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB'])
@@ -49,6 +57,8 @@ export const playerSchema = z
     pathType: z.enum(['route', 'block']).optional(),
     // Empty means the player stands still.
     path: z.array(pathPointSchema),
+    // The few points a curved path was drawn from. Left out when the path is straight pieces.
+    drawn: z.array(drawnPointSchema).optional(),
     // A second assignment, for when the defense shows something. Replaces the path.
     option: z
       .object({
@@ -56,6 +66,7 @@ export const playerSchema = z
         read: z.string().optional(),
         pathType: z.enum(['route', 'block']).optional(),
         path: z.array(pathPointSchema),
+        drawn: z.array(drawnPointSchema).optional(),
       })
       .optional(),
   })
@@ -141,6 +152,7 @@ export const playSchema = z
   )
 
 export type Position = z.infer<typeof positionSchema>
+export type DrawnPoint = z.infer<typeof drawnPointSchema>
 export type PathPoint = z.infer<typeof pathPointSchema>
 export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>

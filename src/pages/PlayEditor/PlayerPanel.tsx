@@ -1,13 +1,15 @@
-import { Check, Flame, Pencil, Swords, Trash2, Undo2 } from 'lucide-react'
+import { ArrowRight, Check, Flame, FlipHorizontal2, Pencil, Swords, Trash2, Undo2 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import ui from '../../components/ui/ui.module.css'
 import { toSvg } from '../../engine/coords'
-import { asOption, fromOption, giveJob, isBlocking, setMotion, setRead, takesOf, type MotionKind } from '../../engine/draft'
+import { inOrder, needsJob } from '../../engine/assignments'
+import { curvedPath, setRound, straighten } from '../../engine/curve'
+import { asOption, fromOption, giveJob, isBlocking, mirrorMate, mirrorTo, setMotion, setRead, takesOf, type MotionKind } from '../../engine/draft'
 import { link } from '../../engine/matchmaking'
 import { jobOf, positionName } from '../../engine/jobs'
 import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
 import type { Draft, DraftPlayer } from '../../types/draft'
-import { canBeHot, type OptionWhen, type Play, type Position } from '../../types/play'
+import { canBeHot, type DrawnPoint, type OptionWhen, type Play, type Position } from '../../types/play'
 import { Badge } from './Badge'
 import styles from './Panel.module.css'
 
@@ -47,11 +49,13 @@ type PlayerPanelProps = {
   onMatch: () => void
   onDelete: () => void
   onDone: () => void
+  // Goes on to another player.
+  onNext: (player: DraftPlayer) => void
 }
 
 // Everything one player does: his assignment, motion before the snap, and an option.
 export function PlayerPanel({
-  player, draft, play, tab, onTab, drawing, onDraw, onChange, onChangeAll, onHot, onCarries, onMatch, onDelete, onDone,
+  player, draft, play, tab, onTab, drawing, onDraw, onChange, onChangeAll, onHot, onCarries, onMatch, onDelete, onDone, onNext,
 }: PlayerPanelProps) {
   const { players, fieldWidth, teamSize } = draft
   const { side, group, motion, option } = player
@@ -115,7 +119,9 @@ export function PlayerPanel({
   const others = players.filter((other) => other.motion && other.id !== player.id)
 
   // A run gives him the ball, and takes it from whoever had it.
-  function assign({ points, pathType }: Assignment, isRun: boolean) {
+  function assign({ points: preset, pathType }: Assignment, isRun: boolean) {
+    // Rounded cuts stay rounded on the next route picked.
+    const points = isRound(tab === 'option' ? asOption(player) : player) ? setRound(preset, true) : preset
     if (tab === 'option') return onChange(fromOption(player, { ...player, points, pathType }))
     onChangeAll(
       players.map((other) =>
@@ -132,7 +138,7 @@ export function PlayerPanel({
     onChange({ ...player, option: option ? { ...option, when } : { when, read: '', points, pathType: 'route' } })
   }
 
-  function setPoints(target: DraftPlayer, points: Position[]) {
+  function setPoints(target: DraftPlayer, points: DrawnPoint[]) {
     onChange(tab === 'option' ? fromOption(player, { ...target, points }) : { ...player, points })
   }
 
@@ -140,6 +146,8 @@ export function PlayerPanel({
   function renderPicker(target: DraftPlayer) {
     return (
       <>
+        {renderDraw(target)}
+        {renderCurves(target)}
         {treesFor(target, fieldWidth).map(({ title, presets }) => (
           <div key={title} role="group" aria-label={title}>
             <h3 className={styles.heading}>{title}</h3>
@@ -152,14 +160,13 @@ export function PlayerPanel({
                   aria-pressed={isAssigned(target, preset)}
                   onClick={() => assign(preset, title === 'Run')}
                 >
-                  <RoutePicture start={target.start} preset={preset} />
+                  <RoutePicture start={target.start} preset={isRound(target) ? { ...preset, points: setRound(preset.points, true) } : preset} />
                   {preset.name}
                 </button>
               ))}
             </div>
           </div>
         ))}
-        {renderDraw(target)}
       </>
     )
   }
@@ -184,6 +191,38 @@ export function PlayerPanel({
       </div>
     )
   }
+
+  // How the route bends, once there's one to bend.
+  function renderCurves(target: DraftPlayer) {
+    const { points } = target
+    const hasBends = points.some(({ bend }) => bend)
+    if (points.length < 2 && !hasBends) return null
+    return (
+      <div className={styles.curves}>
+        {points.length > 1 && (
+          <Setting name="Cuts">
+            {[false, true].map((round) => (
+              <button key={String(round)} type="button" aria-pressed={isRound(target) === round} onClick={() => setPoints(target, setRound(points, round))}>
+                {round ? 'Rounded' : 'Sharp'}
+              </button>
+            ))}
+          </Setting>
+        )}
+        {hasBends && (
+          <button type="button" className={ui.button} onClick={() => setPoints(target, straighten(points))}>
+            Straighten
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  const mate = player.points.length > 0 ? mirrorMate(players, player, fieldWidth) : undefined
+  // Whoever still needs a job comes first, then everyone in turn.
+  const team = inOrder(players.filter((other) => other.side === side))
+  const place = team.findIndex(({ id }) => id === player.id)
+  const after = [...team.slice(place + 1), ...team.slice(0, place)]
+  const next = after.find(needsJob) ?? after[0]
 
   return (
     <section className={styles.panel} aria-label="Player">
@@ -229,9 +268,11 @@ export function PlayerPanel({
                 </Setting>
                 {renderMatch()}
                 {renderDraw(player)}
+                {renderCurves(player)}
               </>
             )}
             {isOffense && renderMatch()}
+            {isOffense && renderPicker(player)}
             {isOffense && canBeHot(group, teamSize) && player.pathType === 'route' && player.points.length > 0 && !player.carries && (
               <div>
                 <h3 className={styles.heading}>
@@ -249,7 +290,11 @@ export function PlayerPanel({
                 </div>
               </div>
             )}
-            {isOffense && renderPicker(player)}
+            {mate && (
+              <button type="button" className={ui.button} onClick={() => onChangeAll(players.map((other) => (other.id === mate.id ? mirrorTo(player, mate, fieldWidth) : other)))}>
+                <FlipHorizontal2 size={17} aria-hidden /> Mirror this route to {mate.label}
+              </button>
+            )}
             {(canBeHot(group, teamSize) || isSkill) && isOffense && (
               <div className={styles.row}>
                 {isSkill && (
@@ -369,9 +414,18 @@ export function PlayerPanel({
           </>
         )}
       </div>
+      {next && (
+        <div className={styles.footer}>
+          <button type="button" className={ui.button} onClick={() => onNext(next)}>
+            Next player: {next.label} {needsJob(next) && <i role="img" aria-label="No job yet" />} <ArrowRight size={18} aria-hidden />
+          </button>
+        </div>
+      )}
     </section>
   )
 }
+
+const isRound = ({ points }: DraftPlayer) => points.some(({ round }) => round)
 
 function Setting({ name, children }: { name: string; children: ReactNode }) {
   return (
@@ -388,7 +442,7 @@ const ROOM = 2
 
 // The shape of an assignment, drawn from the same points that go on the field.
 function RoutePicture({ start, preset: { points, pathType } }: { start: Position; preset: Assignment }) {
-  const all = [start, ...points].map(toSvg)
+  const all = curvedPath(start, points).map(toSvg)
   const [xs, ys] = [all.map(({ x }) => x), all.map(({ y }) => y)]
   const size = Math.max(9, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + ROOM * 2
   const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2 - size / 2
