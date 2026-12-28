@@ -3,6 +3,7 @@ import { draftToPlay, flipPlayers, newDraft } from '../engine/draft'
 import { ELEVEN, FORMATS } from '../engine/league'
 import type { Draft } from '../types/draft'
 import type { Play, Side } from '../types/play'
+import { CALLS, callToFormation } from './calls'
 import { CATALOG } from './catalog'
 import { formationsFor, lineUpIn, type Formation } from './formations'
 
@@ -21,7 +22,7 @@ function aboutDefense({ name, players }: Formation): Pick<Play, 'kind' | 'descri
   const rushing = players.filter(({ job }) => job === 'rush').length
   const deep = players.filter(({ zone }) => zone && zone.y >= DEEP).length
   const isMan = players.some(({ job }) => job === 'man')
-  const kind = name.includes('Blitz') ? 'blitz' : /Goal Line|Bear|^5-/.test(name) ? 'front' : 'coverage'
+  const kind = name.includes('Blitz') ? 'blitz' : /Goal Line|Bear|^[56]-/.test(name) ? 'front' : 'coverage'
   return {
     kind,
     description: `${COUNT[rushing]} rush${rushing > 1 ? '' : 'es'}. ${isMan ? 'Man' : 'Zone'} coverage, with ${COUNT[deep].toLowerCase()} deep.`,
@@ -47,7 +48,7 @@ function build(kind: Kind, formation: Formation, conceptName?: string, isFlipped
     players: isFlipped ? flipPlayers(players, fieldWidth) : players,
   })
   return concept
-    ? { ...play, kind: concept.run ? 'run' : 'pass', description: concept.how, goodOn: concept.goodOn }
+    ? { ...play, kind: concept.run ? 'run' : concept.back === 'fake' || concept.back === 'boot' ? 'play-action' : 'pass', description: concept.how, goodOn: concept.goodOn }
     : { ...play, ...aboutDefense(formation) }
 }
 
@@ -75,12 +76,14 @@ export function startersFor(teamSize: number, formatId?: string): Play[] {
   const sameSize = FORMATS.filter(({ league }) => league.playersPerSide === teamSize)
   const format = sameSize.find(({ id }) => id === formatId) ?? sameSize[0]
   if (!format) return []
-  const key = teamSize === ELEVEN ? 'eleven' : format.id
+  const key = format.id
   const ready = made.get(key)
   if (ready) return ready
   const kind = { teamSize, fieldWidth: format.league.fieldWidth, format: teamSize === ELEVEN ? undefined : format.id }
   const formations = formationsFor('offense', kind)
-  const offense = CATALOG[key].map(([name, concept]) => {
+  // Every 11-player game shares some, then has its own.
+  const listed = [...(teamSize === ELEVEN ? CATALOG.eleven : []), ...CATALOG[key]]
+  const offense = listed.map(([name, concept]) => {
     const isFlipped = name.endsWith(LEFT)
     const formation = formations.find((option) => option.name === (isFlipped ? name.slice(0, -LEFT.length) : name))
     if (!formation) throw new Error(`No ${name} formation for ${format.name}`)
@@ -90,7 +93,8 @@ export function startersFor(teamSize: number, formatId?: string): Play[] {
   const defense = formationsFor('defense', kind)
     .filter(({ playId }) => !playId)
     .map((formation) => build(kind, formation))
-  const plays = [...offense, ...defense]
+  const calls = CALLS[key].map((call) => build(kind, callToFormation(call, teamSize, format.id)))
+  const plays = [...offense, ...defense, ...calls]
   made.set(key, plays)
   return plays
 }

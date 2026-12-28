@@ -1,4 +1,5 @@
 import { Target } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Page } from '../../data/book'
 import { matchupsOf } from '../../data/plays'
@@ -10,10 +11,12 @@ import { useLeague } from '../../store/league'
 import { useMyPosition } from '../../store/myPosition'
 import { useResults } from '../../store/results'
 import type { Play } from '../../types/play'
+import { Explain } from '../Explain/Explain'
 import styles from './PlaySheet.module.css'
 
-// The printed side of a page: what the play is, and everyone's job on it.
-export function PlaySheet({ page }: { page: Page }) {
+// The printed side of a page: what the play is, how it works, and everyone's job on it.
+// `children` go after the jobs.
+export function PlaySheet({ page, children }: { page: Page; children?: ReactNode }) {
   const { play, number } = page
   const { mine, pick } = useMyPosition()
   const { beats, losesTo } = matchupsOf(play)
@@ -60,6 +63,8 @@ export function PlaySheet({ page }: { page: Page }) {
         )}
       </dl>
 
+      <Explain play={play} />
+
       <div className={styles.jobsHeader}>
         <h2>Assignments</h2>
         {studying && (
@@ -95,6 +100,8 @@ export function PlaySheet({ page }: { page: Page }) {
           </li>
         ))}
       </ul>
+
+      {children}
 
       {canPractice(play) && (
         <Link className={styles.practice} to={`/train?play=${play.id}`}>

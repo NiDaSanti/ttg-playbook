@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, Dices } from 'lucide-react'
 import { useState } from 'react'
+import { Explain } from '../../components/Explain/Explain'
 import ui from '../../components/ui/ui.module.css'
 import { CATEGORIES } from '../../data/book'
 import { formationsFor, type Formation } from '../../data/formations'
@@ -7,6 +8,7 @@ import { conceptsFor, type Concept } from '../../engine/concepts'
 import { toSvg } from '../../engine/coords'
 import { GROUPS, countSide } from '../../engine/draft'
 import type { Test } from '../../engine/gauntlet'
+import { lineCallsFor, type LineCall } from '../../engine/lineCalls'
 import { FORMATS, formatOf, type Format } from '../../engine/league'
 import { jobOf, positionName } from '../../engine/jobs'
 import type { Draft, DraftPlayer } from '../../types/draft'
@@ -22,6 +24,7 @@ type PlayPanelProps = {
   onLineUp: (formation: Formation) => void
   onFormat: (format: Format) => void
   onConcept: (concept: Concept) => void
+  onLineCall: (call: LineCall) => void
   onSurprise: () => void
   onWatch: (test: Test) => void
   onSelect: (player: DraftPlayer) => void
@@ -31,7 +34,7 @@ type PlayPanelProps = {
 
 // The whole play: line up a side, then see what everyone's doing.
 export function PlayPanel({
-  draft, play, adding, onAdd, onLineUp, onFormat, onConcept, onSurprise, onWatch, onSelect, onDescribe, onCategory,
+  draft, play, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onSurprise, onWatch, onSelect, onDescribe, onCategory,
 }: PlayPanelProps) {
   const [side, setSide] = useState<Side>(draft.category === 'defense' ? 'defense' : 'offense')
   const [isTesting, setIsTesting] = useState(false)
@@ -41,6 +44,7 @@ export function PlayPanel({
   const count = countSide(players, side)
   const formations = formationsFor(side, draft)
   const concepts = side === 'offense' ? conceptsFor(players) : []
+  const lineCalls = lineCallsFor(players, side)
   const kind = formatOf({ playersPerSide: teamSize, fieldWidth: draft.fieldWidth, format: draft.format })
   // The people with the ball first, the line last. Left to right within a position.
   const order: Group[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB']
@@ -142,6 +146,22 @@ export function PlayPanel({
           </div>
         )}
 
+        {lineCalls.length > 0 && (
+          <div role="group" aria-label="Line calls">
+            <h2 className={styles.heading}>
+              Line calls <span>One tap for the whole line</span>
+            </h2>
+            <div className={styles.kinds}>
+              {lineCalls.map((call) => (
+                <button key={call.name} type="button" className={styles.tile} onClick={() => onLineCall(call)}>
+                  <strong>{call.name}</strong>
+                  {call.about}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {count < teamSize && (
           <div role="group" aria-label={`Add ${side}`}>
             <h2 className={styles.heading}>
@@ -186,13 +206,23 @@ export function PlayPanel({
           </div>
         )}
 
+        {teammates.length > 0 && side === play.category && (
+          <div>
+            <h2 className={styles.heading}>
+              How it works <span>Written from your drawing</span>
+            </h2>
+            <Explain play={play} />
+          </div>
+        )}
+
         <div className={styles.details}>
           <h2 className={styles.heading}>Details</h2>
-          <input
-            className={styles.input}
+          <textarea
+            className={`${styles.input} ${styles.words}`}
             aria-label="Description"
-            placeholder="What is this play?"
-            maxLength={100}
+            placeholder="What is this play, and why does it work?"
+            rows={3}
+            maxLength={240}
             value={draft.description}
             onChange={(event) => onDescribe(event.target.value)}
           />

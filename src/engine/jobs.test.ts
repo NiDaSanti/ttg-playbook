@@ -35,9 +35,9 @@ describe("a coach's own play is read from the drawing", () => {
     return jobOf(player, play)
   }
   test.each([
-    [{}, [[8, -1], [8, 5], [15, 10]], 'Run up to 5 yards, then break inside to 10 yards.'],
-    [{}, [[45, -1], [45, 9], [50, 17]], 'Run up to 9 yards, then break outside to 17 yards.'],
-    [{}, [[8, -1], [8, 11], [9, 9]], 'Run up to 11 yards, then come back inside to 9 yards.'],
+    [{}, [[8, -1], [8, 5], [15, 10]], 'Slant route. Run up to 5 yards, then break inside to 10 yards.'],
+    [{}, [[45, -1], [45, 9], [50, 17]], 'Corner route. Run up to 9 yards, then break outside to 17 yards.'],
+    [{}, [[8, -1], [8, 11], [9, 9]], 'Curl route. Run up to 11 yards, then come back inside to 9 yards.'],
     [{ group: 'QB' }, [[26.65, -5], [26.65, -7]], 'Drop back 2 yards.'],
     [{ pathType: 'block' }, [[24, -1], [32, 4]], 'Pull right and block.'],
     [{ side: 'defense', group: 'LB' }, [[35, 2], [28, -6]], 'Rush the quarterback.'],

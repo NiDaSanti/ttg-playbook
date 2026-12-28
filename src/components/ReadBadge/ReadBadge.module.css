@@ -1,0 +1,23 @@
+.badge {
+  pointer-events: none;
+}
+
+.badge circle {
+  fill: var(--color-first-down);
+  stroke: rgb(0 0 0 / 60%);
+  stroke-width: 0.08;
+}
+
+.badge text {
+  fill: #14181c;
+  font-family: var(--font-heading);
+  font-size: 1.25px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+}
+
+.quiet {
+  opacity: 0.25;
+}

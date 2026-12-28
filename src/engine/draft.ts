@@ -361,6 +361,7 @@ export function draftToPlay(draft: Draft): Play {
     fieldWidth,
     description: description.trim() || undefined,
     hotReceiver: players.find((player) => player.hot)?.id,
+    reads: readsFrom(players),
     ballCarrier: players.find((player) => player.carries && player.side === 'offense')?.id,
     rushers: hasJobs ? players.filter(rushes).map((player) => player.id) : undefined,
     players: players.map((player) => ({
@@ -382,6 +383,23 @@ export function draftToPlay(draft: Draft): Play {
       },
     })),
   }
+}
+
+function readsFrom(players: DraftPlayer[]): string[] | undefined {
+  const reads = players
+    .filter(({ read, points, pathType, carries }) => read && points.length > 0 && pathType === 'route' && !carries)
+    .sort((a, b) => a.read! - b.read!)
+  return reads.length > 0 ? reads.map(({ id }) => id) : undefined
+}
+
+// Makes him that read. Whoever was takes the one he had.
+export function setRead(players: DraftPlayer[], id: string, read?: number): DraftPlayer[] {
+  const before = players.find((player) => player.id === id)?.read
+  return players.map((player) =>
+    player.id === id ? { ...player, read }
+    : read && player.read === read ? { ...player, read: before }
+    : player,
+  )
 }
 
 function timedMotion({ motion, start }: DraftPlayer): Player['motion'] {
@@ -408,6 +426,14 @@ function speedOf({ path }: Player): Speed {
   return speeds.sort((a, b) => Math.abs(YARDS_PER_SECOND[a] - pace) - Math.abs(YARDS_PER_SECOND[b] - pace))[0]
 }
 
+// His motion in the editor's terms.
+function motionOf({ motion, start }: Player): DraftPlayer['motion'] {
+  if (!motion) return undefined
+  const { x, y, seconds } = motion
+  const pace = pathLength(motionPath(motion, start)) / seconds
+  return { x, y, fast: pace > (MOTION_SPEED.jog + MOTION_SPEED.fast) / 2 }
+}
+
 // A drawing that starts as a copy of a play. Only the side being taught comes along.
 export function playToDraft(play: Play, id: string): Draft {
   const side: Side = play.category === 'defense' ? 'defense' : 'offense'
@@ -416,7 +442,7 @@ export function playToDraft(play: Play, id: string): Draft {
     teamSize: play.teamSize ?? DEFAULT_LEAGUE.playersPerSide,
     fieldWidth: play.fieldWidth ?? DEFAULT_LEAGUE.fieldWidth,
     name: `${play.name} copy`.slice(0, 40),
-    description: (play.description ?? '').slice(0, 100),
+    description: (play.description ?? '').slice(0, 240),
     players: addLineUp(
       [],
       play.players
@@ -430,6 +456,8 @@ export function playToDraft(play: Play, id: string): Draft {
           pathType: player.pathType ?? 'route',
           speed: speedOf(player),
           hot: player.id === play.hotReceiver,
+          ...(play.reads?.includes(player.id) && { read: play.reads.indexOf(player.id) + 1 }),
+          ...(player.motion && { motion: motionOf(player) }),
           ...(player.id === play.ballCarrier && { carries: true }),
           ...defenderJob(player, play),
         })),

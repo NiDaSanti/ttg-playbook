@@ -51,7 +51,7 @@ test('inside and outside follow the width of the field', () => {
 
 test('games with the same number of players have their own plays', () => {
   expect(playsFor(8, [], 'arena')).not.toEqual(playsFor(8, [], 'eight'))
-  expect(playsFor(11, [], 'pro')).toEqual(playsFor(11, [], 'school'))
+  expect(playsFor(11, [], 'pro')).not.toEqual(playsFor(11, [], 'school'))
 })
 
 test('each team size sees only its own plays', () => {

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { facingAt, turnToward } from '../../engine/facing'
 import type { Ball, Pass } from '../../engine/matchup'
+import { holdAt, techniquesOf, type Technique } from '../../engine/line'
 import { motionPath, positionAt } from '../../engine/motion'
 import type { Zone } from '../../engine/zones'
 import type { Play, Player, Position } from '../../types/play'
@@ -28,7 +29,7 @@ const TAP_REACH = 52
 
 const ramp = (time: number, from: number, to: number) => Math.min(1, Math.max(0, (time - from) / (to - from)))
 
-type Actor = { player: Player; figure: Figure; angle: number; isBlocker: boolean }
+type Actor = { player: Player; figure: Figure; angle: number; isBlocker: boolean; technique?: Technique }
 
 export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, firstDown: number, hash: number) {
   // Throws if the phone can't do 3D. The caller shows a message.
@@ -97,10 +98,12 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     watched = watch
     isStale = true
     const blocks = (player: Player) => player.side === 'offense' && (player.pathType === 'block' || player.group === 'OL')
+    const techniques = techniquesOf(play, false)
     if (isSame) {
       actors.forEach((actor, i) => {
         actor.player = play.players[i]
         actor.isBlocker = blocks(actor.player)
+        actor.technique = techniques.get(actor.player.id)
       })
       return
     }
@@ -108,7 +111,7 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     actors = play.players.map((player, i) => {
       const figure = make(player.label, player.side, i * 7 + player.label.charCodeAt(0), watch.has(player.id))
       cast.add(figure.root)
-      return { player, figure, angle: player.side === 'offense' ? 0 : 180, isBlocker: blocks(player) }
+      return { player, figure, angle: player.side === 'offense' ? 0 : 180, isBlocker: blocks(player), technique: techniques.get(player.id) }
     })
     isFar = true
   }
@@ -228,7 +231,12 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     const hasJumped = Math.abs(time - drawnAt) > 0.4 || Number.isNaN(drawnAt)
     drawnAt = time
 
-    const places = actors.map(({ player }) => positionAt(player, time))
+    const everyone = actors.map(({ player }) => player)
+    const holds = actors.map(({ player, technique }) => holdAt(player, everyone, time, technique))
+    const places = everyone.map((player, i) => {
+      const { x, y } = positionAt(player, time)
+      return { x: x + holds[i].push.x, y: y + holds[i].push.y }
+    })
     const holder = holderAt(time)
     for (const [i, actor] of actors.entries()) {
       const { player, figure } = actor
@@ -251,7 +259,9 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
       figure.root.rotation.y = (-actor.angle * Math.PI) / 180
       pose(figure, {
         time,
-        speed,
+        // Feet keep driving in a block.
+        speed: Math.max(speed, holds[i].grip * 2.6),
+        swim: holds[i].swim,
         isBackward: speed > 0 && Math.cos(((heading - actor.angle) * Math.PI) / 180) < -0.2,
         stance: isLine ? 1 - started : 0,
         ready: isLine || isPasser ? 0 : player.side === 'defense' && player.group !== 'DB' ? (isStanding ? 1 : 1 - started) : isStanding ? 0.5 : 0.5 * (1 - started),

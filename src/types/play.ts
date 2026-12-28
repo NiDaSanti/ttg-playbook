@@ -15,7 +15,7 @@ export const groupSchema = z.enum(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB
 
 // What the defense has to show for a player to take his second path. 'other' is a read
 // in the coach's own words, so the app can't tell when it happens.
-export const optionWhenSchema = z.enum(['man', 'zone', 'blitz', 'other'])
+export const optionWhenSchema = z.enum(['man', 'zone', 'blitz', 'press', 'off', 'other'])
 
 export const playerSchema = z
   .object({
@@ -99,6 +99,8 @@ export const playSchema = z
     description: z.string().optional(),
     // Id of the player to throw to right away if a blitz comes.
     hotReceiver: z.string().min(1).optional(),
+    // Ids of receivers in the order the quarterback looks at them.
+    reads: z.array(z.string().min(1)).optional(),
     // Id of the player who runs the ball.
     ballCarrier: z.string().min(1).optional(),
     // Ids of the defenders who go after the ball instead of covering.

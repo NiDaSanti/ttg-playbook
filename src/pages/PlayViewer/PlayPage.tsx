@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlaySheet } from '../../components/PlaySheet/PlaySheet'
+import { Strengths } from '../../components/PlaySheet/Strengths'
 import { SectionTabs } from '../../components/SectionTabs/SectionTabs'
 import ui from '../../components/ui/ui.module.css'
 import { bookOf, playsFor } from '../../data/book'
@@ -172,7 +173,9 @@ export function PlayPage() {
           </div>
           <div className={styles.sheet}>
             {/* Defenders take different men against a different offense. */}
-            <PlaySheet page={matchup && play.category === 'defense' ? { ...page, play: matchup.play } : page} />
+            <PlaySheet page={matchup && play.category === 'defense' ? { ...page, play: matchup.play } : page}>
+              {opponents.length > 0 && <Strengths key={play.id} play={play} opponents={opponents} />}
+            </PlaySheet>
           </div>
         </div>
         <div className={styles.tabs}>

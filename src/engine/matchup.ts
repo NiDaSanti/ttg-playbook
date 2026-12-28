@@ -1,6 +1,7 @@
 import { canBeHot, type Play, type Player, type Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
 import { jobOf } from './jobs'
+import { passSet } from './line'
 import { pathLength, playDuration, positionAt, stopPlayersAt } from './motion'
 import { runOptions } from './options'
 
@@ -58,6 +59,8 @@ const TURN = 0.22
 // Seconds before a defender sees that it's a run, or that the ball is thrown.
 const READ_RUN = { DL: 0.3, LB: 0.55, DB: 0.9 }
 const READ_THROW = 0.25
+// How long a rusher follows what was drawn, in seconds.
+const FIRST_STEPS = 0.6
 // A play-action fake holds linebackers for this long.
 const FAKE = 0.8
 const CONTACT = 1.25
@@ -236,8 +239,15 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
   const handoff = carrier ? handoffTime(carrier, quarterback) : Infinity
 
   // Linemen block, and so does anyone drawn blocking.
+  const line = offense.filter(({ group }) => group === 'OL')
   const blockers = offense.filter(
     ({ group, path, pathType }) => pathType === 'block' || (group === 'OL' && path.length === 0),
+  )
+  // A lineman with nobody to block still sets up. A flag center was never told to.
+  const sets = new Map(
+    carrier ? [] : line.flatMap((player) =>
+      player.path.length === 0 && (player.pathType === 'block' || line.length > 1) ? [[player, { ...player, path: passSet(player, line, middle) }] as const] : [],
+    ),
   )
   const post = (player: Player) => (carrier ? (player.path.at(-1) ?? player.start) : player.start)
   const blockable = carrier ? defenders : defenders.filter((player) => rushers.has(player))
@@ -283,7 +293,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
         }
       }
       const isNear = defender !== undefined && gap(spot(defender), me.at) < 3.2
-      const drawn = positionAt(player, time)
+      const drawn = positionAt(sets.get(player) ?? player, time)
       const done = time >= (player.path.at(-1)?.time ?? 0.15)
       if (defender && (contact.has(defender) || done || (carrier && (isNear || !pulls(player))))) {
         // Stay between the defender and whoever has the ball.
@@ -323,7 +333,9 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       } else if (isThrown && !rushes) {
         goal = gap(me.at, thrown.to) < 14 ? (time < thrown.arrives ? thrown.to : spot(thrown.receiver)) : me.at
       } else if (rushes) {
-        if (time > 0.15 && quarterback) goal = spot(quarterback)
+        // A slant or a twist comes first, then everyone goes for the quarterback.
+        if (time < FIRST_STEPS && !defensePlay.beats && player.group === 'DL' && pathLength(player.path) > 1) goal = positionAt(player, time + 0.25)
+        else if (time > 0.15 && quarterback) goal = spot(quarterback)
       } else {
         const target = targets.get(player)
         const bites = isFake && time < FAKE && (group === 'LB' || (player.start.y < 12 && Math.abs(player.start.x - middle) < 12))
@@ -436,14 +448,14 @@ function spaceFor(from: Position, to: Position, defense: Position[]): number {
 }
 
 // The quarterback's best throw before the rush gets there.
-function findThrow(scene: Scene, take: Take): Pass | undefined {
-  const { receivers, quarterback, offensePlay } = scene
+function findThrow(scene: Scene, take: Take, from = scene.receivers): Pass | undefined {
+  const { quarterback, offensePlay } = scene
   if (!quarterback) return undefined
   const setAt = quarterback.path.at(-1)?.time ?? 0
   const earliest = Math.max(0.9, setAt * 0.8)
   const latest = Math.min(take.sack ?? Infinity, playDuration(offensePlay)) - 0.15
   let best: (Pass & { score: number }) | undefined
-  for (const receiver of receivers) {
+  for (const receiver of from) {
     if (receiver.path.length === 0) continue
     const done = receiver.path.at(-1)!.time
     for (let time = earliest; time <= latest; time += 0.1) {
@@ -454,6 +466,15 @@ function findThrow(scene: Scene, take: Take): Pass | undefined {
     }
   }
   return best
+}
+
+// The first of his reads to come open. If none do, it's whoever else is.
+function followReads(scene: Scene, take: Take): Pass | undefined {
+  for (const id of scene.offensePlay.reads ?? []) {
+    const pass = findThrow(scene, take, scene.receivers.filter((receiver) => receiver.id === id))
+    if (pass) return pass
+  }
+  return findThrow(scene, take)
 }
 
 // One throw, and how good it is. Nobody but the hot receiver is thrown to behind the line.
@@ -519,7 +540,7 @@ export function matchUp(taught: Play, opponent: Play): Matchup {
   }
 
   const scene = sceneOf(offensePlay, defensePlay)
-  const thrown = scene.carrier ? undefined : findThrow(scene, act(scene, undefined, true))
+  const thrown = scene.carrier ? undefined : followReads(scene, act(scene, undefined, true))
   const take = act(scene, thrown)
   const { offense, defenders } = asPlayed(scene, take)
   return {

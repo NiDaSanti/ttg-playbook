@@ -225,6 +225,8 @@ export type Pose = {
   // Knees bent, ready to go.
   ready: number
   block: number
+  // An arm going over the top of a blocker.
+  swim: number
   // Arm back to throw, then through.
   windUp: number
   release: number
@@ -235,7 +237,7 @@ export type Pose = {
 const STRIDE = 13.5
 
 export function pose({ root, upper, legs, arms }: Figure, how: Pose) {
-  const { time, speed, isBackward, stance, ready, block, windUp, release, reach, carry } = how
+  const { time, speed, isBackward, stance, ready, block, swim, windUp, release, reach, carry } = how
   const pace = Math.min(1, speed / 7)
   const step = Math.sin(time * STRIDE) * (isBackward ? -1 : 1)
   const bend = Math.max(stance * 0.95, ready * 0.35, block * 0.35)
@@ -252,7 +254,7 @@ export function pose({ root, upper, legs, arms }: Figure, how: Pose) {
   upper.position.y = hips
   for (const { thigh } of legs) thigh.position.y = hips - 0.02
   upper.rotation.x = -(pace * (isBackward ? -0.02 : 0.24) + stance * 0.95 + ready * 0.3 + block * 0.28 - windUp * 0.08 + release * 0.18)
-  upper.rotation.y = step * pace * 0.1 + windUp * -0.5 + release * 0.35
+  upper.rotation.y = step * pace * 0.1 + windUp * -0.5 + release * 0.35 + swim * 0.45
   arms.forEach(({ upper: arm, fore }, i) => {
     const side = i ? 1 : -1
     const swing = (i ? -step : step) * pace
@@ -265,6 +267,7 @@ export function pose({ root, upper, legs, arms }: Figure, how: Pose) {
       out += (to[2] - out) * share
     }
     mix(block, [1.35, 0.55, 0.05])
+    if (i) mix(swim, [2.9, 0.5, 0.35])
     mix(i ? carry : carry * 0.2, [0.35, 1.9, 0.08])
     mix(reach, [1.75, 0.35, 0.02])
     // A right-handed throw.

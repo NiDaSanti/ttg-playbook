@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toTransform } from '../../engine/coords'
 import { facingAt, turnToward } from '../../engine/facing'
+import { holdAt, techniquesOf } from '../../engine/line'
 import { playDuration, playStart, positionAt } from '../../engine/motion'
 import type { Ball } from '../../engine/matchup'
 import type { Play } from '../../types/play'
 
-type Body = { element: SVGGElement; body: Element | null; angle: number; feet: Element[] }
+type Body = { element: SVGGElement; body: Element | null; angle: number; feet: Element[]; arms: Element[] }
 
 // The share of a turn made each frame.
 const TURN = 0.2
 // How quickly feet go back and forth, and how far, in yards.
 const STRIDE = 17
 const REACH = 0.62
+// Shoulders, in yards from the middle of his body, and how far arms stretch to block.
+const SHOULDER = 0.8
+const STRETCH = 0.85
 
 // One clock for the whole play. Markers and the timeline move through refs,
 // so React doesn't re-render on each frame. `until` ends it early.
@@ -37,16 +41,34 @@ export function usePlayback(
     onEnd?.()
   })
 
+  const techniques = useMemo(() => techniquesOf(play, false), [play])
+
   // While it plays, bodies turn over a few frames. Otherwise they face the right way at once.
   const draw = useCallback((isRunning = false) => {
     for (const player of play.players) {
       const marker = markers.current.get(player.id)
       if (!marker) continue
-      marker.element.setAttribute('transform', toTransform(positionAt(player, time.current)))
-      const { angle, speed } = facingAt(player, time.current)
-      marker.angle = turnToward(marker.angle, angle, isRunning ? TURN : 1)
+      const now = time.current
+      const at = positionAt(player, now)
+      const { grip, push, angle: toFight, swim, stance } = holdAt(player, play.players, now, techniques.get(player.id))
+      marker.element.setAttribute('transform', toTransform({ x: at.x + push.x, y: at.y + push.y }))
+      const { angle, speed } = facingAt(player, now)
+      // Two men locked up face each other.
+      marker.angle = turnToward(marker.angle, grip > 0.3 ? toFight : angle, isRunning ? TURN : 1)
       marker.body?.setAttribute('transform', `rotate(${marker.angle.toFixed(1)})`)
-      const step = Math.sin(time.current * STRIDE) * Math.min(1, speed / 6) * REACH
+      // Feet keep driving in a block, even when nobody is getting anywhere.
+      const pace = Math.max(Math.min(1, speed / 6), grip * 0.45)
+      const step = Math.sin(now * STRIDE) * pace * REACH
+      marker.arms.forEach((arm, i) => {
+        const side = i ? 1 : -1
+        // One hand on the ground in a stance. Running, they swing against the feet.
+        const reach = 1 + grip * STRETCH + (i ? stance * 0.7 : 0) + (1 - grip) * (i ? -step : step) * 0.6
+        const over = i ? swim * -95 : 0
+        arm.setAttribute(
+          'transform',
+          `translate(${side * SHOULDER} 0) rotate(${(-side * 14 * grip + over).toFixed(1)}) scale(1 ${reach.toFixed(2)}) translate(${-side * SHOULDER} 0)`,
+        )
+      })
       marker.feet.forEach((foot, i) => foot.setAttribute('cy', (0.12 + (i ? step : -step)).toFixed(2)))
     }
     if (ball) {
@@ -57,7 +79,7 @@ export function usePlayback(
     }
     if (slider.current) slider.current.value = String(time.current)
     if (clock.current) clock.current.textContent = time.current.toFixed(1).replace('-', '−')
-  }, [play, ball, begin, duration])
+  }, [play, ball, begin, duration, techniques])
 
   // A play can start with someone away from his spot, and a new play starts over there.
   const shown = useRef(play)
@@ -110,7 +132,7 @@ export function usePlayback(
     if (element) {
       const body = element.querySelector('[data-body]')
       const angle = Number(/rotate\((-?[\d.]+)/.exec(body?.getAttribute('transform') ?? '')?.[1] ?? 0)
-      markers.current.set(id, { element, body, angle, feet: [...element.querySelectorAll('[data-foot]')] })
+      markers.current.set(id, { element, body, angle, feet: [...element.querySelectorAll('[data-foot]')], arms: [...element.querySelectorAll('[data-arm]')] })
     } else markers.current.delete(id)
   }, [])
 
@@ -121,6 +143,13 @@ export function usePlayback(
     begin,
     duration,
     toggle,
+    // From the beginning, slowed down, to see something quick.
+    replaySlowly: () => {
+      setIsSlow(true)
+      time.current = begin
+      draw()
+      setIsPlaying(true)
+    },
     toggleSlow: () => setIsSlow(!isSlow),
     restart,
     seek,

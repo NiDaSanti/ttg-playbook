@@ -2,7 +2,7 @@ import { Check, Flame, Pencil, Trash2, Undo2 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import ui from '../../components/ui/ui.module.css'
 import { toSvg } from '../../engine/coords'
-import { asOption, fromOption, giveJob, setMotion, type MotionKind } from '../../engine/draft'
+import { asOption, fromOption, giveJob, setMotion, setRead, type MotionKind } from '../../engine/draft'
 import { jobOf, positionName } from '../../engine/jobs'
 import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
 import type { Draft, DraftPlayer } from '../../types/draft'
@@ -18,12 +18,15 @@ const MOTIONS: { kind: MotionKind | null; name: string; about: string }[] = [
   { kind: 'short', name: 'Short', about: 'A few yards in' },
 ]
 
-const WHENS: { when: OptionWhen; name: string }[] = [
-  { when: 'man', name: 'Man' },
-  { when: 'zone', name: 'Zone' },
-  { when: 'blitz', name: 'Blitz' },
-  { when: 'other', name: 'My own' },
+const WHENS: { when: OptionWhen; name: string; about: string }[] = [
+  { when: 'man', name: 'Man', about: 'Defenders follow receivers' },
+  { when: 'zone', name: 'Zone', about: 'Defenders cover areas' },
+  { when: 'blitz', name: 'Blitz', about: 'Five or more rush' },
+  { when: 'press', name: 'Press', about: 'A defender is up close' },
+  { when: 'off', name: 'Off', about: 'The defender plays back' },
+  { when: 'other', name: 'My own', about: 'Write your own read' },
 ]
+const READS = [1, 2, 3, 4]
 
 type PlayerPanelProps = {
   player: DraftPlayer
@@ -53,10 +56,10 @@ export function PlayerPanel({
   const teammates = play.players.filter((other) => other.side === side)
   const isSkill = isOffense && group !== 'OL'
   const tabs: { value: Tab; name: string; isOn: boolean }[] = [
-    { value: 'assignment', name: 'Assignment', isOn: false },
+    { value: 'assignment', name: isSkill && group !== 'QB' ? 'Primary' : 'Assignment', isOn: false },
+    ...(isSkill ? [{ value: 'option' as const, name: 'Secondary', isOn: option !== undefined }] : []),
     // Linemen have to stay set, and the quarterback takes the snap.
     ...(isSkill && group !== 'QB' ? [{ value: 'motion' as const, name: 'Motion', isOn: motion !== undefined }] : []),
-    ...(isSkill ? [{ value: 'option' as const, name: 'Option', isOn: option !== undefined }] : []),
   ]
   const hasTyped = useRef(false)
   const startTyping = () => (hasTyped.current = false)
@@ -182,6 +185,23 @@ export function PlayerPanel({
                 {renderDraw(player)}
               </>
             )}
+            {isOffense && canBeHot(group, teamSize) && player.pathType === 'route' && player.points.length > 0 && !player.carries && (
+              <div>
+                <h3 className={styles.heading}>
+                  Quarterback’s read <span>Who gets looked at first</span>
+                </h3>
+                <div className={styles.segments} role="group" aria-label="Quarterback’s read">
+                  {READS.map((read) => (
+                    <button key={read} type="button" aria-pressed={player.read === read} onClick={() => onChangeAll(setRead(players, player.id, read))}>
+                      {['1st', '2nd', '3rd', '4th'][read - 1]}
+                    </button>
+                  ))}
+                  <button type="button" aria-pressed={!player.read} onClick={() => onChangeAll(setRead(players, player.id))}>
+                    None
+                  </button>
+                </div>
+              </div>
+            )}
             {isOffense && renderPicker(player)}
             {(canBeHot(group, teamSize) || isSkill) && isOffense && (
               <div className={styles.row}>
@@ -257,13 +277,22 @@ export function PlayerPanel({
 
         {tab === 'option' && (
           <>
-            <Setting name="If it’s">
-              {WHENS.map(({ when, name }) => (
-                <button key={when} type="button" aria-pressed={option?.when === when} onClick={() => setWhen(when)}>
-                  {name}
-                </button>
-              ))}
-            </Setting>
+            {!option && (
+              <p className={styles.about}>
+                Give {player.label || 'this player'} a second choice. The primary stays as it is, and the switch happens when the defense shows what you pick here.
+              </p>
+            )}
+            <div>
+              <h3 className={styles.heading}>Switch to it when</h3>
+              <div className={styles.motions} role="group" aria-label="Switch when">
+                {WHENS.map(({ when, name, about }) => (
+                  <button key={when} type="button" className={styles.tile} aria-pressed={option?.when === when} onClick={() => setWhen(when)}>
+                    <strong>{name}</strong>
+                    {about}
+                  </button>
+                ))}
+              </div>
+            </div>
             {option?.when === 'other' && (
               <label className={styles.field}>
                 If…
@@ -277,22 +306,18 @@ export function PlayerPanel({
                 />
               </label>
             )}
-            {option ? (
+            {option && (
               <>
                 {renderPicker(asOption(player))}
                 <p className={styles.about}>
                   {option.when === 'other'
-                    ? 'The app can’t see this read, so against a defense the first assignment runs. Tap First read when you watch the play to switch.'
+                    ? 'The app can’t see this read, so against a defense the primary runs. Tap Primary when you watch the play to switch.'
                     : 'Run the play against a defense, and this happens on its own when the read is there.'}
                 </p>
                 <button type="button" className={`${ui.button} ${styles.delete}`} onClick={() => onChange({ ...player, option: undefined })}>
-                  <Trash2 size={17} aria-hidden /> Remove option
+                  <Trash2 size={17} aria-hidden /> Remove secondary
                 </button>
               </>
-            ) : (
-              <p className={styles.about}>
-                Give {player.label || 'this player'} a second assignment for when the defense shows something. The first one stays as it is.
-              </p>
             )}
           </>
         )}

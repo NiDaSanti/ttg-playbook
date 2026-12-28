@@ -107,3 +107,18 @@
   fill-opacity: 0.32;
   stroke: var(--color-first-down);
 }
+
+.tag {
+  fill: #fff;
+  paint-order: stroke;
+  stroke: rgb(4 10 8 / 85%);
+  stroke-width: 0.2;
+  stroke-linejoin: round;
+  font-family: var(--font-heading);
+  font-size: 0.66px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+  text-transform: uppercase;
+  user-select: none;
+}

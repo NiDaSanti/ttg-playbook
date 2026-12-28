@@ -239,3 +239,21 @@
     padding-top: 6px;
   }
 }
+
+.strengths {
+  display: grid;
+  gap: 3px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.strengths h2 {
+  font-size: 20px;
+}
+
+.strengths a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-ink-muted);
+  text-underline-offset: 3px;
+}

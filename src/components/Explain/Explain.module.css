@@ -1,0 +1,26 @@
+/* Colors come from wherever it's used: the paper sheet or the creator's panel. */
+.parts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.parts > div {
+  padding-left: 11px;
+  border-left: 3px solid var(--color-accent);
+}
+
+.parts dt {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.parts dd {
+  max-width: 62ch;
+  margin: 1px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+}

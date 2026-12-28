@@ -95,13 +95,26 @@ test('grades go from the drawing board to unstoppable', () => {
   expect([0, 2, 4, 6, 8].map((wins) => gradeOf(wins, 8).stars)).toEqual([1, 2, 3, 4, 5])
 })
 
-const KINDS = FORMATS.filter(({ id }) => id !== 'college' && id !== 'pro')
-const builtIn = KINDS.map(({ id, league }) => ({ id, league, plays: startersFor(league.playersPerSide, id) }))
+const builtIn = FORMATS.map(({ id, league }) => ({ id, league, plays: startersFor(league.playersPerSide, id) }))
 
-test('there are 150 built-in plays, all different', () => {
-  const all = [...plays, ...builtIn.flatMap((kind) => kind.plays)]
-  expect(all).toHaveLength(150)
-  expect(new Set(all.map(({ id }) => id)).size).toBe(150)
+test('there are 400 built-in plays, and no two are the same', () => {
+  const all = new Map([...plays, ...builtIn.flatMap((kind) => kind.plays)].map((play) => [play.id, play]))
+  expect(all.size).toBe(400)
+  // Two names for one play would be cheating, so this looks at what everyone does.
+  const seen = new Map<string, string>()
+  for (const { id, category, teamSize, fieldWidth, ballCarrier, rushers = [], players } of all.values()) {
+    const jobs = players
+      .filter(({ side }) => side === category)
+      .map((player) => JSON.stringify([player.start, player.motion, player.path, player.covers, player.id === ballCarrier, rushers.includes(player.id)]))
+      .sort()
+    const key = JSON.stringify([teamSize, fieldWidth, jobs])
+    expect([id, seen.get(key)]).toEqual([id, undefined])
+    seen.set(key, id)
+  }
+})
+
+test.each(builtIn)('$id has its own 25 extra plays', ({ league, plays: ours }) => {
+  expect(ours).toHaveLength((league.playersPerSide === 11 ? 32 : 14) + 25)
 })
 
 test.each(builtIn)('the $id plays are ready to use', ({ id, league, plays: ours }) => {

@@ -34,6 +34,8 @@ export const draftPlayerSchema = z.object({
       pathType: z.enum(['route', 'block']),
     })
     .optional(),
+  // When the quarterback looks at him: 1 is first.
+  read: z.number().int().min(1).max(5).optional(),
   // Runs with the ball.
   carries: z.boolean().optional(),
   // The assignment in the coach's words. Left out, it's read from the drawing.

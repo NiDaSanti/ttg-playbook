@@ -41,6 +41,8 @@ const RUNS: Preset[] = [
   { name: 'Dive right', steps: [[1.5, 4], [1.5, 14]], fromPlayer: true },
   { name: 'Off tackle left', steps: [[-5, 5], [-7, 15]], fromPlayer: true },
   { name: 'Off tackle right', steps: [[5, 5], [7, 15]], fromPlayer: true },
+  { name: 'Counter left', steps: [[2, 1], [-4, 5], [-5, 15]], fromPlayer: true },
+  { name: 'Counter right', steps: [[-2, 1], [4, 5], [5, 15]], fromPlayer: true },
   { name: 'Sweep left', steps: [[-10, 1], [-15, 7], [-15, 16]], fromPlayer: true },
   { name: 'Sweep right', steps: [[10, 1], [15, 7], [15, 16]], fromPlayer: true },
 ]

@@ -11,13 +11,15 @@ type PlayerMarkerProps = {
   quiet?: boolean
   // This one is.
   picked?: boolean
+  // What he's doing, written beside him.
+  tag?: string
   // The viewer moves the marker through this ref on every frame.
   ref?: Ref<SVGGElement>
 }
 
 // A player from above, like a camera over the field. The body turns with his run (see
 // usePlayback). His letter stays upright so it can always be read.
-export function PlayerMarker({ player, watch = false, quiet = false, picked = false, ref }: PlayerMarkerProps) {
+export function PlayerMarker({ player, watch = false, quiet = false, picked = false, tag, ref }: PlayerMarkerProps) {
   const isOffense = player.side === 'offense'
   return (
     <g ref={ref} data-player={player.id} transform={toTransform(player.start)}>
@@ -29,10 +31,13 @@ export function PlayerMarker({ player, watch = false, quiet = false, picked = fa
         <g data-body transform={`rotate(${isOffense ? 0 : 180})`}>
           <ellipse data-foot className={styles.shoe} cx={-0.36} cy={0.12} rx={0.17} ry={0.34} />
           <ellipse data-foot className={styles.shoe} cx={0.36} cy={0.12} rx={0.17} ry={0.34} />
-          {/* Arms, reaching a little forward. */}
-          <path className={styles.sleeve} d="M-0.8 0.02 Q-1.04 -0.22 -0.86 -0.5 M0.8 0.02 Q1.04 -0.22 0.86 -0.5" />
-          <circle className={styles.glove} cx={-0.84} cy={-0.56} r={0.14} />
-          <circle className={styles.glove} cx={0.84} cy={-0.56} r={0.14} />
+          {/* Arms, reaching a little forward. Linemen reach farther when they lock up. */}
+          {[-1, 1].map((side) => (
+            <g key={side} data-arm>
+              <path className={styles.sleeve} d={`M${side * 0.8} 0.02 Q${side * 1.04} -0.22 ${side * 0.86} -0.5`} />
+              <circle className={styles.glove} cx={side * 0.84} cy={-0.56} r={0.14} />
+            </g>
+          ))}
           {/* Shoulder pads under the jersey. */}
           <path
             className={styles.jersey}
@@ -49,6 +54,15 @@ export function PlayerMarker({ player, watch = false, quiet = false, picked = fa
         <text className={styles.label} y={isOffense ? 0.27 : -0.22}>
           {player.label}
         </text>
+        {tag && (
+          <text className={styles.tag} data-tag>
+            {tag.split(' ').map((word, i, words) => (
+              <tspan key={word} x={0} y={isOffense ? 1.65 + i * 0.6 : -1.65 - (words.length - 1 - i) * 0.6}>
+                {word}
+              </tspan>
+            ))}
+          </text>
+        )}
       </g>
     </g>
   )

@@ -1,36 +1,92 @@
 // The built-in offense for each kind of football: a formation, then what it runs.
 // "Left" is the same thing the other way around. Every formation gets at least one.
-// Defenses aren't listed, since each defensive formation is already a whole play.
+// Defenses come from formations.ts and calls.ts.
 export const CATALOG: Record<string, [formation: string, concept: string][]> = {
   'flag-5': [
     ['Spread', 'Slants'], ['Trips', 'Mesh'], ['Trips Left', 'Flood'], ['Bunch', 'Smash'],
     ['Bunch Left', 'Jet Sweep'], ['Stack', 'Flood'], ['Split Back', 'Curl-Flat'], ['Trips', 'Jet Sweep'],
+    ['Spread', 'QB Keeper'], ['Split Back', 'Bootleg'], ['Split Back', 'Play-Action Shot'], ['Bunch', 'Drive'],
+    ['Stack', 'Levels'], ['Trips Left', 'Dagger'], ['Bunch Left', 'Quick Outs'], ['Trips', 'Mills'],
+    ['Split Back', 'Wheel'], ['Stack', 'Mesh'], ['Spread', 'Four Verts'], ['Trips Left', 'Stick'],
+    ['Bunch', 'Hitches'], ['Bunch Left', 'Snag'], ['Stack', 'Drive'], ['Spread', 'Scissors'],
+    ['Trips', 'Comebacks'],
   ],
   'flag-7': [
     ['Spread', 'Slants'], ['Trips', 'Flood'], ['Trips Left', 'Sweep'], ['Bunch', 'Smash'],
     ['Bunch Left', 'Mesh'], ['Empty', 'Four Verts'], ['Stack', 'Levels'], ['Spread', 'Jet Sweep'],
+    ['Trips', 'Levels'], ['Trips Left', 'Play-Action Shot'], ['Bunch', 'Bootleg'], ['Stack', 'Drive'],
+    ['Bunch Left', 'Dagger'], ['Spread', 'Wheel'], ['Empty', 'Curl-Flat'], ['Bunch', 'Mills'],
+    ['Trips', 'Hitches'], ['Trips Left', 'Stick'], ['Bunch Left', 'Snag'], ['Empty', 'Quick Outs'],
+    ['Stack', 'Scissors'], ['Spread', 'Comebacks'], ['Stack', 'Mesh'], ['Empty', 'Levels'],
+    ['Stack', 'Wheel'],
   ],
   passing: [
     ['Spread', 'Slants'], ['Spread', 'Curl-Flat'], ['Trips', 'Flood'], ['Trips Left', 'Smash'],
     ['Bunch', 'Hitches'], ['Bunch Left', 'Levels'], ['Empty', 'Four Verts'], ['Stack', 'Mesh'],
+    ['Stack', 'Wheel'], ['Trips', 'Dagger'], ['Trips Left', 'Mills'], ['Bunch', 'Stick'],
+    ['Bunch Left', 'Quick Outs'], ['Empty', 'Snag'], ['Spread', 'Wheel'], ['Stack', 'Levels'],
+    ['Trips', 'Drive'], ['Trips Left', 'Scissors'], ['Bunch', 'Comebacks'], ['Bunch Left', 'Dagger'],
+    ['Empty', 'Mills'], ['Spread', 'Four Verts'], ['Trips', 'Slants'], ['Trips Left', 'Mesh'],
+    ['Bunch Left', 'Smash'],
   ],
   six: [
     ['Spread', 'Sweep'], ['Tight', 'Dive'], ['Tight', 'Curl-Flat'], ['Empty', 'Four Verts'],
     ['Trips', 'Smash'], ['Trips Left', 'QB Keeper'], ['Bunch', 'Flood'], ['Bunch Left', 'Mesh'],
+    ['Spread', 'Jet Sweep'], ['Trips', 'Jet Sweep'], ['Bunch', 'QB Keeper'], ['Tight', 'Off Tackle'],
+    ['Tight', 'Counter'], ['Spread', 'Play-Action Shot'], ['Spread', 'Bootleg'], ['Empty', 'Levels'],
+    ['Trips Left', 'Hitches'], ['Bunch Left', 'Slants'], ['Empty', 'Stick'], ['Trips', 'Quick Outs'],
+    ['Trips Left', 'Snag'], ['Bunch', 'Drive'], ['Bunch Left', 'Dagger'], ['Empty', 'Mills'],
+    ['Trips', 'Scissors'],
   ],
   eight: [
     ['Spread', 'Sweep'], ['Spread', 'Slants'], ['Trips', 'Flood'], ['Trips Left', 'QB Keeper'],
     ['I-Form', 'Dive'], ['Empty', 'Levels'], ['Bunch', 'Smash'], ['Bunch Left', 'Mesh'],
+    ['Trips', 'Counter'], ['Trips Left', 'Off Tackle'], ['Trips', 'Sweep'], ['Empty', 'Jet Sweep'],
+    ['Bunch', 'Off Tackle'], ['Bunch Left', 'Bootleg'], ['I-Form', 'Play-Action Shot'], ['Spread', 'Wheel'],
+    ['Trips Left', 'Dagger'], ['Bunch', 'Quick Outs'], ['Bunch Left', 'Drive'], ['Empty', 'Four Verts'],
+    ['Trips', 'Mills'], ['I-Form', 'Hitches'], ['Spread', 'Stick'], ['Trips Left', 'Snag'],
+    ['Empty', 'Curl-Flat'],
   ],
   nine: [
     ['Spread', 'Slants'], ['Trips', 'Four Verts'], ['Trips Left', 'Sweep'], ['I-Form', 'Dive'],
     ['I-Form', 'Flood'], ['Empty', 'Curl-Flat'], ['Bunch', 'Smash'], ['Bunch Left', 'QB Keeper'],
+    ['Empty', 'Jet Sweep'], ['Bunch', 'Counter'], ['Bunch Left', 'Off Tackle'], ['Trips', 'QB Keeper'],
+    ['Spread', 'Sweep'], ['Trips Left', 'Play-Action Shot'], ['Spread', 'Bootleg'], ['Empty', 'Mesh'],
+    ['Bunch', 'Drive'], ['Bunch Left', 'Dagger'], ['Trips', 'Levels'], ['Trips Left', 'Hitches'],
+    ['Spread', 'Wheel'], ['Empty', 'Mills'], ['I-Form', 'Quick Outs'], ['Trips', 'Stick'],
+    ['Trips Left', 'Snag'],
   ],
   arena: [
     ['Spread', 'Jet Sweep'], ['Spread', 'Levels'], ['Trips', 'Hitches'], ['Trips Left', 'QB Keeper'],
     ['I-Form', 'Dive'], ['Empty', 'Four Verts'], ['Bunch', 'Mesh'], ['Bunch Left', 'Smash'],
+    ['Trips', 'Counter'], ['Trips Left', 'Off Tackle'], ['Empty', 'Jet Sweep'], ['Bunch', 'Counter'],
+    ['Bunch Left', 'Sweep'], ['I-Form', 'Play-Action Shot'], ['I-Form', 'Bootleg'], ['Trips', 'Dagger'],
+    ['Trips Left', 'Mills'], ['Bunch', 'Wheel'], ['Spread', 'Stick'], ['Bunch Left', 'Quick Outs'],
+    ['Empty', 'Curl-Flat'], ['I-Form', 'Flood'], ['Trips', 'Snag'], ['Trips Left', 'Drive'],
+    ['Empty', 'Scissors'],
   ],
-  // High school, college and pro share these, on top of the plays drawn by hand.
+  school: [
+    ['Wing-T', 'Counter'], ['Wishbone', 'Off Tackle'], ['Goal Line', 'Counter'], ['Pro Set', 'Off Tackle'],
+    ['Singleback', 'QB Keeper'], ['I-Form', 'QB Keeper'], ['Trips', 'Play-Action Shot'], ['Wing-T Left', 'Bootleg'],
+    ['Offset I', 'Wheel'], ['Trips Left', 'Dagger'], ['Twins', 'Stick'], ['Twins Left', 'Quick Outs'],
+    ['Offset I Left', 'Snag'], ['Wing-T', 'Drive'], ['Trips', 'Mills'], ['Singleback', 'Scissors'],
+    ['I-Form', 'Comebacks'],
+  ],
+  college: [
+    ['Wing-T Left', 'Counter'], ['Wing-T', 'Off Tackle'], ['Twins', 'QB Keeper'], ['Twins Left', 'Counter'],
+    ['Bunch', 'Off Tackle'], ['Bunch Left', 'QB Keeper'], ['Shotgun', 'Bootleg'], ['Trips Left', 'Play-Action Shot'],
+    ['Empty', 'Stick'], ['Pistol', 'Wheel'], ['Trips', 'Dagger'], ['Empty', 'Quick Outs'],
+    ['Bunch', 'Mills'], ['Wing-T Left', 'Drive'], ['Empty', 'Snag'], ['Bunch Left', 'Scissors'],
+    ['Shotgun', 'Comebacks'],
+  ],
+  pro: [
+    ['Goal Line', 'Off Tackle'], ['Pro Set', 'Counter'], ['Bunch', 'QB Keeper'], ['Singleback', 'Counter'],
+    ['Bunch Left', 'Off Tackle'], ['Offset I', 'QB Keeper'], ['Offset I Left', 'Bootleg'], ['Shotgun', 'Play-Action Shot'],
+    ['Empty', 'Drive'], ['Trips', 'Wheel'], ['Trips Left', 'Mills'], ['Empty', 'Dagger'],
+    ['Empty', 'Scissors'], ['Shotgun', 'Stick'], ['Singleback', 'Quick Outs'], ['Bunch', 'Snag'],
+    ['Trips', 'Comebacks'],
+  ],
+  // High school, college and pro share these and the plays drawn by hand, then add their own.
   eleven: [
     ['Shotgun', 'Four Verts'], ['Pistol', 'Dive'], ['Singleback', 'Levels'], ['I-Form', 'Sweep'],
     ['Trips', 'Flood'], ['Trips Left', 'Sweep'], ['Empty', 'Slants'], ['Empty Left', 'Hitches'],

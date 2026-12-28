@@ -1,4 +1,4 @@
-import { Box, Eye, EyeOff, Map as MapIcon, Pause, Play as PlayIcon, RotateCcw, Split } from 'lucide-react'
+import { Box, Crosshair, Eye, EyeOff, Map as MapIcon, Pause, Play as PlayIcon, RotateCcw, Split } from 'lucide-react'
 import { Suspense, lazy, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { Field } from '../../components/Field/Field'
@@ -7,11 +7,13 @@ import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
+import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
-import { viewAround } from '../../engine/coords'
+import { toSvg, viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
 import { jobOf, positionName } from '../../engine/jobs'
-import type { Matchup } from '../../engine/matchup'
+import { isRushing, techniquesOf, withLineWork } from '../../engine/line'
+import { isRun, type Matchup } from '../../engine/matchup'
 import { withOptions } from '../../engine/options'
 import { zonesOf } from '../../engine/zones'
 import { useMyPosition } from '../../store/myPosition'
@@ -27,6 +29,9 @@ const SWIPE = 60
 const TAP = 10
 // Yards kept clear above the players for the result.
 const RESULT_ROOM = 4
+// How far from the middle still counts as the line, in yards, and room for the words.
+const TRENCH = 10
+const TAG_ROOM = 3
 
 type PlayViewerProps = {
   play: Play
@@ -56,7 +61,16 @@ export function PlayViewer({
   const hasOptions = !matchup && drawn.players.some(({ option }) => option)
   const [isOption, setIsOption] = useState(false)
   const alone = useMemo(() => (hasOptions && isOption ? withOptions(drawn) : drawn), [hasOptions, isOption, drawn])
-  const play = matchup?.play ?? alone
+  // On his own, a lineman gets something to do. Against an opponent, he has someone to block.
+  const isRunning = useMemo(() => (matchup ? matchup.outcome?.type === 'run' || isRun(matchup.play) : isRun(alone)), [matchup, alone])
+  const play = useMemo(() => matchup?.play ?? withLineWork(alone, isRunning), [matchup, alone, isRunning])
+  const [isLine, setIsLine] = useState(false)
+  const techniques = useMemo(() => {
+    const names = techniquesOf(play, isRunning)
+    if (!matchup || alone.category !== 'offense') return names
+    // Blockers get pushed around in a matchup, but they're still doing what was drawn.
+    return new Map([...names, ...techniquesOf({ ...alone, players: alone.players.filter(({ side }) => side === 'offense') }, isRunning)])
+  }, [play, isRunning, matchup, alone])
   const optioned = new Set(matchup?.optioned?.map(({ id }) => id.replace(/^vs-/, '')))
   const runs = (player: Player) => (matchup ? optioned.has(player.id) : isOption) ? 'option' as const : 'main' as const
   const ball = matchup?.ball
@@ -68,6 +82,7 @@ export function PlayViewer({
     duration,
     toggle,
     toggleSlow,
+    replaySlowly,
     restart,
     seek,
     registerMarker,
@@ -134,10 +149,33 @@ export function PlayViewer({
     },
     [play, matchup, zones],
   )
-  const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, {
+  // Just the two lines and whoever they're after.
+  const trench = useMemo(() => {
+    const middle = (play.fieldWidth ?? 53.3) / 2
+    const spots = play.players
+      .filter((player) => player.group === 'OL' || player.group === 'DL' || player.group === 'QB' || isRushing(player, play))
+      .map(({ start }) => start)
+      .filter(({ x }) => Math.abs(x - middle) < TRENCH)
+    const ys = [-6, 2, ...spots.map(({ y }) => y)]
+    const half = Math.max(7.5, ...spots.map(({ x }) => Math.abs(x - middle) + 2.5))
+    const [front, back] = [Math.max(...ys) + TAG_ROOM, Math.min(...ys) - TAG_ROOM]
+    return { x: middle - half, y: toSvg({ x: 0, y: front }).y, width: half * 2, height: front - back }
+  }, [play])
+  const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(isLine ? trench : whole, {
     panWithOne: true,
     onTakeOver: () => (press.current = null),
   })
+
+  const inTrench = (player: Player) => techniques.has(player.id) || player.group === 'QB' || player.id === play.ballCarrier
+
+  // Up close and slow, since it's over in two seconds.
+  function watchLine() {
+    setIs3D(false)
+    setIsLine(!isLine)
+    if (isLine) return
+    setShowOpponents(true)
+    replaySlowly()
+  }
 
   function renderMarker(player: Player) {
     return (
@@ -146,7 +184,8 @@ export function PlayViewer({
         player={player}
         watch={watched.has(player.id)}
         // The other team stays bright: you need to see who you're up against.
-        quiet={me !== undefined && player !== me && player.side === me.side}
+        quiet={isLine ? !inTrench(player) : me !== undefined && player !== me && player.side === me.side}
+        tag={isLine ? techniques.get(player.id) : undefined}
         picked={player === me}
         ref={(element) => registerMarker(player.id, element)}
       />
@@ -190,6 +229,9 @@ export function PlayViewer({
               <strong>{positionName(me, taught)}</strong> {jobOf(me, play)}
             </p>
           )}
+          {isLine && !matchup && opponents.length === 0 && (
+            <p className={styles.caption}>Pick {opponentSide === 'defense' ? 'a defense' : 'an offense'} to see who blocks who.</p>
+          )}
           {result && (
             <p className={styles.caption} role="status">
               {result}
@@ -213,9 +255,14 @@ export function PlayViewer({
               player={player}
               runs={runs(player)}
               watch={watched.has(player.id)}
-              quiet={me !== undefined && player !== me}
+              quiet={isLine ? player.pathType !== 'block' && !inTrench(player) : me !== undefined && player !== me}
             />
           ))}
+          {!matchup && !isLine &&
+            play.reads?.map((id, i) => {
+              const player = alone.players.find((other) => other.id === id)
+              return player && player.path.length > 1 && <ReadBadge key={id} start={player.start} path={player.path} number={i + 1} quiet={me !== undefined && player !== me} />
+            })}
           {/* Hidden, not removed, so they stay in step with the clock. */}
           <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>
             {opponents.map(renderMarker)}
@@ -230,7 +277,12 @@ export function PlayViewer({
       </div>
       {hasOptions && (
         <button type="button" className={styles.option} aria-pressed={isOption} onClick={() => setIsOption(!isOption)}>
-          <Split size={18} aria-hidden /> {isOption ? 'Option' : 'First read'}
+          <Split size={18} aria-hidden /> {isOption ? 'Secondary' : 'Primary'}
+        </button>
+      )}
+      {!is3D && (
+        <button type="button" className={styles.lineView} aria-pressed={isLine} onClick={watchLine}>
+          <Crosshair size={18} aria-hidden /> {isLine ? 'Whole field' : 'Watch the line'}
         </button>
       )}
       <button type="button" className={styles.dimension} onClick={() => setIs3D(!is3D)}>

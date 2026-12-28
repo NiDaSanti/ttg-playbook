@@ -1,7 +1,9 @@
 import type { Group, Play, Player, Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
 import { ELEVEN, SMALL_TEAM } from './league'
+import { HOW, techniquesOf } from './line'
 import { pathLength } from './motion'
+import { routeName } from './routeName'
 
 // The middle of the field, and how close to it "inside" and "outside" mean nothing.
 type Middle = { x: number; near: number }
@@ -71,13 +73,13 @@ function describePath(path: Position[], middle: Middle): string {
 
 const sentence = (text: string) => `${text[0].toUpperCase()}${text.slice(1)}.`
 
-function blockJob({ start, path }: Player): string {
+function blockJob({ start, path, group }: Player): string {
   const end = path.at(-1) ?? start
   const dx = end.x - start.x
   const side = dx > 0 ? 'right' : 'left'
   if (Math.abs(dx) > 5) return `Pull ${side} and block.`
   if (Math.abs(dx) > 0.7) return `Block to the ${side}.`
-  return 'Block straight ahead.'
+  return group === 'OL' ? `Block straight ahead. ${HOW['Drive block']}` : 'Block straight ahead.'
 }
 
 function defenseJob(start: Position, end: Position, middle: Middle): string {
@@ -103,22 +105,33 @@ export function readName({ when, read }: Pick<NonNullable<Player['option']>, 'wh
   if (when === 'man') return 'If it’s man'
   if (when === 'zone') return 'If it’s zone'
   if (when === 'blitz') return 'If they blitz'
+  if (when === 'press') return 'If the defender is up close'
+  if (when === 'off') return 'If the defender plays off'
   return read?.trim() ? `If ${read.trim()}` : 'Option'
 }
 
 function mainJob(player: Player, play: Play): string {
   const { id, group, side, pathType, start, path, job, covers } = player
   if (job) return job
-  if (side === 'defense' && play.rushers?.includes(id)) return 'Rush the quarterback.'
+  if (side === 'defense' && play.rushers?.includes(id)) {
+    const technique = techniquesOf(play, false).get(id)
+    return technique ? `${technique}. ${HOW[technique]}` : 'Rush the quarterback.'
+  }
   if (covers === 'man') return 'Man coverage. Stay with your receiver.'
   if (covers) return defenseJob(start, covers, middleOf(play))
   if (side === 'defense') return defenseJob(start, path.at(-1) ?? start, middleOf(play))
-  if (pathType === 'block') return blockJob(player)
+  if (pathType === 'block' && (group !== 'OL' || path.length > 0)) return blockJob(player)
   const moves = pathLength(path) < 1 ? '' : describePath(path, middleOf(play))
   if (id === play.ballCarrier) return `Take the ball${moves && `, ${moves}`}.`
-  if (moves) return sentence(moves)
+  const route = routeName(player, play.fieldWidth)
+  if (moves && !route && play.kind === 'play-action' && (group === 'RB' || group === 'QB')) {
+    return group === 'QB' ? `Fake the handoff. ${sentence(moves)}` : 'Fake taking the ball and run hard, like you have it.'
+  }
+  if (moves) return route ? `${route} route. ${sentence(moves)}` : sentence(moves)
   if (player.label === 'C' && group === 'OL' && (play.teamSize ?? ELEVEN) <= SMALL_TEAM) return 'Snap the ball.'
-  return group === 'OL' ? 'Pass block.' : 'Hold your spot.'
+  if (group !== 'OL') return group === 'QB' && play.ballCarrier ? 'Hand it off, then get out of the way.' : 'Hold your spot.'
+  const technique = techniquesOf(play, false).get(id)
+  return technique && technique !== 'Snap' ? `Pass block. ${HOW[technique]}` : 'Pass block.'
 }
 
 export type Job = { players: Player[]; text: string }

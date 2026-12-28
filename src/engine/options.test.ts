@@ -98,7 +98,7 @@ describe('options', () => {
       const play = playSchema.parse(draftToPlay(draftWith(player)))
       return jobOf(play.players.find(({ id }) => id === x.id)!, play)
     }
-    expect(say(withOption('man'))).toMatch(/^Run up to 20 yards\. If it’s man: run up to 3 yards, then break inside/)
+    expect(say(withOption('man'))).toMatch(/^Go route\. Run up to 20 yards\. If it’s man: slant route\. Run up to 3 yards, then break inside/)
     expect(say(withOption('other', 'the end crashes'))).toContain('If the end crashes: ')
     expect(say({ ...x, note: 'Sell the go.' })).toBe('Sell the go.')
   })

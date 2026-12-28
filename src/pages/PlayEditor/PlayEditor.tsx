@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
+import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
 import { formationsFor, lineUpIn, type Formation } from '../../data/formations'
@@ -34,6 +35,7 @@ import {
 } from '../../engine/draft'
 import { editorReducer, startEditing } from '../../engine/editor'
 import type { Test } from '../../engine/gauntlet'
+import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
 import { zonesOf } from '../../engine/zones'
 import type { Draft, DraftPlayer } from '../../types/draft'
@@ -353,7 +355,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             ? 'Drag the dashed ring to where the motion starts, or the player to where it ends.'
             : 'Pick a motion to start.'
           : tab === 'option' && !isOption
-            ? 'Pick what the defense has to show.'
+            ? 'Pick when to switch, then pick or draw the second route.'
             : selected.job === 'zone'
               ? 'Drag the bubble to the area to cover.'
               : 'Pick an assignment, or drag the + to draw one.'
@@ -428,6 +430,11 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                 runs={player.id === selectedId && isOption ? 'option' : undefined}
               />
             ))}
+            {players.map(({ id, read, start, points, pathType, carries }) =>
+              read && points.length > 0 && pathType === 'route' && !carries
+                ? <ReadBadge key={id} start={start} path={[start, ...points]} number={read} />
+                : null,
+            )}
             {shown && <Selection player={shown} />}
             {handle && <Handle at={handle} on={isDrawing} />}
             {players.map((player) => (
@@ -497,6 +504,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             onConcept={(concept) =>
               dispatch({ type: 'setPlayers', players: runConcept(players, concept, fieldWidth, isFlag(draft.format)) })
             }
+            onLineCall={(call) => dispatch({ type: 'setPlayers', players: runLineCall(players, call, fieldWidth) })}
             onSurprise={surprise}
             onWatch={setPreviewing}
             onSelect={select}

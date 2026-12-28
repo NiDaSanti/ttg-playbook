@@ -105,7 +105,7 @@ describe('defender jobs', () => {
     const made = play(giveJob(backer, 'man'), giveJob(end, 'rush'))
     expect(made.players.map((player) => jobOf(player, made))).toEqual([
       'Man coverage. Stay with your receiver.',
-      'Rush the quarterback.',
+      expect.stringMatching(/^(Bull rush|Speed rush)\. /),
     ])
   })
 
