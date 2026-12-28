@@ -8,7 +8,6 @@ import ui from '../../components/ui/ui.module.css'
 import { CATEGORIES, bookOf, isOwn } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
 import { situationNames } from '../../engine/facts'
-import { ELEVEN } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { categorySchema, situationSchema, type Category, type Play } from '../../types/play'
@@ -24,7 +23,7 @@ const TABS: { side: Tab; title: string }[] = [
 // The playbook, one part at a time.
 export function PlayList() {
   const drafts = useCustomPlays((state) => state.drafts)
-  const { playersPerSide, firstDown } = useLeague((state) => state.league)
+  const { playersPerSide, firstDown, format } = useLeague((state) => state.league)
   // The part and the down picked are in the address, so Back returns to them.
   const [params, setParams] = useSearchParams()
   const active: Tab =
@@ -45,8 +44,8 @@ export function PlayList() {
   }
 
   const { sections, pages } = useMemo(
-    () => bookOf(drafts.map(draftToPlay), playersPerSide),
-    [drafts, playersPerSide],
+    () => bookOf(drafts.map(draftToPlay), playersPerSide, format),
+    [drafts, playersPerSide, format],
   )
   const pageOf = new Map(pages.map(({ play, number }) => [play.id, number]))
 
@@ -169,9 +168,7 @@ function emptyText(tab: Tab, filtered: boolean, teamSize: number): string {
   if (filtered) return 'Pick another down, or draw one. Plays you draw show under Every down.'
   if (tab === 'mine') return 'Draw one on a blank field, then watch it run.'
   if (tab === 'special-teams') return 'Draw your own kickoffs, punts, returns and field goals.'
-  return teamSize === ELEVEN
-    ? 'Draw your first play.'
-    : 'Our 20 plays are for 11 players. Draw your first play, or change your team size in Settings.'
+  return `Draw your first play for ${teamSize} players, or change your team size in Settings.`
 }
 
 type GroupProps = { title: string; plays: Play[]; pageOf: Map<string, number> }

@@ -90,6 +90,23 @@ function defenseJob(start: Position, end: Position, middle: Middle): string {
 // What a player does on this play. Built-in plays say it themselves. For a
 // coach's own play it's read from the drawing.
 export function jobOf(player: Player, play: Play): string {
+  const { motion, option, start, job } = player
+  const first = mainJob(player, play)
+  const moved = motion && !job && player.side === 'offense' ? `Go in motion to the ${start.x > motion.x ? 'right' : 'left'}. ${first}` : first
+  if (!option) return moved
+  const second = mainJob({ ...player, job: undefined, path: option.path, pathType: option.pathType }, play)
+  return `${moved} ${readName(option)}: ${second[0].toLowerCase()}${second.slice(1)}`
+}
+
+// "If it's man", or the coach's own read.
+export function readName({ when, read }: Pick<NonNullable<Player['option']>, 'when' | 'read'>): string {
+  if (when === 'man') return 'If it’s man'
+  if (when === 'zone') return 'If it’s zone'
+  if (when === 'blitz') return 'If they blitz'
+  return read?.trim() ? `If ${read.trim()}` : 'Option'
+}
+
+function mainJob(player: Player, play: Play): string {
   const { id, group, side, pathType, start, path, job, covers } = player
   if (job) return job
   if (side === 'defense' && play.rushers?.includes(id)) return 'Rush the quarterback.'

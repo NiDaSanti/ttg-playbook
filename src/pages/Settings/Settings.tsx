@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { Stepper } from '../../components/Stepper/Stepper'
 import ui from '../../components/ui/ui.module.css'
-import { ELEVEN, PRESETS, WIDTHS, isSameLeague } from '../../engine/league'
+import { playsFor } from '../../data/book'
+import { FORMATS, WIDTHS, formatOf } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { THEMES, useTheme, type Theme } from '../../store/theme'
@@ -43,12 +44,12 @@ export function Settings() {
       <main className={styles.page}>
         <div className={styles.presets} role="group" aria-label="Type of football">
           <h2 className={styles.label}>Start from</h2>
-          {PRESETS.map((preset) => (
+          {FORMATS.map((preset) => (
             <button
-              key={preset.name}
+              key={preset.id}
               type="button"
               className={styles.choice}
-              aria-pressed={isSameLeague(preset.league, league)}
+              aria-pressed={preset.id === formatOf(league)?.id && preset.league.firstDown === firstDown}
               onClick={() => update(preset.league)}
             >
               {preset.name}
@@ -90,7 +91,7 @@ export function Settings() {
           <p className={styles.note} role="status">
             {failed
               ? "Your browser wouldn't save that change."
-              : `${contents(playersPerSide, own)}${
+              : `${contents(playersPerSide, own, league.format)}${
                   hidden > 0
                     ? ` ${hidden} of your plays ${hidden === 1 ? 'is' : 'are'} for another team size, and ${hidden === 1 ? 'comes' : 'come'} back when you switch.`
                     : ''
@@ -118,8 +119,8 @@ export function Settings() {
   )
 }
 
-function contents(teamSize: number, own: number): string {
-  if (teamSize === ELEVEN) return `Your playbook has our 20 plays${own ? ` and ${own} of yours` : ''}.`
-  const yours = own ? `Your playbook has ${own} of yours.` : `Draw your own for ${teamSize} players.`
-  return `Our 20 plays need 11 players, so they're put away. ${yours}`
+function contents(teamSize: number, own: number, format?: string): string {
+  const ours = playsFor(teamSize, [], format).length
+  if (ours > 0) return `Your playbook has our ${ours} plays for ${teamSize} players${own ? ` and ${own} of yours` : ''}.`
+  return own ? `Your playbook has ${own} of yours.` : `Draw your own for ${teamSize} players.`
 }

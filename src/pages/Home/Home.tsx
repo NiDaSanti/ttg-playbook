@@ -25,12 +25,12 @@ const percent = ({ wins, tries }: Tally) => `${Math.round((wins / tries) * 100)}
 // Where a coach starts: how the team is doing, and the way into the playbook.
 export function Home() {
   const drafts = useCustomPlays((state) => state.drafts)
-  const { playersPerSide, firstDown } = useLeague((state) => state.league)
+  const { playersPerSide, firstDown, format } = useLeague((state) => state.league)
   const all = useResults((state) => state.results)
 
   const { sections, pages } = useMemo(
-    () => bookOf(drafts.map(draftToPlay), playersPerSide),
-    [drafts, playersPerSide],
+    () => bookOf(drafts.map(draftToPlay), playersPerSide, format),
+    [drafts, playersPerSide, format],
   )
   const plays = pages.map(({ play }) => play)
 
@@ -66,6 +66,9 @@ export function Home() {
           <div className={styles.heroButtons}>
             <Link className={`${ui.button} ${ui.primary}`} to="/game-day">
               Start game day
+            </Link>
+            <Link className={ui.button} to="/train">
+              Practice reads
             </Link>
             <Link className={ui.button} to="/plays">
               Open the playbook

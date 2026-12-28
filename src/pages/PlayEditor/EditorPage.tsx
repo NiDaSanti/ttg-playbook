@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { plays } from '../../data/plays'
+import { playsFor } from '../../data/book'
 import { newDraft, playToDraft } from '../../engine/draft'
+import { formatOf } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { categorySchema } from '../../types/play'
@@ -14,15 +15,17 @@ export function EditorPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { drafts, save } = useCustomPlays()
+  const change = useLeague((state) => state.change)
   // The kind of play to start with comes from the page the coach was on.
   const [params] = useSearchParams()
-  const source = plays.find((play) => play.id === params.get('from'))
+  const league = useLeague((state) => state.league)
+  const source = playsFor(league.playersPerSide, [], league.format).find((play) => play.id === params.get('from'))
   const [blank] = useState(() =>
     source
-      ? playToDraft(source, newId('custom'))
+      ? { ...playToDraft(source, newId('custom')), format: league.format }
       : newDraft(
           newId('custom'),
-          useLeague.getState().league,
+          league,
           categorySchema.safeParse(params.get('side')).data,
         ),
   )
@@ -35,7 +38,14 @@ export function EditorPage() {
       key={draft.id}
       draft={draft}
       onSave={save}
-      onSaved={() => navigate(`/plays/${draft.id}`, { replace: true })}
+      onSaved={(saved) => {
+        // The playbook shows one kind of football at a time, so it follows the play.
+        const format = formatOf({ playersPerSide: saved.teamSize, fieldWidth: saved.fieldWidth, format: saved.format })
+        if (saved.format !== draft.format || saved.teamSize !== league.playersPerSide) {
+          change(format?.league ?? { playersPerSide: saved.teamSize, fieldWidth: saved.fieldWidth })
+        }
+        navigate(`/plays/${draft.id}`, { replace: true })
+      }}
       onClose={() => navigate(`/plays${id ?? source ? `/${id ?? source?.id}` : ''}`, { replace: true })}
     />
   )

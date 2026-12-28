@@ -1,5 +1,48 @@
 import type { Play, Player, Position } from '../types/play'
 
+// A player going farther than this, in yards, has to get past the line, so he goes behind it.
+const LONG = 10
+const BEHIND = -3
+// How far along he is, in yards, by the time he's behind it.
+const TURN_IN = 3
+
+// The way a player in motion goes, from where he lines up to where he is at the snap.
+// Offense passes behind the line. Defenders following him run straight.
+export function motionPath(from: Position, start: Position): Position[] {
+  const ends = [{ x: from.x, y: from.y }, { x: start.x, y: start.y }]
+  const across = start.x - from.x
+  if (Math.abs(across) <= LONG || from.y > 0.5 || start.y > 0.5) return ends
+  const step = Math.sign(across) * TURN_IN
+  return [
+    ends[0],
+    { x: from.x + step, y: Math.min(from.y, BEHIND) },
+    { x: start.x - step, y: Math.min(start.y, BEHIND) },
+    ends[1],
+  ]
+}
+
+// Seconds everyone is set before the first man moves.
+const SET = 0.6
+
+// When a play starts: 0, or before the snap if someone goes in motion.
+export function playStart({ players }: Pick<Play, 'players'>): number {
+  const longest = Math.max(0, ...players.map(({ motion }) => motion?.seconds ?? 0))
+  return longest > 0 ? -(longest + SET) : 0
+}
+
+function along(points: Position[], share: number): Position {
+  let left = pathLength(points) * share
+  for (let i = 1; i < points.length; i++) {
+    const [from, to] = [points[i - 1], points[i]]
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    if (left <= length && length > 0) {
+      return { x: from.x + ((to.x - from.x) * left) / length, y: from.y + ((to.y - from.y) * left) / length }
+    }
+    left -= length
+  }
+  return points[points.length - 1]
+}
+
 // Where a player is `time` seconds after the snap. Before the snap, time is negative.
 export function positionAt(
   { start, motion, path }: Pick<Player, 'start' | 'motion' | 'path'>,
@@ -7,11 +50,7 @@ export function positionAt(
 ): Position {
   if (motion && time < 0) {
     // He waits at his first spot, then arrives at his start right at the snap.
-    const progress = Math.max(0, 1 + time / motion.seconds)
-    return {
-      x: motion.x + (start.x - motion.x) * progress,
-      y: motion.y + (start.y - motion.y) * progress,
-    }
+    return along(motionPath(motion, start), Math.max(0, 1 + time / motion.seconds))
   }
   const next = path.findIndex((point) => point.time > time)
   if (next === 0 || path.length === 0) return start

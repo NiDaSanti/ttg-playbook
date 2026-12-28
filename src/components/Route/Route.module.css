@@ -28,6 +28,29 @@
   stroke-width: 1.4;
 }
 
+/* Before the snap: short dashes, so it can't be mistaken for a route. */
+.motion {
+  fill: none;
+  stroke: var(--color-motion);
+  stroke-width: var(--path-width, 0.2);
+  stroke-dasharray: 0.45 0.45;
+  stroke-linejoin: round;
+}
+
+.route.option,
+.block.option {
+  stroke: var(--color-option);
+  stroke-dasharray: 1.1 0.55;
+}
+
+.arrow.option {
+  fill: var(--color-option);
+}
+
+.bar.option {
+  stroke: var(--color-option);
+}
+
 .quiet {
   opacity: 0.2;
 }

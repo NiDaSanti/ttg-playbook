@@ -7,6 +7,8 @@ export const leagueSchema = z.object({
   firstDown: z.number().int().min(5).max(50),
   // Sideline to sideline, in yards.
   fieldWidth: z.number().min(20).max(53.3),
+  // Which kind of football, for the ones that share a team size. See FORMATS.
+  format: z.string().optional(),
 })
 
 export type League = z.infer<typeof leagueSchema>

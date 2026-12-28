@@ -1,11 +1,10 @@
 import { useId, type ComponentProps } from 'react'
 import turf from '../../assets/turf.webp'
 import { FIELD_WIDTH, toSvg, type View } from '../../engine/coords'
+import { SCHOOL_HASHES, formatOf } from '../../engine/league'
 import { useLeague } from '../../store/league'
 import styles from './Field.module.css'
 
-// High school hash marks, in yards from the left sideline.
-const HASHES = [17.8, 35.6]
 const TICK = 0.67
 // Drawn well past the view, so there is always field to fill the screen.
 const BACK = 60
@@ -31,6 +30,10 @@ type FieldProps = ComponentProps<'svg'> & {
   view: View
   // Sideline to sideline, in yards.
   fieldWidth?: number
+  // Yards to a first down. Left out, it's the team's own.
+  firstDown?: number
+  // Yards from the sideline to the hash marks. Left out, they're the team's own.
+  hashes?: number
   // Leaves out the small marks and sidelines, for small drawings.
   simple?: boolean
 }
@@ -41,16 +44,20 @@ export function Field({
   className = '',
   fieldWidth = FIELD_WIDTH,
   simple = false,
+  firstDown: ownFirstDown,
+  hashes: ownHashes,
   view,
   ...props
 }: FieldProps) {
-  const firstDown = useLeague((state) => state.league.firstDown)
+  const league = useLeague((state) => state.league)
+  const firstDown = ownFirstDown ?? league.firstDown
+  const hash = ownHashes ?? formatOf(league)?.hashes ?? SCHOOL_HASHES
   // Hash marks and numbers sit where they do on a full field, so others go without.
   const isFull = fieldWidth === FIELD_WIDTH
   // Where each column of one-yard marks starts.
   const tickColumns = [
     0.5,
-    ...(isFull ? HASHES.map((hash) => hash - TICK / 2) : []),
+    ...(isFull ? [hash, fieldWidth - hash].map((x) => x - TICK / 2) : []),
     fieldWidth - 0.5 - TICK,
   ]
   const lightId = useId()

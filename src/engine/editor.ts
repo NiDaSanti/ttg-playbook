@@ -2,11 +2,16 @@ import type { Draft, DraftPlayer } from '../types/draft'
 import type { Group, Position } from '../types/play'
 import { countSide, createPlayer, isSamePosition, sideOf } from './draft'
 
+// What undo brings back: the players, and the kind of football they're lined up for.
+type Version = Pick<Draft, 'players' | 'teamSize' | 'fieldWidth' | 'format'>
+
 export type EditorState = {
   draft: Draft
   selectedId: string | null
-  // Earlier versions of the players, for undo.
-  past: DraftPlayer[][]
+  // Earlier versions, for undo.
+  past: Version[]
+  // Undone versions, latest last, for redo.
+  future: Version[]
 }
 
 export type EditorAction =
@@ -17,28 +22,42 @@ export type EditorAction =
   | { type: 'update'; player: DraftPlayer; sameStep?: boolean }
   // Everyone at once, for a formation.
   | { type: 'setPlayers'; players: DraftPlayer[] }
+  // Another kind of football, and who lines up for it.
+  | ({ type: 'setFormat' } & Version)
   | { type: 'removePlayer' }
   // Only one player can be hot, so this turns the others off.
   | { type: 'toggleHot' }
   | { type: 'rename'; name: string }
   | { type: 'describe'; description: string }
   | { type: 'setCategory'; category: Draft['category'] }
+  // Only one player carries the ball too.
+  | { type: 'toggleCarries' }
   | { type: 'undo' }
+  | { type: 'redo' }
 
 export function startEditing(draft: Draft): EditorState {
-  return { draft, selectedId: null, past: [] }
+  return { draft, selectedId: null, past: [], future: [] }
 }
+
+const versionOf = ({ players, teamSize, fieldWidth, format }: Draft): Version => ({ players, teamSize, fieldWidth, format })
 
 function withPlayers(state: EditorState, players: DraftPlayer[], sameStep = false): EditorState {
   return {
     ...state,
     draft: { ...state.draft, players },
-    past: sameStep ? state.past : [...state.past, state.draft.players],
+    past: sameStep ? state.past : [...state.past, versionOf(state.draft)],
+    future: [],
   }
 }
 
+// Another version, with the same one selected if he's in it.
+function showing(state: EditorState, version: Version): EditorState {
+  const isThere = version.players.some(({ id }) => id === state.selectedId)
+  return { ...state, draft: { ...state.draft, ...version }, selectedId: isThere ? state.selectedId : null }
+}
+
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
-  const { draft, selectedId, past } = state
+  const { draft, selectedId, past, future } = state
   const { players } = draft
 
   switch (action.type) {
@@ -64,6 +83,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       )
     case 'setPlayers':
       return withPlayers(state, action.players)
+    case 'setFormat': {
+      const { players: next, teamSize, fieldWidth, format } = action
+      return { ...withPlayers(state, next), draft: { ...draft, players: next, teamSize, fieldWidth, format }, selectedId: null }
+    }
     case 'removePlayer':
       if (selectedId === null) return state
       return {
@@ -75,6 +98,11 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         state,
         players.map((p) => ({ ...p, hot: p.id === selectedId && !p.hot })),
       )
+    case 'toggleCarries':
+      return withPlayers(
+        state,
+        players.map((p) => ({ ...p, carries: p.id === selectedId && !p.carries })),
+      )
     case 'describe':
       return { ...state, draft: { ...draft, description: action.description } }
     case 'rename':
@@ -84,11 +112,12 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'undo': {
       const previous = past.at(-1)
       if (!previous) return state
-      return {
-        draft: { ...draft, players: previous },
-        selectedId: previous.some(({ id }) => id === selectedId) ? selectedId : null,
-        past: past.slice(0, -1),
-      }
+      return { ...showing(state, previous), past: past.slice(0, -1), future: [...future, versionOf(draft)] }
+    }
+    case 'redo': {
+      const next = future.at(-1)
+      if (!next) return state
+      return { ...showing(state, next), past: [...past, versionOf(draft)], future: future.slice(0, -1) }
     }
   }
 }

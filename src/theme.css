@@ -71,6 +71,9 @@
   --color-ball: #7a3d1a;
   --color-route: #ffffff;
   --color-block: #c9d6cd;
+  /* Before the snap, and a second assignment. */
+  --color-motion: #ffd23f;
+  --color-option: #6fd3ff;
   /* Only for who to watch, so the eye goes there first. */
   --color-watch: #ff8a33;
   /* Zone coverage, by depth. */

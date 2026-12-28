@@ -1,6 +1,8 @@
+import { Target } from 'lucide-react'
 import { Link } from 'react-router'
 import type { Page } from '../../data/book'
 import { matchupsOf } from '../../data/plays'
+import { canPractice } from '../../engine/drill'
 import { factsOf, playersToWatch, situationNames } from '../../engine/facts'
 import { jobsOf, positionName } from '../../engine/jobs'
 import { recordOf } from '../../engine/results'
@@ -93,6 +95,12 @@ export function PlaySheet({ page }: { page: Page }) {
           </li>
         ))}
       </ul>
+
+      {canPractice(play) && (
+        <Link className={styles.practice} to={`/train?play=${play.id}`}>
+          <Target size={18} aria-hidden /> Practice this play
+        </Link>
+      )}
 
       <footer className={styles.notes}>
         {play.goodOn && (

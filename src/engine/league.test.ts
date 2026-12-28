@@ -1,18 +1,19 @@
 import { expect, test } from 'vitest'
 import { bookOf, playsFor } from '../data/book'
 import { plays } from '../data/plays'
+import { startersFor } from '../data/starters'
 import { leagueSchema } from '../types/league'
 import { createPlayer, draftToPlay, movePlayer, newDraft } from './draft'
 import { editorReducer, startEditing, type EditorAction } from './editor'
 import { factsOf, summaryOf } from './facts'
 import { jobOf } from './jobs'
-import { PRESETS } from './league'
+import { FORMATS } from './league'
 import { firstDownOf, nextDown, situationOf } from './results'
 
-const flag = PRESETS.find(({ name }) => name === '5-on-5 flag')!.league
+const flag = FORMATS.find(({ id }) => id === 'flag-5')!.league
 const draft = newDraft('mine', flag)
 
-test.each(PRESETS)('$name is a valid league', ({ league }) => {
+test.each(FORMATS)('$name is a valid league', ({ league }) => {
   expect(leagueSchema.safeParse(league).success).toBe(true)
 })
 
@@ -48,12 +49,17 @@ test('inside and outside follow the width of the field', () => {
   expect(jobOf(play.players[0], play)).toBe('Angle inside to 5 yards.')
 })
 
+test('games with the same number of players have their own plays', () => {
+  expect(playsFor(8, [], 'arena')).not.toEqual(playsFor(8, [], 'eight'))
+  expect(playsFor(11, [], 'pro')).toEqual(playsFor(11, [], 'school'))
+})
+
 test('each team size sees only its own plays', () => {
   const five = draftToPlay(draft)
   const eleven = draftToPlay(newDraft('big'))
-  expect(playsFor(5, [five, eleven])).toEqual([five])
-  expect(playsFor(11, [five, eleven])).toEqual([eleven, ...plays])
-  expect(bookOf([five, eleven], 5).pages.map(({ play }) => play.id)).toEqual(['mine'])
+  expect(playsFor(5, [five, eleven])).toEqual([five, ...startersFor(5)])
+  expect(playsFor(11, [five, eleven])).toEqual([eleven, ...plays, ...startersFor(11)])
+  expect(bookOf([five, eleven], 5).pages.at(-1)!.play.id).toBe('mine')
 })
 
 test.each([

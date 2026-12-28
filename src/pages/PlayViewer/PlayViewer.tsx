@@ -1,26 +1,30 @@
-import { Eye, EyeOff, Pause, Play as PlayIcon, RotateCcw } from 'lucide-react'
-import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { Box, Eye, EyeOff, Map as MapIcon, Pause, Play as PlayIcon, RotateCcw, Split } from 'lucide-react'
+import { Suspense, lazy, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { Field } from '../../components/Field/Field'
 import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
-import { Route } from '../../components/Route/Route'
+import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
+import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
-import { toTransform, viewAround } from '../../engine/coords'
+import { viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
 import { jobOf, positionName } from '../../engine/jobs'
 import type { Matchup } from '../../engine/matchup'
+import { withOptions } from '../../engine/options'
 import { zonesOf } from '../../engine/zones'
 import { useMyPosition } from '../../store/myPosition'
 import type { Play, Player } from '../../types/play'
 import { usePlayback } from './usePlayback'
 import styles from './PlayViewer.module.css'
 
+// 3D is a big download, so it waits until someone wants it.
+const Stage = lazy(() => import('../../components/Stage/Stage'))
+
 // How far a finger moves, in pixels, to turn the page, and to still count as a tap.
 const SWIPE = 60
 const TAP = 10
-// How close a tap must be to a player, in pixels.
-const REACH = 28
 // Yards kept clear above the players for the result.
 const RESULT_ROOM = 4
 
@@ -48,11 +52,19 @@ export function PlayViewer({
   showBothSides = false,
   onTurn,
 }: PlayViewerProps) {
-  const play = matchup?.play ?? drawn
+  // Against a defense, each option is taken when his read is there. Without one, the coach picks.
+  const hasOptions = !matchup && drawn.players.some(({ option }) => option)
+  const [isOption, setIsOption] = useState(false)
+  const alone = useMemo(() => (hasOptions && isOption ? withOptions(drawn) : drawn), [hasOptions, isOption, drawn])
+  const play = matchup?.play ?? alone
+  const optioned = new Set(matchup?.optioned?.map(({ id }) => id.replace(/^vs-/, '')))
+  const runs = (player: Player) => (matchup ? optioned.has(player.id) : isOption) ? 'option' as const : 'main' as const
   const ball = matchup?.ball
   const {
+    time,
     isPlaying,
     isSlow,
+    begin,
     duration,
     toggle,
     toggleSlow,
@@ -75,6 +87,7 @@ export function PlayViewer({
   const routes = [...paths].sort(
     (a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)),
   )
+  const [is3D, setIs3D] = useState(false)
   const opponents = play.players.filter((player) => player.side === opponentSide)
   const zones = useMemo(() => zonesOf(play), [play])
   const { mine, pick } = useMyPosition()
@@ -93,21 +106,8 @@ export function PlayViewer({
       return
     }
     if (Math.hypot(dx, dy) > TAP) return
-    // Players move, so look at where each one is on screen right now.
-    const near = taught
-      .map((player) => {
-        const marker = event.currentTarget.querySelector(`[data-player="${CSS.escape(player.id)}"]`)
-        const box = marker?.getBoundingClientRect()
-        const distance = box
-          ? Math.hypot(
-              event.clientX - box.x - box.width / 2,
-              event.clientY - box.y - box.height / 2,
-            )
-          : Infinity
-        return { player, distance }
-      })
-      .sort((a, b) => a.distance - b.distance)[0]
-    pick(near && near.distance < REACH && near.player !== me ? near.player : undefined)
+    const near = nearestMarker(event.currentTarget, taught, event.clientX, event.clientY)
+    pick(near !== me ? near : undefined)
   }
 
   // A blitz needs an offense to rush. An offensive play starts on its own.
@@ -120,7 +120,7 @@ export function PlayViewer({
     () => {
       const around = viewAround(
         [
-          ...play.players.flatMap(({ start, path }) => [start, ...path]),
+          ...play.players.flatMap(({ start, path, motion }) => [start, ...path, ...(motion ? [motion] : [])]),
           // The edges of each zone, so no bubble is cut off. The view adds its own room at the sides.
           ...zones.flatMap(({ center, rx, ry }) => [
             { x: center.x - rx + 2.5, y: center.y + ry },
@@ -155,8 +155,30 @@ export function PlayViewer({
 
   return (
     <section className={styles.viewer}>
+      {is3D && (
+        <div className={styles.stage}>
+          <Suspense fallback={<p className={styles.loading}>Opening the stadium…</p>}>
+            <Stage
+              play={play}
+              ball={ball}
+              pass={matchup?.pass}
+              time={time}
+              subject={me?.id}
+              routes={routes}
+              zones={zones}
+              watched={watched}
+            >
+              <div className={`${styles.captions} ${styles.beside}`}>
+                {result && <p className={styles.caption}>{result}</p>}
+              </div>
+            </Stage>
+          </Suspense>
+        </div>
+      )}
+      {/* Kept while 3D is on, so it's in step when the coach comes back. */}
       <div
         ref={area}
+        inert={is3D}
         className={`${styles.field} ${isZoomed ? styles.zoomed : ''}`}
         onPointerDown={(event) => (press.current = { x: event.clientX, y: event.clientY })}
         onPointerCancel={() => (press.current = null)}
@@ -186,10 +208,10 @@ export function PlayViewer({
               />
             ))}
           {routes.map((player) => (
-            <Route
+            <PlayerPaths
               key={player.id}
-              path={player.path}
-              type={player.pathType}
+              player={player}
+              runs={runs(player)}
               watch={watched.has(player.id)}
               quiet={me !== undefined && player !== me}
             />
@@ -200,21 +222,26 @@ export function PlayViewer({
           </g>
           {taught.map(renderMarker)}
           {ball && (
-            <g ref={ballMarker} data-ball transform={toTransform(ball.start)}>
-              <ellipse className={styles.ballShadow} cx={0.14} cy={0.2} rx={0.62} ry={0.36} />
-              <path className={styles.ball} d="M-0.7 0 Q-0.36 -0.42 0 -0.42 Q0.36 -0.42 0.7 0 Q0.36 0.42 0 0.42 Q-0.36 0.42 -0.7 0 Z" />
-              <path className={styles.laces} d="M-0.42 -0.29 V0.29 M0.42 -0.29 V0.29 M-0.22 -0.08 H0.22 M-0.14 -0.17 V0.01 M0 -0.17 V0.01 M0.14 -0.17 V0.01" />
-            </g>
+            <BallMarker ref={ballMarker} start={ball.start} />
           )}
         </Field>
         {picker}
         <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} />
       </div>
+      {hasOptions && (
+        <button type="button" className={styles.option} aria-pressed={isOption} onClick={() => setIsOption(!isOption)}>
+          <Split size={18} aria-hidden /> {isOption ? 'Option' : 'First read'}
+        </button>
+      )}
+      <button type="button" className={styles.dimension} onClick={() => setIs3D(!is3D)}>
+        {is3D ? <MapIcon size={18} aria-hidden /> : <Box size={18} aria-hidden />}
+        {is3D ? 'Overhead' : 'View in 3D'}
+      </button>
 
       <div className={`night ${styles.dock}`}>
         <div className={styles.timeline}>
           <span className={styles.time}>
-            <span ref={clock}>0.0</span> / {duration.toFixed(1)}s
+            <span ref={clock}>{begin.toFixed(1).replace('-', '−')}</span> / {duration.toFixed(1)}s
           </span>
           <div className={styles.track}>
             <div className={styles.rail}>
@@ -225,10 +252,10 @@ export function PlayViewer({
               className={styles.slider}
               type="range"
               aria-label="Seconds after the snap"
-              min={0}
+              min={begin}
               max={duration}
               step={0.01}
-              defaultValue={0}
+              defaultValue={begin}
               disabled={duration === 0}
               onChange={(event) => seek(event.target.valueAsNumber)}
             />

@@ -43,10 +43,10 @@ function readDown(params: URLSearchParams, firstDown: number): Down {
 export function GameDay() {
   const drafts = useCustomPlays((state) => state.drafts)
   const { results, add, remove } = useResults()
-  const { playersPerSide, firstDown } = useLeague((state) => state.league)
+  const { playersPerSide, firstDown, format } = useLeague((state) => state.league)
   const all = useMemo(
-    () => playsFor(playersPerSide, drafts.map(draftToPlay)),
-    [drafts, playersPerSide],
+    () => playsFor(playersPerSide, drafts.map(draftToPlay), format),
+    [drafts, playersPerSide, format],
   )
 
   // The situation is in the address, so it survives a look at a play and back.

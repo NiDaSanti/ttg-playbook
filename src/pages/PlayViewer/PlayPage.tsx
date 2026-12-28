@@ -11,7 +11,7 @@ import { draftToPlay } from '../../engine/draft'
 import { describeOutcome, matchUp, type Outcome } from '../../engine/matchup'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
-import type { Play } from '../../types/play'
+import type { Play, Player } from '../../types/play'
 import { NotFound } from '../NotFound'
 import styles from './PlayPage.module.css'
 import { OpponentPicker } from './OpponentPicker'
@@ -25,9 +25,9 @@ export function PlayPage() {
   // Which way the page was turned, or that an opponent was just picked.
   const { turned, picked }: { turned?: unknown; picked?: unknown } = useLocation().state ?? {}
   const { drafts, remove } = useCustomPlays()
-  const teamSize = useLeague((state) => state.league.playersPerSide)
+  const { playersPerSide: teamSize, format } = useLeague((state) => state.league)
   const ownPlays = useMemo(() => drafts.map(draftToPlay), [drafts])
-  const { sections, pages } = useMemo(() => bookOf(ownPlays, teamSize), [ownPlays, teamSize])
+  const { sections, pages } = useMemo(() => bookOf(ownPlays, teamSize, format), [ownPlays, teamSize, format])
   const index = pages.findIndex(({ play }) => play.id === id)
 
   // The opponent is in the address, so a matchup can be linked to.
@@ -35,8 +35,8 @@ export function PlayPage() {
   const opponents = useMemo(() => {
     if (!current || current.category === 'special-teams') return []
     const other = current.category === 'offense' ? 'defense' : 'offense'
-    return playsFor(teamSize, ownPlays).filter(({ category }) => category === other)
-  }, [current, ownPlays, teamSize])
+    return playsFor(teamSize, ownPlays, format).filter(({ category }) => category === other)
+  }, [current, ownPlays, teamSize, format])
   const opponent = opponents.find((option) => option.id === params.get('vs'))
   const matchup = useMemo(
     () => (current && opponent ? matchUp(current, opponent) : undefined),
@@ -153,7 +153,7 @@ export function PlayPage() {
               key={opponent?.id}
               play={play}
               matchup={matchup}
-              result={matchup?.outcome && opponent && <Result play={play} opponent={opponent} outcome={matchup.outcome} />}
+              result={matchup?.outcome && opponent && <Result play={play} opponent={opponent} outcome={matchup.outcome} optioned={matchup.optioned} />}
               startsPlaying={picked === true && opponent !== undefined}
               picker={
                 opponents.length > 0 && (
@@ -196,10 +196,10 @@ export function PlayPage() {
   )
 }
 
-type ResultProps = { play: Play; opponent: Play; outcome: Outcome }
+type ResultProps = { play: Play; opponent: Play; outcome: Outcome; optioned?: Player[] }
 
 // How it went, from the side whose page this is.
-function Result({ play, opponent, outcome }: ResultProps) {
+function Result({ play, opponent, outcome, optioned = [] }: ResultProps) {
   const [offense, defense] = play.category === 'offense' ? [play, opponent] : [opponent, play]
   const verdict =
     play.beats === opponent.id ? 'Good call.' : opponent.beats === play.id ? 'Bad call.' : undefined
@@ -207,6 +207,7 @@ function Result({ play, opponent, outcome }: ResultProps) {
     <>
       {verdict && <strong>{verdict} </strong>}
       {describeOutcome(outcome, offense.name, defense.name)}
+      {optioned.length > 0 && ` ${optioned.map(({ label }) => label).join(' and ')} took the option.`}
     </>
   )
 }

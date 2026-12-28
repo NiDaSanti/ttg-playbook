@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { toTransform } from '../../engine/coords'
 import { facingAt, turnToward } from '../../engine/facing'
-import { playDuration, positionAt } from '../../engine/motion'
+import { playDuration, playStart, positionAt } from '../../engine/motion'
 import type { Ball } from '../../engine/matchup'
 import type { Play } from '../../types/play'
 
@@ -14,17 +14,28 @@ const STRIDE = 17
 const REACH = 0.62
 
 // One clock for the whole play. Markers and the timeline move through refs,
-// so React doesn't re-render on each frame.
-export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
+// so React doesn't re-render on each frame. `until` ends it early.
+export function usePlayback(
+  play: Play,
+  ball?: Ball,
+  startsPlaying = false,
+  { until = Infinity, onEnd }: { until?: number; onEnd?: () => void } = {},
+) {
   const [isPlaying, setIsPlaying] = useState(startsPlaying)
   const [isSlow, setIsSlow] = useState(false)
-  const time = useRef(0)
+  // Before the snap, if anyone goes in motion.
+  const begin = playStart(play)
+  const time = useRef(begin)
   const markers = useRef(new Map<string, Body>())
   const ballMarker = useRef<SVGGElement>(null)
   const progress = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const clock = useRef<HTMLSpanElement>(null)
-  const duration = playDuration(play)
+  const duration = Math.min(until, playDuration(play))
+  const finish = useEffectEvent(() => {
+    setIsPlaying(false)
+    onEnd?.()
+  })
 
   // While it plays, bodies turn over a few frames. Otherwise they face the right way at once.
   const draw = useCallback((isRunning = false) => {
@@ -42,11 +53,21 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
       ballMarker.current?.setAttribute('transform', toTransform(positionAt(ball, time.current)))
     }
     if (progress.current) {
-      progress.current.style.transform = `scaleX(${duration > 0 ? time.current / duration : 0})`
+      progress.current.style.transform = `scaleX(${duration > begin ? Math.max(0, (time.current - begin) / (duration - begin)) : 0})`
     }
     if (slider.current) slider.current.value = String(time.current)
-    if (clock.current) clock.current.textContent = time.current.toFixed(1)
-  }, [play, ball, duration])
+    if (clock.current) clock.current.textContent = time.current.toFixed(1).replace('-', '−')
+  }, [play, ball, begin, duration])
+
+  // A play can start with someone away from his spot, and a new play starts over there.
+  const shown = useRef(play)
+  useLayoutEffect(() => {
+    if (shown.current !== play) {
+      shown.current = play
+      time.current = Math.max(begin, Math.min(time.current, duration))
+    }
+    draw()
+  }, [play, begin, duration, draw])
 
   useEffect(() => {
     if (!isPlaying) return
@@ -60,7 +81,7 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
       time.current = Math.min(duration, time.current + elapsed)
       draw(true)
       if (time.current < duration) frame = requestAnimationFrame(tick)
-      else setIsPlaying(false)
+      else finish()
     }
 
     frame = requestAnimationFrame(tick)
@@ -68,13 +89,13 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
   }, [isPlaying, isSlow, duration, draw])
 
   function toggle() {
-    if (!isPlaying && time.current >= duration) time.current = 0
+    if (!isPlaying && time.current >= duration) time.current = begin
     setIsPlaying(!isPlaying)
   }
 
-  // Back to the snap. A running play keeps running from there.
+  // Back to the beginning. A running play keeps running from there.
   function restart() {
-    time.current = 0
+    time.current = begin
     draw()
   }
 
@@ -94,8 +115,10 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
   }, [])
 
   return {
+    time,
     isPlaying,
     isSlow,
+    begin,
     duration,
     toggle,
     toggleSlow: () => setIsSlow(!isSlow),

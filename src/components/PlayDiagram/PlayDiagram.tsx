@@ -3,7 +3,7 @@ import { playersToWatch } from '../../engine/facts'
 import { pathLength } from '../../engine/motion'
 import type { Play } from '../../types/play'
 import { Field } from '../Field/Field'
-import { Route } from '../Route/Route'
+import { PlayerPaths } from '../PlayerPaths/PlayerPaths'
 import styles from './PlayDiagram.module.css'
 
 // Shorter paths, in yards, would only cover the player at this size.
@@ -22,19 +22,14 @@ export function PlayDiagram({ play }: { play: Play }) {
         simple
         fieldWidth={play.fieldWidth}
         view={standardView(
-          taught.flatMap(({ start, path }) => [start, ...path]),
+          taught.flatMap(({ start, path, option }) => [start, ...path, ...(option?.path ?? [])]),
           play.fieldWidth,
         )}
       >
         {taught
-          .filter((player) => pathLength(player.path) >= MIN_PATH)
+          .filter((player) => pathLength(player.path) >= MIN_PATH || player.motion || player.option)
           .map((player) => (
-            <Route
-              key={player.id}
-              path={player.path}
-              type={player.pathType}
-              watch={watched.has(player.id)}
-            />
+            <PlayerPaths key={player.id} player={player} watch={watched.has(player.id)} />
           ))}
         {taught.map((player) => {
           const { x, y } = toSvg(player.start)

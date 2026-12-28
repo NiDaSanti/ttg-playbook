@@ -46,7 +46,7 @@ export function CallSheet() {
         <div className={styles.topTabs}>{tabs}</div>
         {!hasPlays && (
           <p className={styles.empty}>
-            The Call Sheet covers our 11-player plays. For your own plays, use{' '}
+            The Call Sheet covers 20 of our 11-player plays. For the rest, use{' '}
             <Link to="/game-day">Game Day</Link>, which learns from your results.
           </p>
         )}

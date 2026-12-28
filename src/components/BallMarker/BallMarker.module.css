@@ -1,0 +1,15 @@
+.ball {
+  fill: var(--color-ball);
+  stroke: #2b1206;
+  stroke-width: 0.07;
+}
+
+.laces {
+  fill: none;
+  stroke: #f5f1ea;
+  stroke-width: 0.08;
+}
+
+.ballShadow {
+  opacity: 0.4;
+}

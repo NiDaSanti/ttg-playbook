@@ -130,25 +130,26 @@ test('the path handle points the way he is going and stays on the field', () => 
 })
 
 describe('formations', () => {
-  test.each(FORMATIONS)('$name lines up 11 and keeps the other side', ({ name, side }) => {
+  test.each(FORMATIONS)('$teamSize-player $name lines everyone up and keeps the other side', (formation) => {
+    const { side, teamSize } = formation
     const other = createPlayer([], side === 'offense' ? 'LB' : 'QB', { x: 26.5, y: 4 })
-    const once = lineUpIn([other], name)
-    const twice = lineUpIn(once, name)
-    expect(twice).toHaveLength(12)
+    const once = lineUpIn([other], formation)
+    const twice = lineUpIn(once, formation)
+    expect(twice).toHaveLength(teamSize + 1)
     expect(twice[0]).toEqual(other)
-    expect(new Set(twice.map(({ id }) => id)).size).toBe(12)
+    expect(new Set(twice.map(({ id }) => id)).size).toBe(teamSize + 1)
     expect(playSchema.safeParse(draftToPlay({ ...newDraft('a'), players: twice })).success).toBe(true)
   })
 
   test('a narrow field keeps everyone on it, and the line together', () => {
-    const placed = lineUpIn([], 'Shotgun', 40)
+    const placed = lineUpIn([], FORMATIONS[0], 40)
     expect(placed.every(({ start }) => start.x >= 1 && start.x <= 39)).toBe(true)
     const line = placed.filter(({ group }) => group === 'OL').map(({ start }) => start.x)
     expect(line[4] - line[0]).toBeCloseTo(8, 0)
   })
 
-  test('small teams have none', () => {
-    expect(formationsFor('offense', 7)).toEqual([])
+  test('a made-up team size has none', () => {
+    expect(formationsFor('offense', { teamSize: 10 })).toEqual([])
   })
 })
 

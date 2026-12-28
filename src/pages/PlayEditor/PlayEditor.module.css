@@ -1,23 +1,39 @@
+/* The field stays on screen. Only the panel scrolls. */
 .editor {
   display: grid;
-  gap: 16px;
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px 0 calc(32px + env(safe-area-inset-bottom));
+  grid-template: 'canvas' auto 'bar' auto 'panel' minmax(0, 1fr) / minmax(0, 1fr);
+  height: calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top));
 }
 
-.details,
-.tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  align-content: start;
-  margin: 0 16px;
+/* Looks like the title until it's tapped. */
+.name {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-bottom-color: rgb(255 255 255 / 22%);
+  border-radius: 2px;
+  font: inherit;
+  font-size: 24px;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-overflow: ellipsis;
+  color: inherit;
+  background: transparent;
 }
 
-/* The whole field, at its own shape. The zoom buttons sit in its corner. */
+.name::placeholder {
+  color: var(--color-muted);
+}
+
+.name:hover {
+  border-bottom-color: var(--color-text);
+}
+
 .canvas {
   position: relative;
+  grid-area: canvas;
+  min-height: 0;
   aspect-ratio: 53.3 / 35;
 }
 
@@ -25,18 +41,6 @@
 @media (max-width: 599px) and (orientation: portrait) {
   .narrow {
     aspect-ratio: 42 / 35;
-  }
-}
-
-/* On an upright phone they would cover players, so they go beside the hint. */
-@media (max-width: 699px) and (min-height: 501px) {
-  .canvas .zoom {
-    top: calc(100% + 8px);
-    bottom: auto;
-  }
-
-  .editor .hint {
-    margin-right: 116px;
   }
 }
 
@@ -48,158 +52,76 @@
   cursor: crosshair;
 }
 
-.hint {
-  min-height: 3em;
-  margin: 0 16px;
-  font-size: 14px;
-  color: var(--color-muted);
-}
-
-.name,
-.label {
-  min-height: 48px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.name {
-  width: 100%;
-  padding: 0 14px;
-}
-
-.name::placeholder {
-  color: var(--color-muted);
-}
-
-.label {
-  width: 64px;
-  min-height: 44px;
-  text-align: center;
-}
-
-.hint.error {
-  color: var(--color-text);
-  padding: 10px 14px;
-  border-left: 4px solid var(--color-accent);
-  border-radius: 4px;
-  background: var(--color-surface-raised);
-}
-
-/* A row of choices where one is always on. */
-.segments {
+.bar {
   display: flex;
-  flex: 1;
-  min-width: 0;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  grid-area: bar;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: solid #000;
+  border-width: 1px 0;
+  background: linear-gradient(var(--color-surface-raised), var(--color-surface));
 }
 
-.segments button {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 0 4px;
-  min-height: 40px;
+.group {
+  display: flex;
+  flex: none;
+}
+
+.group button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 2px;
-  font-family: var(--font-heading);
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--color-muted);
+  border-radius: var(--radius);
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.segments button[aria-pressed='true'] {
-  color: var(--color-bg);
-  background: var(--color-text);
+.group button:disabled {
+  opacity: 0.32;
+  cursor: default;
 }
 
-.toolsHeader {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-  min-height: 44px;
+@media (hover: hover) {
+  .group button:hover:not(:disabled) {
+    background: var(--color-border);
+  }
 }
 
-.toolsHeader button {
-  gap: 6px;
-  padding: 0 11px;
-}
-
-.done {
-  margin-left: auto;
-}
-
-.formation {
-  min-width: 0;
-  max-width: 150px;
-  padding: 0 10px;
-  font-family: inherit;
-}
-
-.formation option {
-  color: var(--color-text);
-  background: var(--color-surface);
-}
-
-.toggle[aria-pressed='true'] {
-  color: var(--color-on-accent);
-  background: var(--color-accent);
-}
-
-.playerLabel {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.toolsHeader h2 {
-  font-size: 20px;
-}
-
-.count {
-  margin-right: auto;
-  font-size: 14px;
-  color: var(--color-muted);
-}
-
-.positions {
-  display: flex;
-  gap: 8px;
-}
-
-.positions button {
+.hint {
   flex: 1;
   min-width: 0;
-  padding: 0;
-}
-
-.setting {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.setting > span {
-  flex: none;
-  width: 52px;
   font-size: 14px;
+  line-height: 1.25;
   color: var(--color-muted);
 }
 
-.actions {
-  display: grid;
-  /* Stacks when there isn't room for two. */
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 8px;
+.hint.error {
+  padding-left: 10px;
+  border-left: 4px solid var(--color-accent);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.bar .zoom {
+  position: static;
+  flex: none;
+}
+
+/* Pinching works on phones, so the words get the room. */
+@media (max-width: 599px) {
+  .bar .zoom {
+    display: none;
+  }
+
+  .wide {
+    display: none;
+  }
 }
 
 .ring {
@@ -228,183 +150,52 @@
   fill: var(--color-accent);
 }
 
-/* Tablets and computers: the field takes the whole screen except one docked
-   panel. Below the field when the tablet is upright, beside it otherwise. */
+/* A tablet held upright: more field, with the panel below it. */
 @media (min-width: 700px) and (min-height: 501px) {
   .editor {
-    grid-template:
-      'canvas canvas' minmax(0, 1fr) 'details tools' auto 'hint tools' minmax(110px, auto) /
-      minmax(0, 2fr) minmax(0, 3fr);
-    gap: 12px 24px;
-    height: calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top));
-    max-width: none;
-    padding: 0 20px calc(16px + env(safe-area-inset-bottom));
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 400px);
   }
 
   .canvas {
-    grid-area: canvas;
-    margin: 0 -20px;
+    aspect-ratio: auto;
+  }
+}
+
+/* Computers and tablets on their side: the panel stands beside the field. */
+@media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) {
+  .editor {
+    grid-template: 'canvas panel' minmax(0, 1fr) 'bar panel' auto / minmax(0, 1fr) 384px;
+  }
+}
+
+/* A phone on its side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .editor {
+    --field-height: calc(100dvh - var(--header-height) - 47px);
+    grid-template:
+      'canvas panel' minmax(0, 1fr) 'bar panel' auto /
+      minmax(0, calc(var(--field-height) * 53.3 / 35)) minmax(280px, 1fr);
+  }
+
+  .canvas {
     aspect-ratio: auto;
   }
 
-  .details {
-    grid-area: details;
-    margin: 4px 0 0;
+  .bar {
+    min-height: 46px;
+    padding: 0 6px;
   }
 
-  .editor .hint {
-    grid-area: hint;
-    margin: 0;
-    font-size: 15px;
+  .hint {
+    font-size: 13px;
   }
 
-  /* Same height for every set of tools, so the field never resizes. */
-  .tools {
-    grid-area: tools;
-    min-height: 232px;
-    margin: 4px 0 0;
-  }
-}
-
-@media (min-width: 700px) and (min-height: 501px) and (orientation: landscape) {
-  .editor {
-    grid-template:
-      'canvas details' auto 'canvas hint' auto 'canvas tools' minmax(0, 1fr) /
-      minmax(0, 1fr) 320px;
-    gap: 16px 20px;
-    padding: 0 20px 0 0;
-  }
-
-  .canvas {
-    margin: 0;
-  }
-
-  .details {
-    margin-top: 20px;
-  }
-
-  .tools {
-    margin: 0;
-    padding-bottom: 16px;
-    overflow-y: auto;
-  }
-}
-
-/* A phone on its side: everything fits on one screen, with nothing to scroll.
-   Sized for 320px of height, which is what Safari's bars can leave. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .editor {
-    --height: calc(100dvh - var(--header-height) - 1px);
-    --field-height: calc(var(--height) - 12px - env(safe-area-inset-bottom));
-    grid-template:
-      'canvas details' auto 'canvas tools' minmax(0, 1fr) /
-      minmax(0, calc(var(--field-height) * 53.3 / 35)) minmax(260px, 1fr);
-    gap: 5px 12px;
-    height: var(--height);
-    max-width: none;
-    padding: 6px 12px calc(6px + env(safe-area-inset-bottom)) 0;
-  }
-
-  .canvas {
-    grid-area: canvas;
-    align-self: start;
-  }
-
-  .details,
-  .tools {
-    gap: 5px;
-    margin: 0;
-  }
-
-  .details {
-    grid-area: details;
-  }
-
-  /* The selected player's tools need the room. */
-  .whileSelected {
+  .bar .zoom {
     display: none;
   }
 
-  /* No room for them off the field. Pinching still works. */
-  .canvas .zoom {
-    display: none;
-  }
-
-  /* Sits on top of the field, and lets taps through to it. */
-  .editor .hint {
-    position: relative;
-    grid-area: canvas;
-    align-self: start;
-    min-height: 0;
-    margin: 0;
-    padding: 6px 12px;
-    font-size: 13px;
-    line-height: 1.3;
-    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
-    pointer-events: none;
-  }
-
-  /* Only on screens shorter than we planned for. */
-  .tools {
-    grid-area: tools;
-    overflow-y: auto;
-  }
-
-  .name,
-  .label,
-  .tools .toolsHeader button,
-  .formation,
-  .positions button,
-  .actions button {
-    min-height: 36px;
-  }
-
-  .label {
-    width: 48px;
-  }
-
-  .segments {
-    padding: 2px;
-  }
-
-  .segments button {
-    min-height: 32px;
-    font-size: 14px;
-  }
-
-  .toolsHeader {
-    min-height: 0;
-  }
-
-  .toolsHeader h2 {
-    font-size: 16px;
-  }
-
-  .count {
-    font-size: 13px;
-    line-height: 1.2;
-  }
-
-  .positions {
-    gap: 6px;
-    margin-top: 4px;
-  }
-
-  .setting > span {
-    width: 44px;
-    font-size: 13px;
-  }
-
-  .actions {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .actions button {
-    padding: 0 4px;
-    font-size: 13px;
-  }
-
-  .actions svg {
-    display: none;
+  .name {
+    min-height: 38px;
+    font-size: 20px;
   }
 }

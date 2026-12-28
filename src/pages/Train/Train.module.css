@@ -1,0 +1,132 @@
+.page {
+  display: grid;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+}
+
+.drills {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius);
+  background: linear-gradient(var(--color-surface-raised), var(--color-surface) 110px);
+}
+
+.drill > :nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+
+.drill h2 {
+  font-size: 25px;
+  line-height: 1.1;
+}
+
+/* A jersey in the colors of the side you play for. */
+.badge {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid rgb(0 0 0 / 40%);
+  border-radius: var(--radius);
+  font-family: var(--font-heading);
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--color-home-letter);
+  background: var(--color-home);
+}
+
+.defender {
+  color: var(--color-away-letter);
+  background: var(--color-away);
+}
+
+.who,
+.score,
+.missing,
+.note {
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+.about {
+  align-self: start;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.score {
+  align-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.panel h2 {
+  margin-bottom: 6px;
+  font-size: 20px;
+}
+
+.panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 15px;
+  color: var(--color-muted);
+}
+
+.panel strong {
+  margin-right: 6px;
+  color: var(--color-text);
+}
+
+.panel li > :last-child {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  max-width: 70ch;
+  line-height: 1.4;
+}
+
+@media (min-width: 760px) {
+  .page {
+    padding: 28px 28px 48px;
+  }
+
+  .drills {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+
+  .drill {
+    grid-template-rows: auto 1fr auto auto;
+  }
+}

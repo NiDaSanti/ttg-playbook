@@ -1,0 +1,10 @@
+.from {
+  fill: none;
+  stroke: var(--color-motion);
+  stroke-width: 0.16;
+  stroke-dasharray: 0.4 0.35;
+}
+
+.quiet {
+  opacity: 0.2;
+}

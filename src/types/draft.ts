@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { categorySchema, groupSchema, positionSchema, sideSchema } from './play'
+import { categorySchema, groupSchema, optionWhenSchema, positionSchema, sideSchema } from './play'
 
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
@@ -22,6 +22,22 @@ export const draftPlayerSchema = z.object({
   job: defenderJobSchema.optional(),
   // The middle of his zone. Kept when the job changes, in case it changes back.
   zone: positionSchema.optional(),
+  // Where he lines up before going in motion. `start` is where he is at the snap.
+  motion: positionSchema.extend({ fast: z.boolean() }).optional(),
+  // His second assignment. It starts from the same spot.
+  option: z
+    .object({
+      when: optionWhenSchema,
+      // The coach's own read, for 'other'.
+      read: z.string(),
+      points: z.array(positionSchema),
+      pathType: z.enum(['route', 'block']),
+    })
+    .optional(),
+  // Runs with the ball.
+  carries: z.boolean().optional(),
+  // The assignment in the coach's words. Left out, it's read from the drawing.
+  note: z.string().optional(),
 })
 
 export const draftSchema = z.object({
@@ -32,10 +48,13 @@ export const draftSchema = z.object({
   // What the team size and field were when it was drawn, in players and yards.
   teamSize: z.number().int().min(4).max(11).default(11),
   fieldWidth: z.number().min(20).max(53.3).default(53.3),
+  // Which kind of football. See FORMATS.
+  format: z.string().optional(),
   players: z.array(draftPlayerSchema),
 })
 
 export type Speed = z.infer<typeof speedSchema>
 export type DefenderJob = z.infer<typeof defenderJobSchema>
+export type DraftOption = NonNullable<z.infer<typeof draftPlayerSchema>['option']>
 export type DraftPlayer = z.infer<typeof draftPlayerSchema>
 export type Draft = z.infer<typeof draftSchema>

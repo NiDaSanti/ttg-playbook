@@ -13,6 +13,10 @@ export const sideSchema = z.enum(['offense', 'defense'])
 
 export const groupSchema = z.enum(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB'])
 
+// What the defense has to show for a player to take his second path. 'other' is a read
+// in the coach's own words, so the app can't tell when it happens.
+export const optionWhenSchema = z.enum(['man', 'zone', 'blitz', 'other'])
+
 export const playerSchema = z
   .object({
     id: z.string().min(1),
@@ -31,15 +35,28 @@ export const playerSchema = z
     pathType: z.enum(['route', 'block']).optional(),
     // Empty means the player stands still.
     path: z.array(pathPointSchema),
+    // A second assignment, for when the defense shows something. Replaces the path.
+    option: z
+      .object({
+        when: optionWhenSchema,
+        read: z.string().optional(),
+        pathType: z.enum(['route', 'block']).optional(),
+        path: z.array(pathPointSchema),
+      })
+      .optional(),
   })
   .refine(
-    ({ start, path }) =>
-      path.length === 0 ||
-      (path[0].time === 0 && path[0].x === start.x && path[0].y === start.y),
+    ({ start, path, option }) =>
+      [path, option?.path ?? []].every(
+        ([first]) => !first || (first.time === 0 && first.x === start.x && first.y === start.y),
+      ),
     { path: ['path'], message: 'Path must begin at the start position at time 0' },
   )
   .refine(
-    ({ path }) => path.every((point, i) => i === 0 || point.time > path[i - 1].time),
+    ({ path, option }) =>
+      [path, option?.path ?? []].every((points) =>
+        points.every((point, i) => i === 0 || point.time > points[i - 1].time),
+      ),
     { path: ['path'], message: 'Path times must increase' },
   )
 
@@ -112,6 +129,7 @@ export type PathPoint = z.infer<typeof pathPointSchema>
 export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>
 export type Player = z.infer<typeof playerSchema>
+export type OptionWhen = z.infer<typeof optionWhenSchema>
 export type Category = z.infer<typeof categorySchema>
 export type PlayKind = z.infer<typeof kindSchema>
 export type Situation = z.infer<typeof situationSchema>

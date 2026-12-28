@@ -9,14 +9,17 @@ const SHORT = 3
 
 type RouteProps = {
   path: Position[]
-  type?: Player['pathType']
+  // Motion is where he goes before the snap.
+  type?: Player['pathType'] | 'motion'
+  // A second assignment, drawn dashed.
+  isOption?: boolean
   // Drawn heavier, in the highlight color.
   watch?: boolean
   // Someone else's position is being studied.
   quiet?: boolean
 }
 
-export function Route({ path, type = 'route', watch = false, quiet = false }: RouteProps) {
+export function Route({ path, type = 'route', isOption = false, watch = false, quiet = false }: RouteProps) {
   const endId = useId()
   if (path.length < 2) return null
 
@@ -27,6 +30,9 @@ export function Route({ path, type = 'route', watch = false, quiet = false }: Ro
       return `${x},${y}`
     })
     .join(' ')
+
+  const looks = [styles[type], isOption && styles.option, watch && styles.watch, quiet && styles.quiet].filter(Boolean).join(' ')
+  if (type === 'motion') return <polyline className={looks} data-motion points={points} />
 
   // Routes end in an arrow, blocks end in a flat bar.
   return (
@@ -41,12 +47,12 @@ export function Route({ path, type = 'route', watch = false, quiet = false }: Ro
         orient="auto"
       >
         {type === 'block' ? (
-          <path className={styles.bar} d="M5 0 V10" />
+          <path className={`${styles.bar} ${isOption ? styles.option : ''}`} d="M5 0 V10" />
         ) : (
-          <path className={`${styles.arrow} ${watch ? styles.watch : ''}`} d="M0 1 L10 5 L0 9 L2 5 z" />
+          <path className={`${styles.arrow} ${isOption ? styles.option : ''} ${watch ? styles.watch : ''}`} d="M0 1 L10 5 L0 9 L2 5 z" />
         )}
       </marker>
-      <polyline className={`${styles[type]} ${watch ? styles.watch : ''} ${quiet ? styles.quiet : ''}`} points={points} markerEnd={`url(#${endId})`} />
+      <polyline className={looks} points={points} markerEnd={`url(#${endId})`} />
     </>
   )
 }

@@ -1,0 +1,342 @@
+import { Check, Flame, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
+import ui from '../../components/ui/ui.module.css'
+import { toSvg } from '../../engine/coords'
+import { asOption, fromOption, giveJob, setMotion, type MotionKind } from '../../engine/draft'
+import { jobOf, positionName } from '../../engine/jobs'
+import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
+import type { Draft, DraftPlayer } from '../../types/draft'
+import { canBeHot, type OptionWhen, type Play, type Position } from '../../types/play'
+import styles from './Panel.module.css'
+
+export type Tab = 'assignment' | 'motion' | 'option'
+
+const MOTIONS: { kind: MotionKind | null; name: string; about: string }[] = [
+  { kind: null, name: 'None', about: 'Set before the snap' },
+  { kind: 'across', name: 'Across', about: 'To the other side' },
+  { kind: 'jet', name: 'Jet', about: 'Fast, past the QB' },
+  { kind: 'short', name: 'Short', about: 'A few yards in' },
+]
+
+const WHENS: { when: OptionWhen; name: string }[] = [
+  { when: 'man', name: 'Man' },
+  { when: 'zone', name: 'Zone' },
+  { when: 'blitz', name: 'Blitz' },
+  { when: 'other', name: 'My own' },
+]
+
+type PlayerPanelProps = {
+  player: DraftPlayer
+  draft: Draft
+  play: Play
+  tab: Tab
+  onTab: (tab: Tab) => void
+  drawing: boolean
+  onDraw: () => void
+  // `sameStep` keeps typing a word to one undo.
+  onChange: (player: DraftPlayer, sameStep?: boolean) => void
+  onChangeAll: (players: DraftPlayer[]) => void
+  onHot: () => void
+  onCarries: () => void
+  onDelete: () => void
+  onDone: () => void
+}
+
+// Everything one player does: his assignment, motion before the snap, and an option.
+export function PlayerPanel({
+  player, draft, play, tab, onTab, drawing, onDraw, onChange, onChangeAll, onHot, onCarries, onDelete, onDone,
+}: PlayerPanelProps) {
+  const { players, fieldWidth, teamSize } = draft
+  const { side, group, motion, option } = player
+  const isOffense = side === 'offense'
+  const drawn = play.players.find(({ id }) => id === player.id)
+  const teammates = play.players.filter((other) => other.side === side)
+  const isSkill = isOffense && group !== 'OL'
+  const tabs: { value: Tab; name: string; isOn: boolean }[] = [
+    { value: 'assignment', name: 'Assignment', isOn: false },
+    // Linemen have to stay set, and the quarterback takes the snap.
+    ...(isSkill && group !== 'QB' ? [{ value: 'motion' as const, name: 'Motion', isOn: motion !== undefined }] : []),
+    ...(isSkill ? [{ value: 'option' as const, name: 'Option', isOn: option !== undefined }] : []),
+  ]
+  const hasTyped = useRef(false)
+  const startTyping = () => (hasTyped.current = false)
+  function type(changes: Partial<DraftPlayer>) {
+    onChange({ ...player, ...changes }, hasTyped.current)
+    hasTyped.current = true
+  }
+  const others = players.filter((other) => other.motion && other.id !== player.id)
+
+  // A run gives him the ball, and takes it from whoever had it.
+  function assign({ points, pathType }: Assignment, isRun: boolean) {
+    if (tab === 'option') return onChange(fromOption(player, { ...player, points, pathType }))
+    onChangeAll(
+      players.map((other) =>
+        other.id === player.id ? { ...player, points, pathType, carries: isRun }
+        : isRun && other.carries ? { ...other, carries: false }
+        : other,
+      ),
+    )
+  }
+
+  // The option starts out sharing the first part of his route.
+  function setWhen(when: OptionWhen) {
+    const points = player.pathType === 'route' ? player.points.slice(0, -1) : []
+    onChange({ ...player, option: option ? { ...option, when } : { when, read: '', points, pathType: 'route' } })
+  }
+
+  function setPoints(target: DraftPlayer, points: Position[]) {
+    onChange(tab === 'option' ? fromOption(player, { ...target, points }) : { ...player, points })
+  }
+
+  // One-tap assignments, and drawing by hand. The same for his first assignment and his option.
+  function renderPicker(target: DraftPlayer) {
+    return (
+      <>
+        {treesFor(target, fieldWidth).map(({ title, presets }) => (
+          <div key={title} role="group" aria-label={title}>
+            <h3 className={styles.heading}>{title}</h3>
+            <div className={styles.tiles}>
+              {presets.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  className={styles.tile}
+                  aria-pressed={isAssigned(target, preset)}
+                  onClick={() => assign(preset, title === 'Run')}
+                >
+                  <RoutePicture start={target.start} preset={preset} />
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {renderDraw(target)}
+      </>
+    )
+  }
+
+  function renderDraw(target: DraftPlayer) {
+    return (
+      <div className={styles.row}>
+        <button type="button" className={`${ui.button} ${styles.toggle}`} aria-pressed={drawing} aria-label="Draw path" onClick={onDraw}>
+          <Pencil size={17} aria-hidden /> Draw
+        </button>
+        <button
+          type="button"
+          className={ui.button}
+          disabled={target.points.length === 0}
+          onClick={() => setPoints(target, target.points.slice(0, -1))}
+        >
+          <Undo2 size={17} aria-hidden /> Last point
+        </button>
+        <button type="button" className={ui.button} disabled={target.points.length === 0} onClick={() => setPoints(target, [])}>
+          Clear
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <section className={styles.panel} aria-label="Player">
+      <header className={styles.player}>
+        <input
+          className={`${styles.badge} ${styles.label} ${isOffense ? '' : styles.defender}`}
+          aria-label="Player label"
+          maxLength={2}
+          value={player.label}
+          onFocus={startTyping}
+          onChange={(event) => type({ label: event.target.value })}
+        />
+        <p className={styles.job}>
+          <strong>{drawn && positionName(drawn, teammates)}</strong>
+          {drawn && jobOf(drawn, play)}
+        </p>
+        <button type="button" className={ui.button} onClick={onDone}>
+          <Check size={18} aria-hidden /> Done
+        </button>
+      </header>
+
+      {tabs.length > 1 && (
+        <div className={styles.tabs} role="group" aria-label="What to set">
+          {tabs.map(({ value, name, isOn }) => (
+            <button key={value} type="button" aria-pressed={tab === value} onClick={() => onTab(value)}>
+              {name} {isOn && <i role="img" aria-label="Set" />}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.body}>
+        {tab === 'assignment' && (
+          <>
+            {!isOffense && (
+              <>
+                <Setting name="Job">
+                  {(['rush', 'man', 'zone'] as const).map((job) => (
+                    <button key={job} type="button" aria-pressed={player.job === job} onClick={() => onChange(giveJob(player, job, fieldWidth))}>
+                      {job}
+                    </button>
+                  ))}
+                </Setting>
+                {renderDraw(player)}
+              </>
+            )}
+            {isOffense && renderPicker(player)}
+            {(canBeHot(group, teamSize) || isSkill) && isOffense && (
+              <div className={styles.row}>
+                {isSkill && (
+                  <button type="button" className={`${ui.button} ${styles.toggle}`} aria-pressed={player.carries === true} onClick={onCarries}>
+                    Carries the ball
+                  </button>
+                )}
+                {canBeHot(group, teamSize) && (
+                  <button type="button" className={`${ui.button} ${styles.toggle}`} aria-label="Hot receiver" aria-pressed={player.hot} onClick={onHot}>
+                    <Flame size={17} aria-hidden /> Hot
+                  </button>
+                )}
+              </div>
+            )}
+            <Setting name="Speed">
+              {(['slow', 'normal', 'fast'] as const).map((speed) => (
+                <button key={speed} type="button" aria-pressed={player.speed === speed} onClick={() => onChange({ ...player, speed })}>
+                  {speed}
+                </button>
+              ))}
+            </Setting>
+            <label className={styles.field}>
+              In your words
+              <input
+                className={styles.input}
+                placeholder="Leave empty to use the sentence above"
+                maxLength={120}
+                value={player.note ?? ''}
+                onFocus={startTyping}
+                onChange={(event) => type({ note: event.target.value || undefined })}
+              />
+            </label>
+            <button type="button" className={`${ui.button} ${styles.delete}`} onClick={onDelete}>
+              <Trash2 size={17} aria-hidden /> Delete player
+            </button>
+          </>
+        )}
+
+        {tab === 'motion' && (
+          <>
+            <div className={styles.motions} role="group" aria-label="Motion">
+              {MOTIONS.map(({ kind, name, about }) => {
+                const next = setMotion(player, kind, players, fieldWidth)
+                const isOn = kind === null ? !motion : motion !== undefined && next.start.x === player.start.x && next.start.y === player.start.y
+                return (
+                  <button key={name} type="button" className={styles.tile} aria-pressed={isOn} onClick={() => onChange(next)}>
+                    <strong>{name}</strong>
+                    {about}
+                  </button>
+                )
+              })}
+            </div>
+            {motion && (
+              <Setting name="Speed">
+                {[false, true].map((fast) => (
+                  <button key={String(fast)} type="button" aria-pressed={motion.fast === fast} onClick={() => onChange({ ...player, motion: { ...motion, fast } })}>
+                    {fast ? 'Sprint' : 'Jog'}
+                  </button>
+                ))}
+              </Setting>
+            )}
+            {motion && others.length > 0 && (
+              <p className={styles.warning} role="status">
+                {others.map(({ label }) => label).join(' and ')} {others.length > 1 ? 'are' : 'is'} in motion too. Only one player can be moving at the snap.
+              </p>
+            )}
+            <p className={styles.about}>
+              The play starts before the snap, and the ball is snapped when the motion ends. In man coverage, a defender follows.
+            </p>
+          </>
+        )}
+
+        {tab === 'option' && (
+          <>
+            <Setting name="If it’s">
+              {WHENS.map(({ when, name }) => (
+                <button key={when} type="button" aria-pressed={option?.when === when} onClick={() => setWhen(when)}>
+                  {name}
+                </button>
+              ))}
+            </Setting>
+            {option?.when === 'other' && (
+              <label className={styles.field}>
+                If…
+                <input
+                  className={styles.input}
+                  placeholder="the end crashes"
+                  maxLength={60}
+                  value={option.read}
+                  onFocus={startTyping}
+                  onChange={(event) => type({ option: { ...option, read: event.target.value } })}
+                />
+              </label>
+            )}
+            {option ? (
+              <>
+                {renderPicker(asOption(player))}
+                <p className={styles.about}>
+                  {option.when === 'other'
+                    ? 'The app can’t see this read, so against a defense the first assignment runs. Tap First read when you watch the play to switch.'
+                    : 'Run the play against a defense, and this happens on its own when the read is there.'}
+                </p>
+                <button type="button" className={`${ui.button} ${styles.delete}`} onClick={() => onChange({ ...player, option: undefined })}>
+                  <Trash2 size={17} aria-hidden /> Remove option
+                </button>
+              </>
+            ) : (
+              <p className={styles.about}>
+                Give {player.label || 'this player'} a second assignment for when the defense shows something. The first one stays as it is.
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function Setting({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className={styles.setting}>
+      <span>{name}</span>
+      <div className={styles.segments} role="group" aria-label={name}>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+const ROOM = 2
+
+// The shape of an assignment, drawn from the same points that go on the field.
+function RoutePicture({ start, preset: { points, pathType } }: { start: Position; preset: Assignment }) {
+  const all = [start, ...points].map(toSvg)
+  const [xs, ys] = [all.map(({ x }) => x), all.map(({ y }) => y)]
+  const size = Math.max(9, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + ROOM * 2
+  const middle = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2 - size / 2
+  const [first] = all
+  const end = all[all.length - 1]
+  const before = all[all.length - 2] ?? { x: end.x, y: end.y + 1 }
+  const angle = (Math.atan2(end.y - before.y, end.x - before.x) * 180) / Math.PI
+  const unit = size / 14
+  const isBlock = pathType === 'block'
+  // Pass blockers stay put, so their bar goes just in front of them.
+  const tip = all.length > 1 ? end : { x: end.x, y: end.y - unit * 2.4 }
+  return (
+    <svg viewBox={`${middle(xs)} ${middle(ys)} ${size} ${size}`} style={{ strokeWidth: unit * 0.75 }} aria-hidden="true">
+      <polyline points={[...all, tip].map(({ x, y }) => `${x},${y}`).join(' ')} />
+      <circle cx={first.x} cy={first.y} r={unit * 1.05} />
+      <path
+        d={isBlock ? 'M0 -1.7V1.7' : 'M-1.7 -1.6L0 0L-1.7 1.6'}
+        transform={`translate(${tip.x} ${tip.y}) rotate(${angle}) scale(${unit})`}
+        style={{ strokeWidth: 0.75 }}
+      />
+    </svg>
+  )
+}

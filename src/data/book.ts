@@ -1,6 +1,7 @@
 import type { Category, Play, PlayKind } from '../types/play'
 import { ELEVEN } from '../engine/league'
 import { plays } from './plays'
+import { startersFor } from './starters'
 
 export type Section = { id: string; title: string; category: Category; plays: Play[] }
 
@@ -24,10 +25,10 @@ export const isOwn = (section: Section) => section.id.startsWith('my-')
 
 export type Page = { play: Play; section: Section; number: number }
 
-// The plays a team of this size can run. The built-in ones are all for 11.
-export function playsFor(teamSize: number, ownPlays: Play[]): Play[] {
+// The plays a team of this size can run. Every kind of football comes with some.
+export function playsFor(teamSize: number, ownPlays: Play[], format?: string): Play[] {
   const own = ownPlays.filter((play) => (play.teamSize ?? ELEVEN) === teamSize)
-  return teamSize === ELEVEN ? [...own, ...plays] : own
+  return [...own, ...(teamSize === ELEVEN ? plays : []), ...startersFor(teamSize, format)]
 }
 
 // The playbook in order. A coach's own plays go at the back, so adding one
@@ -35,8 +36,9 @@ export function playsFor(teamSize: number, ownPlays: Play[]): Play[] {
 export function bookOf(
   ownPlays: Play[],
   teamSize = ELEVEN,
+  format?: string,
 ): { sections: Section[]; pages: Page[] } {
-  const all = playsFor(teamSize, ownPlays)
+  const all = playsFor(teamSize, ownPlays, format)
   const own = (category: Category, title: string): Section => ({
     id: `my-${category}`,
     title,

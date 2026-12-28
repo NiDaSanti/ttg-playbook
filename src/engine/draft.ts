@@ -4,7 +4,7 @@ import type { League } from '../types/league'
 import { FIELD_WIDTH } from './coords'
 import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 import { rushesByPath } from './matchup'
-import { pathLength } from './motion'
+import { motionPath, pathLength } from './motion'
 import type { Zone } from './zones'
 
 export const GROUPS: Record<Side, Group[]> = {
@@ -40,6 +40,7 @@ function labelsFor(group: Group, teamSize: number): string[] {
 }
 
 const YARDS_PER_SECOND: Record<Speed, number> = { slow: 4, normal: 6, fast: 7.5 }
+const MOTION_SPEED = { jog: 6, fast: 8.5 }
 
 const SNAP = 0.5
 const EDGE = 1
@@ -55,8 +56,8 @@ export function newDraft(
   league: League = DEFAULT_LEAGUE,
   category: Category = 'offense',
 ): Draft {
-  const { playersPerSide: teamSize, fieldWidth } = league
-  return { id, name: '', description: '', category, teamSize, fieldWidth, players: [] }
+  const { playersPerSide: teamSize, fieldWidth, format } = league
+  return { id, name: '', description: '', category, teamSize, fieldWidth, format, players: [] }
 }
 
 export function sideOf(group: Group): Side {
@@ -100,13 +101,87 @@ export function movePlayer(
 ): DraftPlayer {
   const dx = start.x - player.start.x
   const dy = start.y - player.start.y
+  const move = (points: Position[]) =>
+    points.map(({ x, y }) => snapToField({ x: x + dx, y: y + dy }, undefined, fieldWidth))
   return {
     ...player,
     start,
-    points: player.points.map(({ x, y }) =>
-      snapToField({ x: x + dx, y: y + dy }, undefined, fieldWidth),
-    ),
+    points: move(player.points),
+    option: player.option && { ...player.option, points: move(player.option.points) },
   }
+}
+
+// Moves a player to the other side of the ball. His paths turn around with him, so a
+// route that broke inside still does.
+export function crossOver(player: DraftPlayer, start: Position, fieldWidth = FIELD_WIDTH): DraftPlayer {
+  const isAcross = (player.start.x - fieldWidth / 2) * (start.x - fieldWidth / 2) < 0
+  if (!isAcross) return movePlayer(player, start, fieldWidth)
+  const turn = (points: Position[]) =>
+    points.map(({ x, y }) =>
+      snapToField({ x: start.x - (x - player.start.x), y: start.y + y - player.start.y }, undefined, fieldWidth),
+    )
+  return {
+    ...player,
+    start,
+    points: turn(player.points),
+    option: player.option && { ...player.option, points: turn(player.option.points) },
+  }
+}
+
+export type MotionKind = 'across' | 'jet' | 'short'
+
+// Room a player needs beside a teammate, in yards.
+const SPACE = 2.2
+
+// Puts a player in motion, starting from where he lines up. With no kind, he goes back there.
+export function setMotion(
+  player: DraftPlayer,
+  kind: MotionKind | null,
+  players: DraftPlayer[],
+  fieldWidth = FIELD_WIDTH,
+): DraftPlayer {
+  const from = player.motion ?? player.start
+  const home = { x: from.x, y: from.y }
+  if (!kind) return { ...crossOver(player, home, fieldWidth), motion: undefined }
+  const middle = fieldWidth / 2
+  const inside = from.x < middle ? 1 : -1
+  // Off the line, since a man on it has to stay set.
+  const y = Math.min(from.y, -1)
+  let to =
+    kind === 'across' ? { x: fieldWidth - from.x, y }
+    : kind === 'jet' ? { x: middle - inside * 3.5, y: Math.min(y, -3) }
+    : { x: from.x + inside * 6, y }
+  const isTaken = () =>
+    players.some((other) => other.id !== player.id && other.side === player.side && distance(other.start, to) < SPACE)
+  // Someone's there already, so he stops a little closer to the ball.
+  for (let i = 0; i < 6 && kind !== 'jet' && isTaken(); i++) to = { x: to.x + (to.x < middle ? 1.5 : -1.5), y }
+  return {
+    ...crossOver(player, snapToField(to, undefined, fieldWidth), fieldWidth),
+    motion: { ...home, fast: kind === 'jet' },
+  }
+}
+
+// The player as if his option were his only assignment, so it can be drawn the same way.
+export const asOption = (player: DraftPlayer): DraftPlayer =>
+  player.option ? { ...player, points: player.option.points, pathType: player.option.pathType } : player
+
+// Puts what was drawn that way back in its place.
+export const fromOption = (player: DraftPlayer, drawn: DraftPlayer): DraftPlayer =>
+  player.option
+    ? { ...player, option: { ...player.option, points: drawn.points, pathType: drawn.pathType } }
+    : player
+
+// The whole play the other way around.
+export function flipPlayers(players: DraftPlayer[], fieldWidth = FIELD_WIDTH): DraftPlayer[] {
+  const flip = <T extends Position>(at: T): T => ({ ...at, x: Math.round((fieldWidth - at.x) * 100) / 100 })
+  return players.map((player) => ({
+    ...player,
+    start: flip(player.start),
+    points: player.points.map(flip),
+    zone: player.zone && flip(player.zone),
+    motion: player.motion && flip(player.motion),
+    option: player.option && { ...player.option, points: player.option.points.map(flip) },
+  }))
 }
 
 export function movePoint(player: DraftPlayer, index: number, to: Position): DraftPlayer {
@@ -151,12 +226,13 @@ export function handleOf(player: DraftPlayer, front: number, fieldWidth = FIELD_
   return { x: end.x + (end.x < fieldWidth / 2 ? HANDLE : -HANDLE), y: Math.min(end.y, front - EDGE) }
 }
 
-// A player, his zone, the handle that adds to his path, or one of his path's points.
-export type Part = 'start' | 'zone' | 'handle' | number
+// A player, his zone, where his motion begins, the handle that adds to his path, or one of his path's points.
+export type Part = 'start' | 'zone' | 'motion' | 'handle' | number
 export type Target = { player: DraftPlayer; part: Part }
 
 export function positionOf({ player, part }: Target, handle: Position | null): Position {
   if (part === 'zone') return player.zone ?? player.start
+  if (part === 'motion') return player.motion ?? player.start
   if (part === 'handle') return handle ?? player.start
   return part === 'start' ? player.start : player.points[part]
 }
@@ -182,6 +258,7 @@ export function findTarget(
   const selected = players.find((player) => player.id === selectedId)
   selected?.points.forEach((point, part) => consider(point, { player: selected, part }))
   if (selected?.job === 'zone' && selected.zone) consider(selected.zone, { player: selected, part: 'zone' })
+  if (selected?.motion) consider(selected.motion, { player: selected, part: 'motion' })
   if (selected && handle) consider(handle, { player: selected, part: 'handle' })
   return best
 }
@@ -207,7 +284,7 @@ export function findZone(
 const lastIdOf = (players: DraftPlayer[]) =>
   Math.max(0, ...players.map((player) => Number(player.id.slice(1)) || 0))
 
-type LinedUp = Pick<DraftPlayer, 'label' | 'group' | 'start' | 'job' | 'zone'> & Partial<DraftPlayer>
+export type LinedUp = Pick<DraftPlayer, 'label' | 'group' | 'start' | 'job' | 'zone'> & Partial<DraftPlayer>
 
 // Adds a whole group at once, each with an id of his own.
 export function addLineUp(players: DraftPlayer[], group: LinedUp[]): DraftPlayer[] {
@@ -284,6 +361,7 @@ export function draftToPlay(draft: Draft): Play {
     fieldWidth,
     description: description.trim() || undefined,
     hotReceiver: players.find((player) => player.hot)?.id,
+    ballCarrier: players.find((player) => player.carries && player.side === 'offense')?.id,
     rushers: hasJobs ? players.filter(rushes).map((player) => player.id) : undefined,
     players: players.map((player) => ({
       id: player.id,
@@ -292,10 +370,26 @@ export function draftToPlay(draft: Draft): Play {
       group: player.group,
       pathType: player.pathType,
       covers: player.job === 'man' ? 'man' : player.job === 'zone' ? player.zone : undefined,
+      job: player.note?.trim() || undefined,
       start: player.start,
+      motion: timedMotion(player),
       path: timedPath(player),
+      option: player.option && {
+        when: player.option.when,
+        read: player.option.read.trim() || undefined,
+        pathType: player.option.pathType,
+        path: timedPath(asOption(player)),
+      },
     })),
   }
+}
+
+function timedMotion({ motion, start }: DraftPlayer): Player['motion'] {
+  if (!motion) return undefined
+  const { x, y, fast } = motion
+  const seconds = pathLength(motionPath(motion, start)) / MOTION_SPEED[fast ? 'fast' : 'jog']
+  // Dragged back to where he started, so there's nothing to do.
+  return seconds > 0.05 ? { x, y, seconds: Math.round(seconds * 100) / 100 } : undefined
 }
 
 // A defender's job in the editor's terms.
@@ -319,6 +413,8 @@ export function playToDraft(play: Play, id: string): Draft {
   const side: Side = play.category === 'defense' ? 'defense' : 'offense'
   return {
     ...newDraft(id, undefined, play.category),
+    teamSize: play.teamSize ?? DEFAULT_LEAGUE.playersPerSide,
+    fieldWidth: play.fieldWidth ?? DEFAULT_LEAGUE.fieldWidth,
     name: `${play.name} copy`.slice(0, 40),
     description: (play.description ?? '').slice(0, 100),
     players: addLineUp(
@@ -334,6 +430,7 @@ export function playToDraft(play: Play, id: string): Draft {
           pathType: player.pathType ?? 'route',
           speed: speedOf(player),
           hot: player.id === play.hotReceiver,
+          ...(player.id === play.ballCarrier && { carries: true }),
           ...defenderJob(player, play),
         })),
     ),

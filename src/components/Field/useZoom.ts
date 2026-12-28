@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { View } from '../../engine/coords'
 import { MAX_ZOOM, panView, zoomOf, zoomView } from '../../engine/zoom'
 
@@ -21,6 +21,15 @@ export function useZoom(whole: View, { panWithOne = false, onTakeOver }: ZoomOpt
   const [view, setView] = useState(whole)
   // Fingers move more often than React renders, so the latest view is kept here too.
   const latest = useRef(whole)
+  // A different field, so any zoom on the last one means nothing.
+  const [shown, setShown] = useState(whole)
+  if (shown !== whole) {
+    setShown(whole)
+    setView(whole)
+  }
+  useLayoutEffect(() => {
+    latest.current = whole
+  }, [whole])
   const pointers = useRef(new Map<number, Point>())
   const takenOver = useRef(false)
   const start = useRef<Point>({ x: 0, y: 0 })
