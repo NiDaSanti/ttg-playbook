@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardPen, Pencil, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardPen, Copy, Pencil, Trash2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
@@ -100,6 +100,11 @@ export function PlayPage() {
         {play.category !== 'special-teams' && (
           <Link className={ui.iconButton} to={`/game-day?log=${play.id}`} aria-label="Log result">
             <ClipboardPen size={20} aria-hidden />
+          </Link>
+        )}
+        {!draft && (
+          <Link className={ui.iconButton} to={`/plays/new?from=${play.id}`} aria-label="Copy and edit">
+            <Copy size={20} aria-hidden />
           </Link>
         )}
         {draft && (

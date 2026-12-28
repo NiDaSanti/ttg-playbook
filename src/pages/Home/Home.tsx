@@ -57,6 +57,22 @@ export function Home() {
           <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
         </Link>
       </PageHeader>
+      <section className={`night ${styles.hero}`} aria-label="Start here">
+        <div className={styles.heroText}>
+          <p className={styles.slogan}>
+            Trained <span>To Go</span>
+          </p>
+          <p className={styles.pitch}>Draw it, run it, and see who comes open before you call it.</p>
+          <div className={styles.heroButtons}>
+            <Link className={`${ui.button} ${ui.primary}`} to="/game-day">
+              Start game day
+            </Link>
+            <Link className={ui.button} to="/plays">
+              Open the playbook
+            </Link>
+          </div>
+        </div>
+      </section>
       <main className={styles.page}>
         <section className={styles.team} aria-labelledby="team">
           <h2 id="team" className={styles.heading}>

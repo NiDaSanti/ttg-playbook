@@ -112,7 +112,11 @@ function carrierOf(play: Play, offense: Player[]): Player | undefined {
 }
 
 function isRusher(player: Player, play: Play): boolean {
-  if (play.rushers) return play.rushers.includes(player.id)
+  return play.rushers ? play.rushers.includes(player.id) : rushesByPath(player)
+}
+
+// For a drawn defender nobody gave a job: rushing is read from where his path ends.
+export function rushesByPath(player: Pick<Player, 'group' | 'path'>): boolean {
   const end = player.path.at(-1)
   return end ? end.y < 1 || (player.group === 'DL' && end.y < 3) : player.group === 'DL'
 }

@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayDiagram } from '../../components/PlayDiagram/PlayDiagram'
+import { ScoreBug } from '../../components/ScoreBug/ScoreBug'
 import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
 import { playsFor } from '../../data/book'
@@ -134,6 +135,7 @@ export function GameDay() {
       />
       <main className={styles.page}>
         <section className={styles.panel} aria-label="Situation">
+          <ScoreBug side={side} down={downName(now)} redZone={now.redZone} />
           <div className={styles.topTabs}>{tabs}</div>
           <DownPicker value={now} onChange={(value) => go({ now: value })} />
           <LookPicker

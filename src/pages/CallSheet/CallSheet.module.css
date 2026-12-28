@@ -39,6 +39,7 @@
 
 .name {
   overflow: hidden;
+  padding-right: 0.16em;
   font-size: 22px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -69,15 +70,16 @@
 .answers strong {
   overflow: hidden;
   font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
+  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .call {
   color: var(--color-on-accent);
-  background: var(--color-accent);
+  background: linear-gradient(#ff9440, #f2660a);
 }
 
 .avoid {
@@ -91,7 +93,7 @@
   }
 
   .call:hover {
-    background: color-mix(in srgb, var(--color-accent) 85%, white);
+    filter: brightness(1.08);
   }
 }
 

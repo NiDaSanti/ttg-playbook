@@ -90,8 +90,11 @@ function defenseJob(start: Position, end: Position, middle: Middle): string {
 // What a player does on this play. Built-in plays say it themselves. For a
 // coach's own play it's read from the drawing.
 export function jobOf(player: Player, play: Play): string {
-  const { id, group, side, pathType, start, path, job } = player
+  const { id, group, side, pathType, start, path, job, covers } = player
   if (job) return job
+  if (side === 'defense' && play.rushers?.includes(id)) return 'Rush the quarterback.'
+  if (covers === 'man') return 'Man coverage. Stay with your receiver.'
+  if (covers) return defenseJob(start, covers, middleOf(play))
   if (side === 'defense') return defenseJob(start, path.at(-1) ?? start, middleOf(play))
   if (pathType === 'block') return blockJob(player)
   const moves = pathLength(path) < 1 ? '' : describePath(path, middleOf(play))

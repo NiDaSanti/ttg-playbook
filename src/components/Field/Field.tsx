@@ -1,4 +1,5 @@
 import { useId, type ComponentProps } from 'react'
+import turf from '../../assets/turf.webp'
 import { FIELD_WIDTH, toSvg, type View } from '../../engine/coords'
 import { useLeague } from '../../store/league'
 import styles from './Field.module.css'
@@ -13,6 +14,8 @@ const APRON = 80
 // The ball sits on the offense's own 40, so the painted numbers have a place.
 const BALL_ON = 40
 const NUMBERS_FROM_SIDELINE = 8
+// How much field one copy of the grass picture covers, in yards.
+const TURF = 14
 
 const yards = Array.from({ length: BACK + FRONT - 1 }, (_, i) => i + 1 - BACK)
 const lines = yards.filter((yard) => yard % 5 === 0)
@@ -51,6 +54,7 @@ export function Field({
     fieldWidth - 0.5 - TICK,
   ]
   const lightId = useId()
+  const turfId = useId()
   // Small drawings run edge to edge instead of showing out of bounds.
   const left = simple ? -APRON : 0
   const width = fieldWidth - left * 2
@@ -62,6 +66,9 @@ export function Field({
       role="group"
       aria-label="Football field"
     >
+      <pattern id={turfId} width={TURF} height={TURF} patternUnits="userSpaceOnUse">
+        <image href={turf} width={TURF} height={TURF} preserveAspectRatio="none" />
+      </pattern>
       <rect
         className={styles.apron}
         x={-APRON}
@@ -70,6 +77,18 @@ export function Field({
         height={height}
       />
       <rect className={styles.surface} x={left} y={top} width={width} height={height} />
+      <rect
+        x={-APRON}
+        y={top}
+        width={fieldWidth + APRON * 2}
+        height={height}
+        fill={`url(#${turfId})`}
+        className={styles.grass}
+      />
+      {!simple &&
+        [-APRON, fieldWidth].map((x) => (
+          <rect key={x} className={styles.outside} x={x} y={top} width={APRON} height={height} />
+        ))}
       {/* Every other 5 yards is shaded, like a mowed field. */}
       {lines
         .filter((yard) => yard % 10 === 0)
@@ -91,12 +110,12 @@ export function Field({
             gradientUnits="userSpaceOnUse"
             cx={fieldWidth / 2}
             cy={toSvg({ x: 0, y: 6 }).y}
-            r={38}
+            r={46}
           >
-            <stop className={styles.light} offset="0" stopOpacity="0.38" />
-            <stop className={styles.light} offset="1" stopOpacity="0" />
+            <stop className={styles.light} offset="0" stopOpacity="0.2" />
+            <stop className={styles.light} offset="0.45" stopOpacity="0.06" />
+            <stop className={styles.dusk} offset="1" stopOpacity="0.42" />
           </radialGradient>
-          <rect y={top} width={fieldWidth} height={height} fill={`url(#${lightId})`} />
           {isFull && numbers.map(({ yard, number }) =>
             // Each number faces its own sideline.
             [NUMBERS_FROM_SIDELINE, fieldWidth - NUMBERS_FROM_SIDELINE].map((x, i) => (
@@ -139,7 +158,17 @@ export function Field({
       {!simple && (
         <path
           className={styles.sideline}
-          d={`M0 ${top}v${height}M${fieldWidth} ${top}v${height}`}
+          d={`M-0.9 ${top}v${height}M${fieldWidth + 0.9} ${top}v${height}`}
+        />
+      )}
+      {/* The light falls on the paint too. */}
+      {!simple && (
+        <rect
+          x={-APRON}
+          y={top}
+          width={fieldWidth + APRON * 2}
+          height={height}
+          fill={`url(#${lightId})`}
         />
       )}
       {children}

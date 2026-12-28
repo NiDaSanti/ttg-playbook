@@ -3,6 +3,7 @@
 @import '@fontsource/saira-semi-condensed/latin-600.css';
 @import '@fontsource/saira-condensed/latin-600.css';
 @import '@fontsource/saira-condensed/latin-700.css';
+@import '@fontsource/saira-condensed/latin-800.css';
 @import './theme.css';
 
 *,
@@ -33,9 +34,15 @@ h1,
 h2,
 h3 {
   font-family: var(--font-heading);
-  font-weight: 600;
+  font-weight: 800;
+  font-style: italic;
   line-height: 1.1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.015em;
+  text-transform: uppercase;
+}
+
+.night {
+  color: var(--color-text);
 }
 
 a {

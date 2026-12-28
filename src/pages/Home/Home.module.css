@@ -1,3 +1,53 @@
+/* The stadium at night, in both themes. */
+.hero {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 380px;
+  background:
+    linear-gradient(transparent 55%, rgb(4 7 10 / 85%)),
+    linear-gradient(90deg, rgb(4 7 10 / 72%), transparent 62%),
+    url('../../assets/stadium.webp') 72% 60% / cover;
+}
+
+.heroText {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 16px 60px;
+}
+
+.slogan {
+  margin-left: -0.09em;
+  font-family: var(--font-heading);
+  font-size: clamp(54px, 9vw, 104px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.88;
+  text-transform: uppercase;
+  text-shadow: 0 4px 22px rgb(0 0 0 / 65%);
+}
+
+.slogan span {
+  color: var(--color-accent);
+}
+
+.pitch {
+  max-width: 34ch;
+  margin-top: 14px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 90%);
+}
+
+.heroButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
 .page {
   display: grid;
   gap: 28px;
@@ -34,8 +84,10 @@
   margin-left: 6px;
   font-family: var(--font-body);
   font-size: 14px;
+  font-style: normal;
   font-weight: 400;
   letter-spacing: 0;
+  text-transform: none;
   color: var(--color-muted);
 }
 
@@ -46,9 +98,10 @@
   gap: 1px;
   overflow: hidden;
   margin: 0;
-  border: 1px solid var(--color-border);
+  border: 1px solid #000;
   border-radius: var(--radius);
-  background: var(--color-border);
+  background: #2a333d;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 40%);
 }
 
 .tile {
@@ -58,13 +111,15 @@
   gap: 6px;
   min-width: 0;
   padding: 14px 16px;
-  background: var(--color-surface);
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 5%) 0.8px, transparent 1.2px) 0 0 / 4px 4px,
+    linear-gradient(#10161c, #06090c);
 }
 
 .tile dt {
   font-size: 14px;
   line-height: 1.3;
-  color: var(--color-muted);
+  color: #b4c0cb;
 }
 
 .tile dd {
@@ -77,14 +132,16 @@
 
 .tile strong {
   font-family: var(--font-heading);
-  font-size: 40px;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffc23a;
+  text-shadow: 0 0 16px rgb(255 170 30 / 45%);
 }
 
 .tile dd span {
   font-size: 14px;
-  color: var(--color-muted);
+  color: #b4c0cb;
 }
 
 .doors {
@@ -114,14 +171,16 @@
   align-content: center;
   aspect-ratio: 53.3 / 35;
   overflow: hidden;
-  color: var(--color-ink-muted);
-  background: var(--color-paper);
+  color: var(--color-muted);
+  background: #0b2612;
 }
 
 /* Nothing drawn yet. */
 .blank {
-  color: var(--color-muted);
-  background: var(--color-surface-raised);
+  color: #d8e2da;
+  background:
+    linear-gradient(rgb(2 10 5 / 72%), rgb(2 10 5 / 72%)),
+    url('../../assets/turf.webp') 0 0 / 220px;
 }
 
 .cover > svg {
@@ -140,14 +199,16 @@
   align-items: baseline;
   justify-content: space-between;
   font-family: var(--font-heading);
-  font-size: 21px;
-  font-weight: 600;
+  font-size: 23px;
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
   line-height: 1.25;
 }
 
 .doorCount {
-  font-size: 24px;
-  font-weight: 700;
+  font-size: 26px;
+  color: var(--color-accent-text);
 }
 
 .doorSections {
@@ -165,8 +226,9 @@
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: linear-gradient(var(--color-surface-raised), var(--color-surface) 90px);
 }
 
 .panelTitle {
@@ -309,8 +371,16 @@
 }
 
 @media (min-width: 700px) and (min-height: 501px) {
+  .hero {
+    min-height: min(56vh, 560px);
+  }
+
+  .heroText {
+    padding: 40px 28px 84px;
+  }
+
   .page {
-    gap: 26px;
+    gap: 32px;
     padding: 22px 28px calc(48px + env(safe-area-inset-bottom));
   }
 
@@ -320,7 +390,7 @@
   }
 
   .tile strong {
-    font-size: 46px;
+    font-size: 58px;
   }
 
   .panels {
@@ -336,6 +406,10 @@
 
 /* A phone on its side: everything swipes sideways, nothing scrolls down. */
 @media (orientation: landscape) and (max-height: 500px) {
+  .hero {
+    display: none;
+  }
+
   .page {
     display: flex;
     gap: 18px;

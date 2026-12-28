@@ -104,9 +104,12 @@
   padding: 0 4px;
   min-height: 40px;
   border: 0;
-  border-radius: 5px;
-  font-size: 15px;
-  font-weight: 600;
+  border-radius: 2px;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   color: var(--color-muted);
   background: transparent;
   cursor: pointer;
@@ -114,22 +117,40 @@
 }
 
 .segments button[aria-pressed='true'] {
-  color: var(--color-text);
-  background: var(--color-border);
+  color: var(--color-bg);
+  background: var(--color-text);
 }
 
 .toolsHeader {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   align-items: center;
-  justify-content: space-between;
   min-height: 44px;
 }
 
-.hotButton {
-  margin: 0 auto 0 10px;
+.toolsHeader button {
+  gap: 6px;
+  padding: 0 11px;
 }
 
-.hotButton[aria-pressed='true'] {
+.done {
+  margin-left: auto;
+}
+
+.formation {
+  min-width: 0;
+  max-width: 150px;
+  padding: 0 10px;
+  font-family: inherit;
+}
+
+.formation option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.toggle[aria-pressed='true'] {
   color: var(--color-on-accent);
   background: var(--color-accent);
 }
@@ -145,6 +166,7 @@
 }
 
 .count {
+  margin-right: auto;
   font-size: 14px;
   color: var(--color-muted);
 }
@@ -190,6 +212,20 @@
   fill: var(--color-route);
   stroke: var(--color-player-fill);
   stroke-width: 0.12;
+}
+
+.plus circle {
+  fill: var(--color-first-down);
+}
+
+.plus path {
+  stroke: var(--color-player-fill);
+  stroke-width: 0.22;
+  stroke-linecap: round;
+}
+
+.plus.on circle {
+  fill: var(--color-accent);
 }
 
 /* Tablets and computers: the field takes the whole screen except one docked
@@ -296,6 +332,7 @@
 
   /* Sits on top of the field, and lets taps through to it. */
   .editor .hint {
+    position: relative;
     grid-area: canvas;
     align-self: start;
     min-height: 0;
@@ -316,6 +353,7 @@
   .name,
   .label,
   .tools .toolsHeader button,
+  .formation,
   .positions button,
   .actions button {
     min-height: 36px;

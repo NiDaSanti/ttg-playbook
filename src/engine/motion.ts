@@ -1,7 +1,18 @@
 import type { Play, Player, Position } from '../types/play'
 
-// Where a player is `time` seconds after the snap.
-export function positionAt({ start, path }: Pick<Player, 'start' | 'path'>, time: number): Position {
+// Where a player is `time` seconds after the snap. Before the snap, time is negative.
+export function positionAt(
+  { start, motion, path }: Pick<Player, 'start' | 'motion' | 'path'>,
+  time: number,
+): Position {
+  if (motion && time < 0) {
+    // He waits at his first spot, then arrives at his start right at the snap.
+    const progress = Math.max(0, 1 + time / motion.seconds)
+    return {
+      x: motion.x + (start.x - motion.x) * progress,
+      y: motion.y + (start.y - motion.y) * progress,
+    }
+  }
   const next = path.findIndex((point) => point.time > time)
   if (next === 0 || path.length === 0) return start
   if (next === -1) {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#07100b" />
+    <meta name="theme-color" content="#0a0e13" />
     <meta name="description" content="Animated football plays from T.T.G, Trained To Go." />
     <script>
       // Picks the colors before anything is drawn, so it never flashes. See src/store/theme.ts.
@@ -13,10 +13,10 @@
         try {
           theme = localStorage.getItem('ttg-theme')
         } catch {}
-        if (theme !== 'light' && theme !== 'dark') {
+        if (theme === 'device') {
           theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
         }
-        document.documentElement.dataset.theme = theme
+        document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
       }
     </script>
     <title>T.T.G Playbook</title>

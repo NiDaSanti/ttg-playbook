@@ -4,6 +4,9 @@ import { categorySchema, groupSchema, positionSchema, sideSchema } from './play'
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
 
+// What a defender does: go after the ball, follow a receiver, or cover an area.
+export const defenderJobSchema = z.enum(['rush', 'man', 'zone'])
+
 export const draftPlayerSchema = z.object({
   id: z.string().min(1),
   label: z.string(),
@@ -16,6 +19,9 @@ export const draftPlayerSchema = z.object({
   speed: speedSchema,
   // Defaults here and below keep plays saved before these existed.
   hot: z.boolean().default(false),
+  job: defenderJobSchema.optional(),
+  // The middle of his zone. Kept when the job changes, in case it changes back.
+  zone: positionSchema.optional(),
 })
 
 export const draftSchema = z.object({
@@ -30,5 +36,6 @@ export const draftSchema = z.object({
 })
 
 export type Speed = z.infer<typeof speedSchema>
+export type DefenderJob = z.infer<typeof defenderJobSchema>
 export type DraftPlayer = z.infer<typeof draftPlayerSchema>
 export type Draft = z.infer<typeof draftSchema>

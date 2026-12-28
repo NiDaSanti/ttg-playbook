@@ -1,4 +1,4 @@
-import { ArrowLeft, Flame, Play as PlayIcon, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Check, Flame, Pencil, Play as PlayIcon, Trash2, Undo2, X } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useBlocker } from 'react-router'
@@ -9,32 +9,51 @@ import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
+import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
-import { screenToField, standardView, toSvg } from '../../engine/coords'
+import { VIEW_FRONT, screenToField, standardView, toSvg } from '../../engine/coords'
 import {
   GROUPS,
   countSide,
   draftToPlay,
   findTarget,
+  findZone,
+  giveJob,
+  handleOf,
   isSamePosition,
   movePlayer,
   movePoint,
+  moveZone,
+  pointsOf,
+  positionOf,
   snapToField,
   type Target,
 } from '../../engine/draft'
 import { CATEGORIES } from '../../data/book'
+import { formationsFor, lineUpIn } from '../../data/formations'
 import { editorReducer, startEditing } from '../../engine/editor'
+import { zonesOf } from '../../engine/zones'
 import type { Draft, DraftPlayer } from '../../types/draft'
-import { canBeHot, type Group, type Position } from '../../types/play'
+import { canBeHot, type Group, type Position, type Side } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
 import styles from './PlayEditor.module.css'
 
-// How close a tap must be to grab something, in yards. Wider when a tap can't
-// also mean "put something here".
-const GRAB_RADIUS = 1.3
-const SELECT_RADIUS = 3
+// How close a tap must be to grab something. In pixels, the size of a fingertip or a
+// mouse's aim, so it doesn't shrink with the field. While a tap puts something down,
+// it's in yards and tight, so a guard can go right next to the center.
+const REACH = { touch: 24, mouse: 14 }
+const PLACING_REACH = 1.3
+// How far a finger slides, in pixels, before a tap becomes a drag.
+const DRAG_START = 6
 
-type Drag = Target & { from: Position; last: Position; moved: boolean }
+type Drag = Target & {
+  from: Position
+  // Where it was when it was grabbed.
+  origin: Position
+  last: Position
+  pressed: { x: number; y: number }
+  moved: boolean
+}
 
 type PlayEditorProps = {
   draft: Draft
@@ -49,6 +68,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const [initial] = useState(opened)
   const [{ draft, selectedId, past }, dispatch] = useReducer(editorReducer, initial, startEditing)
   const [adding, setAdding] = useState<Group | null>(null)
+  // Taps add to the selected player's path. Otherwise a tap only selects.
+  const [drawing, setDrawing] = useState(false)
   const [previewing, setPreviewing] = useState(false)
   const [error, setError] = useState('')
   // Set once, so the field doesn't zoom while a player is being dragged.
@@ -61,6 +82,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   const drag = useRef<Drag | null>(null)
   // Where an empty spot was pressed. Used when the finger lifts, if it wasn't a pinch.
   const press = useRef<Position | null>(null)
+  const isDrawing = drawing && selectedId !== null
   const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, { onTakeOver: dropTouch })
   const saved = useRef(false)
   const nameInput = useRef<HTMLInputElement>(null)
@@ -85,6 +107,9 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   }, [blocker])
 
   const preview = useMemo(() => draftToPlay(draft), [draft])
+  const zones = useMemo(() => zonesOf(preview), [preview])
+  // Kept below the top of the whole field, so it can always be reached.
+  const handle = selected ? handleOf(selected, VIEW_FRONT - whole.y, fieldWidth) : null
 
   // Where the pointer is on the field, and how much of the field is on screen.
   function pointerPosition(event: PointerEvent<SVGSVGElement>) {
@@ -93,6 +118,8 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     const { top, bottom } = field.getBoundingClientRect()
     return {
       at: screenToField(event.clientX, event.clientY, matrix),
+      // Yards to a pixel.
+      scale: 1 / matrix.a,
       visible: {
         back: screenToField(0, bottom, matrix).y,
         front: screenToField(0, top, matrix).y,
@@ -103,31 +130,42 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   function handlePointerDown(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary || event.button !== 0) return
     setError('')
-    const { at, visible } = pointerPosition(event)
-    const radius = adding || selected ? GRAB_RADIUS : SELECT_RADIUS
-    const target = findTarget(players, selectedId, at, radius)
+    const { at, scale, visible } = pointerPosition(event)
+    const placing = adding !== null || isDrawing
+    const reach = placing ? PLACING_REACH : scale * (event.pointerType === 'mouse' ? REACH.mouse : REACH.touch)
+    // A path can go right past a teammate, so only the player being drawn can be grabbed.
+    const target =
+      findTarget(isDrawing && selected ? [selected] : players, selectedId, at, reach, handle) ??
+      (placing ? null : findZone(players, zones, selectedId, at))
 
     if (target) {
-      const { player, pointIndex } = target
-      const last = pointIndex === null ? player.start : player.points[pointIndex]
-      drag.current = { ...target, from: at, last, moved: false }
+      const origin = positionOf(target, handle)
+      const pressed = { x: event.clientX, y: event.clientY }
+      drag.current = { ...target, from: at, origin, last: origin, pressed, moved: false }
       event.currentTarget.setPointerCapture(event.pointerId)
-    } else if (adding || selected) {
+    } else {
       press.current = snapToField(at, visible, fieldWidth)
     }
   }
 
   function select(player: DraftPlayer) {
     setAdding(null)
+    if (player.id !== selectedId) setDrawing(false)
     dispatch({ type: 'select', id: player.id })
+  }
+
+  function deselect() {
+    setDrawing(false)
+    dispatch({ type: 'select', id: null })
   }
 
   function handlePointerMove(event: PointerEvent<SVGSVGElement>) {
     const current = drag.current
     if (!current || !event.isPrimary) return
     const { at, visible } = pointerPosition(event)
-    const { player, pointIndex, from } = current
-    const origin = pointIndex === null ? player.start : player.points[pointIndex]
+    const { player, part, from, origin, pressed } = current
+    const slid = Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y)
+    if (!current.moved && slid < DRAG_START) return
     const to = snapToField(
       { x: origin.x + at.x - from.x, y: origin.y + at.y - from.y },
       visible,
@@ -139,9 +177,13 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
     dispatch({
       type: 'update',
       player:
-        pointIndex === null
+        part === 'start'
           ? movePlayer(player, to, fieldWidth)
-          : movePoint(player, pointIndex, to),
+          : part === 'zone'
+            ? moveZone(player, to)
+            : part === 'handle'
+              ? { ...player, points: [...player.points, to] }
+              : movePoint(player, part, to),
       sameStep: current.moved,
     })
     drag.current = { ...current, last: to, moved: true }
@@ -150,9 +192,13 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
   function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary) return
     const at = press.current
-    if (drag.current && !drag.current.moved) select(drag.current.player)
-    else if (at && adding) dispatch({ type: 'place', group: adding, at })
-    else if (at && selected) dispatch({ type: 'addPoint', at })
+    if (drag.current && !drag.current.moved) {
+      select(drag.current.player)
+      // Tapping the handle instead of dragging it starts drawing by taps.
+      if (drag.current.part === 'handle') setDrawing(true)
+    } else if (at && adding) dispatch({ type: 'place', group: adding, at })
+    else if (at && isDrawing) dispatch({ type: 'addPoint', at })
+    else if (at && selected) deselect()
     drag.current = null
     press.current = null
   }
@@ -166,6 +212,13 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
 
   function change(changes: Partial<DraftPlayer>) {
     if (selected) dispatch({ type: 'update', player: { ...selected, ...changes } })
+  }
+
+  // Replaces that side's players. Undo brings them back.
+  function lineUp(name: string) {
+    setAdding(null)
+    setError('')
+    dispatch({ type: 'setPlayers', players: lineUpIn(players, name, fieldWidth) })
   }
 
   function save() {
@@ -211,11 +264,17 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
 
   const hint = adding
     ? `Tap the field to place a ${adding}.`
-    : selected
-      ? 'Tap the field to draw the path. Drag the player or a point to move it.'
-      : players.length > 0
-        ? 'Tap a player to draw a route or block.'
-        : 'Pick a position below, then tap the field to place a player.'
+    : isDrawing
+      ? 'Tap the field to add to the path. Press Draw again when it’s done.'
+      : selected?.job === 'zone'
+        ? 'Drag the bubble to where he covers. Tap an empty spot when you’re done.'
+        : selected
+          ? 'Drag the + to draw his path. Drag him, or a point, to move it.'
+          : players.length > 0
+            ? 'Tap a player to give him a path or a job. Drag to move him.'
+            : formationsFor('offense', teamSize).length > 0
+              ? 'Pick a formation to start from, or place players one at a time.'
+              : 'Pick a position below, then tap the field to place a player.'
 
   return (
     <>
@@ -303,15 +362,24 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
             onPointerUp={handlePointerUp}
             onPointerCancel={dropTouch}
           >
+            {zones.map((zone) => (
+              <ZoneBubble
+                key={zone.playerId}
+                zone={zone}
+                picked={zone.playerId === selectedId}
+                quiet={selected !== undefined && zone.playerId !== selectedId}
+              />
+            ))}
             {players.map((player) => (
               <Route
                 key={player.id}
-                path={[player.start, ...player.points]}
+                path={[player.start, ...pointsOf(player)]}
                 type={player.pathType}
                 watch={player.hot}
               />
             ))}
             {selected && <Selection player={selected} />}
+            {handle && <Handle at={handle} on={isDrawing} />}
             {players.map((player) => (
               <PlayerMarker key={player.id} player={player} watch={player.hot} />
             ))}
@@ -339,7 +407,6 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
           <div className={styles.tools}>
             <div className={styles.toolsHeader}>
               <label className={styles.playerLabel}>
-                <h2>Player</h2>
                 <input
                   className={styles.label}
                   aria-label="Player label"
@@ -348,10 +415,19 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                   onChange={(event) => change({ label: event.target.value })}
                 />
               </label>
+              <button
+                type="button"
+                className={`${ui.button} ${styles.toggle}`}
+                aria-label="Draw path"
+                aria-pressed={drawing}
+                onClick={() => setDrawing(!drawing)}
+              >
+                <Pencil size={18} aria-hidden /> Draw
+              </button>
               {canBeHot(selected.group, teamSize) && (
                 <button
                   type="button"
-                  className={`${ui.button} ${styles.hotButton}`}
+                  className={`${ui.button} ${styles.toggle}`}
                   aria-label="Hot receiver"
                   aria-pressed={selected.hot}
                   onClick={() => dispatch({ type: 'toggleHot' })}
@@ -361,27 +437,45 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
               )}
               <button
                 type="button"
-                className={ui.button}
-                onClick={() => dispatch({ type: 'select', id: null })}
+                className={`${ui.button} ${styles.done}`}
+                onClick={deselect}
               >
-                Done
+                <Check size={18} aria-hidden /> Done
               </button>
             </div>
-            <div className={styles.setting}>
-              <span>Path</span>
-              <div className={styles.segments} role="group" aria-label="Path">
-                {(['route', 'block'] as const).map((pathType) => (
-                  <button
-                    key={pathType}
-                    type="button"
-                    aria-pressed={selected.pathType === pathType}
-                    onClick={() => change({ pathType })}
-                  >
-                    {pathType === 'route' ? 'Route' : 'Block'}
-                  </button>
-                ))}
+            {selected.side === 'offense' ? (
+              <div className={styles.setting}>
+                <span>Path</span>
+                <div className={styles.segments} role="group" aria-label="Path">
+                  {(['route', 'block'] as const).map((pathType) => (
+                    <button
+                      key={pathType}
+                      type="button"
+                      aria-pressed={selected.pathType === pathType}
+                      onClick={() => change({ pathType })}
+                    >
+                      {pathType === 'route' ? 'Route' : 'Block'}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className={styles.setting}>
+                <span>Job</span>
+                <div className={styles.segments} role="group" aria-label="Job">
+                  {(['rush', 'man', 'zone'] as const).map((job) => (
+                    <button
+                      key={job}
+                      type="button"
+                      aria-pressed={selected.job === job}
+                      onClick={() => change(giveJob(selected, job, fieldWidth))}
+                    >
+                      {job[0].toUpperCase() + job.slice(1)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className={styles.setting}>
               <span>Speed</span>
               <div className={styles.segments} role="group" aria-label="Speed">
@@ -424,6 +518,7 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
                   <span className={styles.count}>
                     {countSide(players, side)} of {teamSize}
                   </span>
+                  <FormationPicker side={side} teamSize={teamSize} onPick={lineUp} />
                 </div>
                 <div className={styles.positions}>
                   {GROUPS[side].map((group) => (
@@ -445,6 +540,40 @@ export function PlayEditor({ draft: opened, onSave, onSaved, onClose }: PlayEdit
         )}
       </main>
     </>
+  )
+}
+
+type FormationPickerProps = { side: Side; teamSize: number; onPick: (name: string) => void }
+
+// The phone's own list. It always reads "Formation", since players can be moved after.
+function FormationPicker({ side, teamSize, onPick }: FormationPickerProps) {
+  const formations = formationsFor(side, teamSize)
+  if (formations.length === 0) return null
+  return (
+    <select
+      className={`${ui.button} ${styles.formation}`}
+      aria-label={`Line up the ${side}`}
+      value=""
+      onChange={(event) => onPick(event.target.value)}
+    >
+      <option value="" disabled>
+        Formation…
+      </option>
+      {formations.map(({ name }) => (
+        <option key={name}>{name}</option>
+      ))}
+    </select>
+  )
+}
+
+// The + that adds to a path: drag it, or tap it and then tap along the path.
+function Handle({ at, on }: { at: Position; on: boolean }) {
+  const { x, y } = toSvg(at)
+  return (
+    <g className={`${styles.plus} ${on ? styles.on : ''}`} data-handle transform={`translate(${x} ${y})`}>
+      <circle r={0.9} />
+      <path d="M-0.45 0 H0.45 M0 -0.45 V0.45" />
+    </g>
   )
 }
 

@@ -14,7 +14,7 @@ type PageHeaderProps = {
 
 export function PageHeader({ start, title, subtitle, info, children }: PageHeaderProps) {
   return (
-    <header className={styles.header}>
+    <header className={`night ${styles.header}`}>
       <div className={styles.inner}>
         {start}
         <div className={styles.titles}>

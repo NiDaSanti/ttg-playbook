@@ -1,0 +1,43 @@
+/* Sizes are in yards. */
+.zone {
+  --zone: var(--color-zone-short);
+}
+
+.flat {
+  --zone: var(--color-zone-flat);
+}
+
+.short {
+  --zone: var(--color-zone-short);
+}
+
+.deep {
+  --zone: var(--color-zone-deep);
+}
+
+.area {
+  fill: var(--zone);
+  fill-opacity: 0.2;
+  stroke: var(--zone);
+  stroke-width: 0.14;
+  stroke-opacity: 0.8;
+}
+
+.picked .area {
+  fill-opacity: 0.4;
+  stroke-width: 0.25;
+}
+
+.name {
+  fill: var(--zone);
+  font-family: var(--font-body);
+  font-size: 1.05px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+}
+
+.quiet {
+  opacity: 0.3;
+}

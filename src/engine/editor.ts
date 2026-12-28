@@ -15,6 +15,8 @@ export type EditorAction =
   | { type: 'addPoint'; at: Position }
   // `sameStep` folds a whole drag into one undo step.
   | { type: 'update'; player: DraftPlayer; sameStep?: boolean }
+  // Everyone at once, for a formation.
+  | { type: 'setPlayers'; players: DraftPlayer[] }
   | { type: 'removePlayer' }
   // Only one player can be hot, so this turns the others off.
   | { type: 'toggleHot' }
@@ -60,6 +62,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         players.map((p) => (p.id === action.player.id ? action.player : p)),
         action.sameStep,
       )
+    case 'setPlayers':
+      return withPlayers(state, action.players)
     case 'removePlayer':
       if (selectedId === null) return state
       return {

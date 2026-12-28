@@ -32,6 +32,13 @@ describe('positionAt', () => {
   })
 })
 
+test('a player in motion reaches his start at the snap', () => {
+  const mover = { ...player, motion: { x: 4, y: 0, seconds: 2 } }
+  expect(positionAt(mover, -5)).toEqual({ x: 4, y: 0 })
+  expect(positionAt(mover, -1)).toEqual({ x: 6, y: 0 })
+  expect(positionAt(mover, 0)).toEqual({ x: 8, y: 0 })
+})
+
 test('playDuration is the latest path time', () => {
   const still = { ...player, id: 'c', path: [] }
   const play = { id: 'p', version: 1, name: 'P', category: 'offense' as const, players: [still, player] }

@@ -1,63 +1,87 @@
-/* Every color and font in the app. The dark theme is a night game: dark stadium,
-   lit turf, and the colors painted on it. The light theme is further down.
+/* Every color and font in the app. The look is a night game on TV: a dark stadium, real
+   grass under the lights, and the graphics drawn over it. The light theme is a day game.
    Placeholder values until Los picks the finals. */
-:root {
+
+/* `night` keeps part of a page dark in both themes, like the bars around the field. */
+:root,
+.night {
   color-scheme: dark;
 
   /* App */
-  --color-bg: #07100b;
-  --color-surface: #0e1a13;
-  --color-surface-raised: #17271d;
-  --color-border: #243a2c;
-  --color-text: #f3f8f4;
-  --color-muted: #9fb3a6;
+  --color-bg: #070a0e;
+  --color-surface: #111820;
+  --color-surface-raised: #1d2731;
+  --color-border: #2c3946;
+  --color-text: #f4f7fa;
+  --color-muted: #a3b1be;
   /* Pylon orange. */
   --color-accent: #ff7a1a;
   --color-on-accent: #1a0a00;
   /* Orange words. */
-  --color-accent-text: #ff7a1a;
+  --color-accent-text: #ff8a33;
   --color-focus: #ffd23f;
   /* The choice that's on. */
   --color-selected: #ffd23f;
-  --color-on-selected: #07100b;
+  --color-on-selected: #0b0f14;
   /* Calls that worked. */
-  --color-good: #3f9a63;
+  --color-good: #35a660;
+  /* The edge of a panel that catches the light. */
+  --sheen: rgb(255 255 255 / 7%);
 
-  /* Field, the same in both themes so plays always look alike. */
-  --color-field: #14502f;
-  --color-field-band: #185a36;
-  --color-field-light: #3f9a63;
-  --color-field-line: #7fae91;
-  --color-field-number: #a8cdb6;
-  --color-on-field: #f3f8f4;
+  /* The play sheet */
+  --color-paper: #111820;
+  --color-paper-line: #2c3946;
+  --color-ink: #f4f7fa;
+  --color-ink-muted: #a3b1be;
+  --color-ink-watch: #ff8a33;
+}
+
+/* The same in both themes. */
+:root {
+  --color-bar: #0a0e13;
+
+  /* Field */
+  --color-field: #1c5a2a;
+  /* The darker mowed strips, over the grass. */
+  --color-field-band: rgb(0 12 4 / 24%);
+  --color-field-light: #fff6dc;
+  --color-field-line: #eef3ee;
+  --color-field-number: #f2f5f1;
+  --color-on-field: #f4f7fa;
   /* Out of bounds. */
-  --color-field-apron: #0d3a22;
-  --color-sideline: #dfeae3;
+  --color-field-apron: #123a1c;
+  --color-sideline: #eef2ee;
   /* The lines TV draws on the field. */
-  --color-scrimmage: #5cb8ff;
+  --color-scrimmage: #3aa0ff;
   --color-first-down: #ffd23f;
+
+  /* Uniforms. Ours are the light ones. */
+  --color-home: #f3f5f7;
+  --color-home-letter: #10161d;
+  --color-home-helmet: #1b222b;
+  --color-home-stripe: #ff7a1a;
+  --color-away: #17305c;
+  --color-away-letter: #ffffff;
+  --color-away-helmet: #b9c3cd;
+  --color-away-stripe: #8fb2e8;
 
   /* Players and their paths */
   --color-player: #ffffff;
-  --color-player-fill: #0b2416;
-  --color-ball: #8a4a20;
-  --color-route: #f3f8f4;
-  --color-block: #a9c9b5;
+  --color-player-fill: #0b1510;
+  --color-ball: #7a3d1a;
+  --color-route: #ffffff;
+  --color-block: #c9d6cd;
   /* Only for who to watch, so the eye goes there first. */
   --color-watch: #ff8a33;
-
-  /* The printed page */
-  --color-paper: #f6f8f5;
-  --color-paper-line: #d3dbd4;
-  --color-ink: #14201a;
-  --color-ink-muted: #56645b;
-  --color-ink-block: #7d8b82;
-  --color-ink-watch: #c8470b;
+  /* Zone coverage, by depth. */
+  --color-zone-flat: #ff9ecb;
+  --color-zone-short: #5fe0cf;
+  --color-zone-deep: #c3aeff;
 
   --font-heading: 'Saira Condensed', system-ui, sans-serif;
   --font-body: 'Saira Semi Condensed', system-ui, sans-serif;
 
-  --radius: 10px;
+  --radius: 4px;
 
   --header-height: 64px;
 }
@@ -66,19 +90,24 @@
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --color-bg: #e7ede8;
-  --color-surface: #f7faf7;
-  --color-surface-raised: #d8e1da;
-  --color-border: #bccabf;
-  --color-text: #0f1d15;
-  --color-muted: #425247;
+  --color-bg: #dde3e9;
+  --color-surface: #f8fafc;
+  --color-surface-raised: #cbd4dc;
+  --color-border: #b1bdc8;
+  --color-text: #0c1218;
+  --color-muted: #435160;
   --color-accent-text: #b03c05;
   --color-focus: #0b57b0;
-  --color-selected: #14502f;
+  --color-selected: #14202c;
   --color-on-selected: #ffffff;
-  --color-good: #2b7a4b;
+  --color-good: #1f7a43;
+  --sheen: rgb(255 255 255 / 80%);
 
   --color-paper: #ffffff;
+  --color-paper-line: #ccd5dd;
+  --color-ink: #0c1218;
+  --color-ink-muted: #4a5866;
+  --color-ink-watch: #c0420a;
 }
 
 /* A phone on its side. Height is precious. */

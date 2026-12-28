@@ -5,10 +5,12 @@ import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { Route } from '../../components/Route/Route'
+import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import { toTransform, viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
 import { jobOf, positionName } from '../../engine/jobs'
 import type { Matchup } from '../../engine/matchup'
+import { zonesOf } from '../../engine/zones'
 import { useMyPosition } from '../../store/myPosition'
 import type { Play, Player } from '../../types/play'
 import { usePlayback } from './usePlayback'
@@ -74,6 +76,7 @@ export function PlayViewer({
     (a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)),
   )
   const opponents = play.players.filter((player) => player.side === opponentSide)
+  const zones = useMemo(() => zonesOf(play), [play])
   const { mine, pick } = useMyPosition()
   const me = taught.find((player) => player.id === mine?.id && player.label === mine.label)
   const press = useRef<{ x: number; y: number }>(null)
@@ -116,13 +119,20 @@ export function PlayViewer({
   const whole = useMemo(
     () => {
       const around = viewAround(
-        play.players.flatMap(({ start, path }) => [start, ...path]),
+        [
+          ...play.players.flatMap(({ start, path }) => [start, ...path]),
+          // The edges of each zone, so no bubble is cut off. The view adds its own room at the sides.
+          ...zones.flatMap(({ center, rx, ry }) => [
+            { x: center.x - rx + 2.5, y: center.y + ry },
+            { x: center.x + rx - 2.5, y: center.y + ry },
+          ]),
+        ],
         play.fieldWidth,
       )
       if (!matchup) return around
       return { ...around, y: around.y - RESULT_ROOM, height: around.height + RESULT_ROOM }
     },
-    [play, matchup],
+    [play, matchup, zones],
   )
   const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, {
     panWithOne: true,
@@ -165,6 +175,16 @@ export function PlayViewer({
           )}
         </div>
         <Field view={view} fieldWidth={play.fieldWidth}>
+          {/* Under everything else. They come and go with the defense. */}
+          {(routeSide === 'defense' || showOpponents) &&
+            zones.map((zone) => (
+              <ZoneBubble
+                key={zone.playerId}
+                zone={zone}
+                picked={zone.playerId === me?.id}
+                quiet={routeSide === 'defense' && me !== undefined && zone.playerId !== me.id}
+              />
+            ))}
           {routes.map((player) => (
             <Route
               key={player.id}
@@ -181,8 +201,9 @@ export function PlayViewer({
           {taught.map(renderMarker)}
           {ball && (
             <g ref={ballMarker} data-ball transform={toTransform(ball.start)}>
-              <ellipse className={styles.ball} rx={0.62} ry={0.4} />
-              <path className={styles.laces} d="M-0.25 0 H0.25" />
+              <ellipse className={styles.ballShadow} cx={0.14} cy={0.2} rx={0.62} ry={0.36} />
+              <path className={styles.ball} d="M-0.7 0 Q-0.36 -0.42 0 -0.42 Q0.36 -0.42 0.7 0 Q0.36 0.42 0 0.42 Q-0.36 0.42 -0.7 0 Z" />
+              <path className={styles.laces} d="M-0.42 -0.29 V0.29 M0.42 -0.29 V0.29 M-0.22 -0.08 H0.22 M-0.14 -0.17 V0.01 M0 -0.17 V0.01 M0.14 -0.17 V0.01" />
             </g>
           )}
         </Field>
@@ -190,7 +211,7 @@ export function PlayViewer({
         <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} />
       </div>
 
-      <div className={styles.dock}>
+      <div className={`night ${styles.dock}`}>
         <div className={styles.timeline}>
           <span className={styles.time}>
             <span ref={clock}>0.0</span> / {duration.toFixed(1)}s

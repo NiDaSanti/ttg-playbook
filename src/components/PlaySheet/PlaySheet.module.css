@@ -35,8 +35,8 @@
 .facts dd {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 22px;
+  font-weight: 700;
   line-height: 1.15;
 }
 
@@ -55,7 +55,7 @@
   min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--color-ink);
-  border-radius: 16px;
+  border-radius: var(--radius);
   font-size: 13px;
   font-weight: 600;
   background: transparent;
@@ -181,16 +181,11 @@
   }
 }
 
-/* On its side: the sheet stands beside the field, punched for a binder. */
+/* On its side: the sheet stands beside the field. */
 @media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) {
   .sheet {
     min-height: 100%;
-    padding: 16px 16px 14px 40px;
-    background:
-      radial-gradient(circle at 18px 12%, var(--color-bg) 7px, transparent 7.5px),
-      radial-gradient(circle at 18px 50%, var(--color-bg) 7px, transparent 7.5px),
-      radial-gradient(circle at 18px 88%, var(--color-bg) 7px, transparent 7.5px),
-      var(--color-paper);
+    padding: 16px 18px 14px 20px;
   }
 
   .jobs {

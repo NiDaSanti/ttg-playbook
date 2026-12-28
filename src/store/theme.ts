@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-// index.html reads this too, so the page opens in the right colors.
+// Night unless a coach picks something else. index.html reads this too, so the page opens in the right colors.
 const KEY = 'ttg-theme'
 
 export const THEMES = ['device', 'light', 'dark'] as const
@@ -11,9 +11,9 @@ const deviceIsLight = window.matchMedia('(prefers-color-scheme: light)')
 function read(): Theme {
   try {
     const saved = localStorage.getItem(KEY)
-    return THEMES.find((theme) => theme === saved) ?? 'device'
+    return THEMES.find((theme) => theme === saved) ?? 'dark'
   } catch {
-    return 'device'
+    return 'dark'
   }
 }
 
@@ -24,7 +24,7 @@ function paint(theme: Theme) {
   // Colors the browser's own bars to match.
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-bg').trim())
+    ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--color-bar').trim())
 }
 
 type ThemeStore = {

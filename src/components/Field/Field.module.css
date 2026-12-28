@@ -16,6 +16,20 @@
   fill: var(--color-field-band);
 }
 
+/* Over the flat colors, so the mowing still shows through. */
+.grass {
+  opacity: var(--grass, 1);
+}
+
+.outside {
+  fill: #02060a;
+  opacity: 0.45;
+}
+
+.dusk {
+  stop-color: #01060a;
+}
+
 .light {
   stop-color: var(--color-field-light);
 }
@@ -27,22 +41,22 @@
 .sideline {
   fill: none;
   stroke: var(--color-field-line);
-  stroke-width: 0.1;
+  stroke-width: 0.13;
 }
 
 .line {
-  opacity: 0.6;
+  opacity: var(--line-opacity, 0.72);
 }
 
 .number {
   fill: var(--color-field-number);
   font-family: var(--font-heading);
-  font-size: 2.8px;
-  font-weight: 700;
+  font-size: 3.3px;
+  font-weight: 800;
   letter-spacing: 0.3px;
   text-anchor: middle;
   dominant-baseline: central;
-  opacity: 0.3;
+  opacity: 0.62;
   user-select: none;
 }
 
@@ -64,5 +78,6 @@
 
 .sideline {
   stroke: var(--color-sideline);
-  stroke-width: 0.35;
+  stroke-width: 1.8;
+  opacity: 0.88;
 }

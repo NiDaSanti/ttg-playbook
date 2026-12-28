@@ -25,6 +25,8 @@ export const playerSchema = z
     // of a zone. Lets the defense react to any play.
     covers: z.union([z.literal('man'), positionSchema]).optional(),
     start: positionSchema,
+    // Field motion: how long it takes to reach the start position.
+    motion: z.object({ x, y, seconds: z.number().positive() }).optional(),
     // How the path is drawn. Left out means a route.
     pathType: z.enum(['route', 'block']).optional(),
     // Empty means the player stands still.

@@ -2,16 +2,19 @@
   position: relative;
   display: block;
   overflow: hidden;
-  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
   color: var(--color-ink);
   background: var(--color-paper);
   touch-action: manipulation;
-  transition: box-shadow 150ms;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 22%);
+  transition: transform 150ms, box-shadow 150ms;
 }
 
 @media (hover: hover) {
   .card:hover {
-    box-shadow: 0 0 0 3px var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent), 0 12px 26px rgb(0 0 0 / 40%);
+    transform: translateY(-2px);
   }
 }
 
@@ -27,8 +30,10 @@
 .name {
   padding-top: 8px;
   font-family: var(--font-heading);
-  font-size: 19px;
-  font-weight: 600;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
   line-height: 1.2;
 }
 
@@ -46,8 +51,9 @@
   bottom: 10px;
   font-family: var(--font-heading);
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
+  color: var(--color-accent-text);
 }
 
 @media (orientation: landscape) and (max-height: 500px) {

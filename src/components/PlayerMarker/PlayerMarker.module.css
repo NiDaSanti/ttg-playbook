@@ -1,46 +1,109 @@
-/* Sizes are in yards. */
+/* Sizes are in yards. Players are drawn about twice life size, to be seen from this high. */
 .offense {
-  fill: var(--color-player-fill);
-  stroke: var(--color-player);
-  stroke-width: 0.13;
-}
-
-.offense.watch {
-  fill: var(--color-watch);
-  stroke: var(--color-watch);
+  --jersey: var(--color-home);
+  --letter: var(--color-home-letter);
+  --helmet: var(--color-home-helmet);
+  --stripe: var(--color-home-stripe);
 }
 
 .defense {
+  --jersey: var(--color-away);
+  --letter: var(--color-away-letter);
+  --helmet: var(--color-away-helmet);
+  --stripe: var(--color-away-stripe);
+}
+
+.shadow {
+  fill: #000;
+  opacity: 0.36;
+}
+
+.shoe {
+  fill: #0c0f12;
+}
+
+.sleeve {
   fill: none;
-  stroke: var(--color-player);
-  stroke-width: 0.24;
+  stroke: var(--jersey);
+  stroke-width: 0.3;
   stroke-linecap: round;
 }
 
-.defense.watch {
-  stroke: var(--color-watch);
+.glove {
+  fill: #14181c;
+}
+
+.jersey {
+  fill: var(--jersey);
+  stroke: rgb(0 0 0 / 55%);
+  stroke-width: 0.06;
+}
+
+.trim {
+  fill: none;
+  stroke: var(--stripe);
+  stroke-width: 0.1;
+}
+
+.shine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.09;
+  stroke-linecap: round;
+  opacity: 0.4;
+}
+
+.helmet {
+  fill: var(--helmet);
+  stroke: rgb(0 0 0 / 60%);
+  stroke-width: 0.05;
+}
+
+.stripe {
+  stroke: var(--stripe);
+  stroke-width: 0.12;
+}
+
+.gleam {
+  fill: #fff;
+  opacity: 0.55;
+}
+
+.mask {
+  fill: none;
+  stroke: #cfd6dc;
+  stroke-width: 0.07;
+  stroke-linecap: round;
 }
 
 .label {
-  fill: var(--color-player);
-  font-family: var(--font-body);
-  font-size: 1.1px;
-  font-weight: 600;
+  fill: var(--letter);
+  paint-order: stroke;
+  stroke: var(--jersey);
+  stroke-width: 0.2;
+  stroke-linejoin: round;
+  font-family: var(--font-heading);
+  font-size: 1.16px;
+  font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
   user-select: none;
-}
-
-.label.onWatch {
-  fill: var(--color-on-accent);
 }
 
 .quiet {
   opacity: 0.35;
 }
 
+/* Light on the grass around him. */
 .ring {
-  fill: none;
+  fill: var(--color-watch);
+  fill-opacity: 0.32;
+  stroke: var(--color-watch);
+  stroke-width: 0.2;
+}
+
+.ring.picked {
+  fill: var(--color-first-down);
+  fill-opacity: 0.32;
   stroke: var(--color-first-down);
-  stroke-width: 0.22;
 }

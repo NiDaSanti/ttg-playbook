@@ -5,7 +5,7 @@ import styles from './PlayerMarker.module.css'
 
 type PlayerMarkerProps = {
   player: Pick<Player, 'id' | 'label' | 'side' | 'start'>
-  // Drawn in the highlight color.
+  // Lit up in the highlight color.
   watch?: boolean
   // Someone else's position is being studied.
   quiet?: boolean
@@ -15,18 +15,38 @@ type PlayerMarkerProps = {
   ref?: Ref<SVGGElement>
 }
 
+// A player from above, like a camera over the field. The body turns with his run (see
+// usePlayback). His letter stays upright so it can always be read.
 export function PlayerMarker({ player, watch = false, quiet = false, picked = false, ref }: PlayerMarkerProps) {
   const isOffense = player.side === 'offense'
   return (
     <g ref={ref} data-player={player.id} transform={toTransform(player.start)}>
-      <g className={quiet ? styles.quiet : undefined}>
-        {picked && <circle className={styles.ring} r={1.5} />}
-        {isOffense ? (
-          <circle className={`${styles.offense} ${watch ? styles.watch : ''}`} r={0.86} />
-        ) : (
-          <path className={`${styles.defense} ${watch ? styles.watch : ''}`} d="M-0.6 -0.6 L0.6 0.6 M0.6 -0.6 L-0.6 0.6" />
+      <g className={`${isOffense ? styles.offense : styles.defense} ${quiet ? styles.quiet : ''}`}>
+        <ellipse className={styles.shadow} cx={0.22} cy={0.3} rx={1.08} ry={0.86} />
+        {(watch || picked) && (
+          <circle className={`${styles.ring} ${picked ? styles.picked : ''}`} r={1.42} />
         )}
-        <text className={`${styles.label} ${watch && isOffense ? styles.onWatch : ''}`} y={isOffense ? 0 : -1.5}>
+        <g data-body transform={`rotate(${isOffense ? 0 : 180})`}>
+          <ellipse data-foot className={styles.shoe} cx={-0.36} cy={0.12} rx={0.17} ry={0.34} />
+          <ellipse data-foot className={styles.shoe} cx={0.36} cy={0.12} rx={0.17} ry={0.34} />
+          {/* Arms, reaching a little forward. */}
+          <path className={styles.sleeve} d="M-0.8 0.02 Q-1.04 -0.22 -0.86 -0.5 M0.8 0.02 Q1.04 -0.22 0.86 -0.5" />
+          <circle className={styles.glove} cx={-0.84} cy={-0.56} r={0.14} />
+          <circle className={styles.glove} cx={0.84} cy={-0.56} r={0.14} />
+          {/* Shoulder pads under the jersey. */}
+          <path
+            className={styles.jersey}
+            d="M-0.97 0.06 C-0.99 -0.3 -0.62 -0.46 -0.3 -0.42 H0.3 C0.62 -0.46 0.99 -0.3 0.97 0.06 C0.95 0.46 0.6 0.66 0 0.68 C-0.6 0.66 -0.95 0.46 -0.97 0.06 Z"
+          />
+          <path className={styles.trim} d="M-0.86 -0.14 Q-0.72 0.1 -0.82 0.4 M0.86 -0.14 Q0.72 0.1 0.82 0.4" />
+          <path className={styles.shine} d="M-0.78 -0.2 Q-0.5 -0.37 -0.28 -0.33 M0.28 -0.33 Q0.5 -0.37 0.78 -0.2" />
+          {/* The helmet and its face mask. */}
+          <path className={styles.mask} d="M-0.3 -0.74 Q0 -1.14 0.3 -0.74 M-0.13 -0.98 V-0.8 M0.13 -0.98 V-0.8" />
+          <ellipse className={styles.helmet} cx={0} cy={-0.54} rx={0.4} ry={0.43} />
+          <path className={styles.stripe} d="M0 -0.95 V-0.13" />
+          <ellipse className={styles.gleam} cx={-0.15} cy={-0.66} rx={0.09} ry={0.14} />
+        </g>
+        <text className={styles.label} y={isOffense ? 0.27 : -0.22}>
           {player.label}
         </text>
       </g>

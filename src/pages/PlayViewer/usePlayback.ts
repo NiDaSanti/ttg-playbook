@@ -1,8 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toTransform } from '../../engine/coords'
+import { facingAt, turnToward } from '../../engine/facing'
 import { playDuration, positionAt } from '../../engine/motion'
 import type { Ball } from '../../engine/matchup'
 import type { Play } from '../../types/play'
+
+type Body = { element: SVGGElement; body: Element | null; angle: number; feet: Element[] }
+
+// The share of a turn made each frame.
+const TURN = 0.2
+// How quickly feet go back and forth, and how far, in yards.
+const STRIDE = 17
+const REACH = 0.62
 
 // One clock for the whole play. Markers and the timeline move through refs,
 // so React doesn't re-render on each frame.
@@ -10,18 +19,24 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
   const [isPlaying, setIsPlaying] = useState(startsPlaying)
   const [isSlow, setIsSlow] = useState(false)
   const time = useRef(0)
-  const markers = useRef(new Map<string, SVGGElement>())
+  const markers = useRef(new Map<string, Body>())
   const ballMarker = useRef<SVGGElement>(null)
   const progress = useRef<HTMLDivElement>(null)
   const slider = useRef<HTMLInputElement>(null)
   const clock = useRef<HTMLSpanElement>(null)
   const duration = playDuration(play)
 
-  const draw = useCallback(() => {
+  // While it plays, bodies turn over a few frames. Otherwise they face the right way at once.
+  const draw = useCallback((isRunning = false) => {
     for (const player of play.players) {
-      markers.current
-        .get(player.id)
-        ?.setAttribute('transform', toTransform(positionAt(player, time.current)))
+      const marker = markers.current.get(player.id)
+      if (!marker) continue
+      marker.element.setAttribute('transform', toTransform(positionAt(player, time.current)))
+      const { angle, speed } = facingAt(player, time.current)
+      marker.angle = turnToward(marker.angle, angle, isRunning ? TURN : 1)
+      marker.body?.setAttribute('transform', `rotate(${marker.angle.toFixed(1)})`)
+      const step = Math.sin(time.current * STRIDE) * Math.min(1, speed / 6) * REACH
+      marker.feet.forEach((foot, i) => foot.setAttribute('cy', (0.12 + (i ? step : -step)).toFixed(2)))
     }
     if (ball) {
       ballMarker.current?.setAttribute('transform', toTransform(positionAt(ball, time.current)))
@@ -43,7 +58,7 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
       const elapsed = last === undefined ? 0 : (Math.min(now - last, 100) / 1000) * (isSlow ? 0.5 : 1)
       last = now
       time.current = Math.min(duration, time.current + elapsed)
-      draw()
+      draw(true)
       if (time.current < duration) frame = requestAnimationFrame(tick)
       else setIsPlaying(false)
     }
@@ -71,8 +86,11 @@ export function usePlayback(play: Play, ball?: Ball, startsPlaying = false) {
   }
 
   const registerMarker = useCallback((id: string, element: SVGGElement | null) => {
-    if (element) markers.current.set(id, element)
-    else markers.current.delete(id)
+    if (element) {
+      const body = element.querySelector('[data-body]')
+      const angle = Number(/rotate\((-?[\d.]+)/.exec(body?.getAttribute('transform') ?? '')?.[1] ?? 0)
+      markers.current.set(id, { element, body, angle, feet: [...element.querySelectorAll('[data-foot]')] })
+    } else markers.current.delete(id)
   }, [])
 
   return {
