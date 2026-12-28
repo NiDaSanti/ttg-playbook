@@ -8,7 +8,7 @@ import { playsFor } from '../../data/book'
 import { FORMATS, WIDTHS, formatOf } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
-import { THEMES, useTheme, type Theme } from '../../store/theme'
+import { LOOKS, THEMES, useTheme, type Look, type Theme } from '../../store/theme'
 import type { League } from '../../types/league'
 import styles from './Settings.module.css'
 
@@ -18,11 +18,16 @@ const THEME_NAMES: Record<Theme, string> = {
   dark: 'Dark',
 }
 
+const LOOK_NAMES: Record<Look, string> = {
+  future: 'Future',
+  classic: 'Windows 2000',
+}
+
 // The rules the team plays by, and how the app looks. Every change is saved right away.
 export function Settings() {
   const { league, change } = useLeague()
   const drafts = useCustomPlays((state) => state.drafts)
-  const { theme, choose } = useTheme()
+  const { theme, choose, look, chooseLook } = useTheme()
   const [failed, setFailed] = useState(false)
   const update = (changes: Partial<League>) => setFailed(!change(changes))
 
@@ -34,12 +39,12 @@ export function Settings() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
+          <Link className={ui.iconButton} to="/" aria-label="Dashboard">
             <ArrowLeft aria-hidden />
           </Link>
         }
         title="Settings"
-        subtitle="Your league and colors"
+        subtitle="Your league and how it looks"
       />
       <main className={styles.page}>
         <div className={styles.presets} role="group" aria-label="Type of football">
@@ -98,9 +103,23 @@ export function Settings() {
                 }`}
           </p>
         </div>
-        <div className={styles.colors} role="group" aria-label="Colors">
-          <h2 className={styles.label}>Colors</h2>
-          <div className={`${styles.widths} ${styles.themes}`}>
+        <div className={styles.colors}>
+          <h2 id="look" className={styles.label}>Look</h2>
+          <div className={`${styles.widths} ${styles.looks}`} role="group" aria-labelledby="look">
+            {LOOKS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className={styles.choice}
+                aria-pressed={option === look}
+                onClick={() => setFailed(!chooseLook(option))}
+              >
+                {LOOK_NAMES[option]}
+              </button>
+            ))}
+          </div>
+          <h2 id="colors" className={styles.label}>Colors</h2>
+          <div className={`${styles.widths} ${styles.themes}`} role="group" aria-labelledby="colors">
             {THEMES.map((option) => (
               <button
                 key={option}

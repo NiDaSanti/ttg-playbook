@@ -103,7 +103,7 @@ export function PlayList() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
+          <Link className={ui.iconButton} to="/" aria-label="Dashboard">
             <ArrowLeft aria-hidden />
           </Link>
         }

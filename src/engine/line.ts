@@ -111,9 +111,12 @@ export function techniquesOf(play: Play, isRun: boolean): Map<string, Technique>
   const front = rushers.filter(({ start }) => start.y < 3)
   // Blocking away from the run is a down block, and toward it a reach.
   const carrier = play.players.find(({ id }) => id === play.ballCarrier) ?? play.players.find(({ side, group, path, pathType }) => side === 'offense' && group === 'RB' && pathType !== 'block' && path.length > 0)
-  const heading = Math.sign((carrier?.path.at(-1)?.x ?? middle) - middle)
+  // With no run drawn yet, the run goes where the pulling lineman goes.
+  const shiftOf = ({ start, path }: Player) => (path.at(-1) ?? start).x - start.x
+  const isRunDrawn = carrier !== undefined && pathLength(carrier.path) > 0
+  const heading = Math.sign(isRunDrawn ? carrier.path.at(-1)!.x - middle : (line.map(shiftOf).find((x) => Math.abs(x) > 4) ?? 0))
   // Everyone goes the same way in a slide. One man moving over is just following his rusher.
-  const shifts = line.map(({ start, path }) => (path.at(-1) ?? start).x - start.x)
+  const shifts = line.map(shiftOf)
   const isSlide = line.length > 1 && (shifts.every((x) => x > 1) || shifts.every((x) => x < -1))
   const found = new Map<string, Technique>()
   const isEndOf = (list: Player[], { id }: Player, least = 3) => list.length >= least && (id === list[0].id || id === list.at(-1)!.id)

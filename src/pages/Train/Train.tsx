@@ -26,7 +26,7 @@ export function Train() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={only ? `/plays/${only.id}` : '/'} aria-label={only ? `Back to ${only.name}` : 'Dashboard'}>
+          <Link className={ui.iconButton} to={only ? `/plays/${only.id}` : '/'} aria-label={only ? `Back to ${only.name}` : 'Dashboard'}>
             <ArrowLeft aria-hidden />
           </Link>
         }

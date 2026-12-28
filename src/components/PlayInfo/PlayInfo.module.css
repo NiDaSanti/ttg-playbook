@@ -1,3 +1,11 @@
+/* On a title bar, which is blue in both themes. */
+header > * > * > .info,
+header > * > * > * > .info {
+  --color-text: var(--on-title);
+  --color-muted: color-mix(in srgb, var(--on-title) 80%, transparent);
+  color: var(--on-title);
+}
+
 .info {
   display: flex;
   gap: 8px 16px;
@@ -87,5 +95,16 @@
   .matchups {
     font-size: 12px;
     line-height: 1.25;
+  }
+
+  .description,
+  .matchups {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .matchups {
+    flex-wrap: nowrap;
   }
 }

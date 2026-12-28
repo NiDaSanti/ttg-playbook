@@ -1,3 +1,4 @@
+import { coverCost, describe, findMatches, pairUp } from './pairs'
 import { canBeHot, type Play, type Player, type Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
 import { jobOf } from './jobs'
@@ -49,7 +50,7 @@ export type Rehearsal = {
 
 const STEP = 0.05
 // Yards per second.
-const SPEED = { DL: 5.2, LB: 6, DB: 6.8 }
+export const SPEED = { DL: 5.2, LB: 6, DB: 6.8 }
 const BLOCKER_SPEED = 5.5
 const BALL_SPEED = 20
 // Seconds the longest throw is in the air, and a moment to see the catch.
@@ -69,6 +70,8 @@ const SHOULDERS = 1.6
 const TACKLE = 1
 // How long a blocker keeps a defender out of a run.
 const HOLD = 2.2
+// Two blockers hold him this many times as long.
+const DOUBLE = 1.5
 // How far a blocker goes from his spot to pick up a rusher.
 const BLOCK_REACH = 4.4
 // A receiver with this much room, in yards, is open.
@@ -102,29 +105,6 @@ function steer(mover: Mover, goal: Position, speed: number) {
     y: mover.velocity.y + (wanted.y - mover.velocity.y) * share,
   }
   mover.at = { x: mover.at.x + mover.velocity.x * STEP, y: mover.at.y + mover.velocity.y * STEP }
-}
-
-// Pairs people up so the total distance is smallest, and nobody goes too far.
-function pairUp<A, B>(from: A[], to: B[], cost: (a: A, b: B) => number): Map<A, B> {
-  let best = { pairs: new Map<A, B>(), cost: Infinity }
-  const NOBODY = 100
-  function choose(i: number, used: Set<B>, pairs: [A, B][], total: number) {
-    if (total >= best.cost) return
-    if (i === from.length) {
-      best = { pairs: new Map(pairs), cost: total }
-      return
-    }
-    const options = to
-      .filter((b) => !used.has(b))
-      .map((b) => ({ b, c: cost(from[i], b) }))
-      .filter(({ c }) => c < NOBODY)
-      .sort((a, b) => a.c - b.c)
-      .slice(0, 5)
-    for (const { b, c } of options) choose(i + 1, new Set(used).add(b), [...pairs, [from[i], b]], total + c)
-    choose(i + 1, used, pairs, total + NOBODY)
-  }
-  choose(0, new Set(), [], 0)
-  return best.pairs
 }
 
 // Who runs with the ball, if it's a run. A coach's own play doesn't say, but when only
@@ -200,6 +180,8 @@ type Scene = {
   defensePlay: Play
   receivers: Player[]
   targets: Map<Player, Player>
+  // Blocks the coach picked: the blocker, and who gets blocked.
+  marks: Map<Player, Player>
   carrier?: Player
   quarterback?: Player
 }
@@ -229,7 +211,7 @@ function handoffTime(carrier: Player, quarterback: Player | undefined): number {
 // Everyone plays it out. A rehearsal keeps going after a sack, so a throw in the air at
 // the time can still be judged.
 function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
-  const { offense, defenders, offensePlay, defensePlay, receivers, targets, carrier, quarterback } = scene
+  const { offense, defenders, offensePlay, defensePlay, receivers, targets, marks, carrier, quarterback } = scene
   const isFake = offensePlay.kind === 'play-action'
   const middle = (offensePlay.fieldWidth ?? FIELD_WIDTH) / 2
   const movers = new Map<Player, Mover>([...offense, ...defenders].map((player) => [player, moverOf(player)]))
@@ -251,7 +233,11 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
   )
   const post = (player: Player) => (carrier ? (player.path.at(-1) ?? player.start) : player.start)
   const blockable = carrier ? defenders : defenders.filter((player) => rushers.has(player))
-  const blocks = pairUp(blockers, blockable, (blocker, defender) => {
+  // What the coach picked comes first. In pass protection it only counts if they rush.
+  const picked = [...marks].filter(([blocker, defender]) => blockers.includes(blocker) && blockable.includes(defender))
+  const isPicked = new Set(picked.flat())
+  const isFree = (player: Player) => !isPicked.has(player)
+  const blocks = pairUp(blockers.filter(isFree), blockable.filter(isFree), (blocker, defender) => {
     const isLine = blocker.group === 'OL' || blocker.group === 'TE'
     const reach = blocker.group === 'WR' ? 7 : carrier ? 3.6 : isLine ? BLOCK_REACH : 5
     const d =
@@ -263,7 +249,9 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
   })
   // On a run, anyone who doesn't pull goes straight at his man.
   const pulls = (player: Player) => pathLength(player.path) > 4.8
-  const blockedBy = new Map([...blocks].map(([blocker, defender]) => [defender, blocker]))
+  for (const [blocker, defender] of picked) blocks.set(blocker, defender)
+  const blockersOf = (defender: Player) => [...blocks].flatMap(([blocker, other]) => (other === defender ? [blocker] : []))
+  const holdOf = (defender: Player) => HOLD * (blockersOf(defender).length > 1 ? DOUBLE : 1)
   const contact = new Map<Player, number>()
 
   // A rehearsal goes on long enough for a late throw to come down.
@@ -283,13 +271,11 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       if (carrier && blockers.includes(player) && pulls(player) && !(defender && contact.has(defender))) {
         // A lead blocker takes the first free defender in his way.
         const free = defenders
-          .filter((other) => !blockedBy.has(other) && gap(spot(other), me.at) < 3.2)
+          .filter((other) => blockersOf(other).length === 0 && gap(spot(other), me.at) < 3.2)
           .sort((a, b) => gap(spot(a), me.at) - gap(spot(b), me.at))[0]
         if (free) {
-          if (defender) blockedBy.delete(defender)
           defender = free
           blocks.set(player, free)
-          blockedBy.set(free, player)
         }
       }
       const isNear = defender !== undefined && gap(spot(defender), me.at) < 3.2
@@ -302,7 +288,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
         const held = contact.get(defender)
         // Pass blockers give ground, but never chase upfield.
         const lowest = carrier ? goal : { x: goal.x, y: Math.min(goal.y, Math.max(player.start.y, -0.2)) }
-        if (held === undefined || time - held < HOLD || !carrier) steer(me, lowest, BLOCKER_SPEED)
+        if (held === undefined || time - held < holdOf(defender) || !carrier) steer(me, lowest, BLOCKER_SPEED)
       } else me.at = me.track.length > 1 && gap(me.at, drawn) > 0.6 ? toward(me.at, drawn, 8 * STEP) : drawn
     }
 
@@ -348,10 +334,9 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
         }
       }
 
-      const blocker = blockedBy.get(player)
-      if (blocker && !contact.has(player) && gap(me.at, spot(blocker)) < CONTACT) contact.set(player, time)
+      if (!contact.has(player) && blockersOf(player).some((blocker) => gap(me.at, spot(blocker)) < CONTACT)) contact.set(player, time)
       const since = contact.get(player)
-      const isHeld = since !== undefined && (!carrier || time - since < HOLD)
+      const isHeld = since !== undefined && (!carrier || time - since < holdOf(player))
       if (isHeld) {
         me.velocity = { x: me.velocity.x * 0.7, y: me.velocity.y * 0.7 }
         speed = 0.7
@@ -596,21 +581,34 @@ function sceneOf(offensePlay: Play, defensePlay: Play): Scene {
           path: player.path.map((point) => ({ ...point, x: point.x * stretch })),
         },
   )
-  // Corners take the widest receivers, and linebackers the backs.
-  const assigned = pairUp(
-    scaled.filter(({ covers }) => covers === 'man'),
-    everyone,
-    (defender, receiver) =>
-      Math.abs(defender.start.x - receiver.start.x) +
-      (receiver.group === 'RB' && defender.group === 'DB' ? 4 : 0) +
-      (receiver.group === 'WR' && defender.group === 'LB' ? 2 : 0),
-  )
-  const placed = lineUp(scaled, defensePlay, assigned, receivers.filter(({ start }) => start.y > -4), offensePlay.fieldWidth ?? FIELD_WIDTH).map(
+  const width = offensePlay.fieldWidth ?? FIELD_WIDTH
+  // Both sides drawn on one play, so everyone is exactly who and where the coach said.
+  const isDrawn = offensePlay.id === defensePlay.id
+  const matches = (players: Player[], others: Player[]) => {
+    const exact = new Map(
+      players.flatMap((player) => {
+        const target = isDrawn ? others.find(({ id }) => id === player.takes?.id) : undefined
+        return target ? [[player, target] as const] : []
+      }),
+    )
+    return new Map([...exact, ...findMatches(players.filter((player) => !exact.has(player)), others, width)])
+  }
+  // The coach's matchups first. Whoever is left pairs up by where they stand.
+  const inMan = scaled.filter(({ covers }) => covers === 'man')
+  const picked = matches(inMan, offense.filter(({ group }) => canBeHot(group, offensePlay.teamSize)))
+  const isCovered = new Set(picked.values())
+  const assigned = new Map([
+    ...picked,
+    ...pairUp(inMan.filter((player) => !picked.has(player)), everyone.filter((player) => !isCovered.has(player)), coverCost),
+  ])
+  const blocked = matches(offense.filter(({ takes }) => takes), scaled)
+  const lined = isDrawn ? scaled : lineUp(scaled, defensePlay, assigned, receivers.filter(({ start }) => start.y > -4), width)
+  const placed = lined.map(
     (player, i): Player => {
       // In man, he goes with his receiver's motion. In zone he stays, and that's how you can tell.
       const target = assigned.get(scaled[i])
       if (!target?.motion || target.group === 'RB') return player
-      const x = Math.min(offensePlay.fieldWidth ?? FIELD_WIDTH, Math.max(0, target.motion.x + player.start.x - target.start.x))
+      const x = Math.min(width, Math.max(0, target.motion.x + player.start.x - target.start.x))
       return { ...player, motion: { x, y: player.start.y, seconds: target.motion.seconds } }
     },
   )
@@ -627,19 +625,24 @@ function sceneOf(offensePlay: Play, defensePlay: Play): Scene {
     defensePlay,
     receivers: receivers.filter(({ pathType }) => pathType !== 'block'),
     targets,
+    marks: new Map([...blocked].map(([blocker, defender]) => [blocker, placed[scaled.indexOf(defender)]])),
     carrier: carrierOf(offensePlay, offense),
     quarterback: offense.find(({ group }) => group === 'QB'),
   }
 }
 
 // Everyone, with the paths they ended up running.
-function asPlayed({ offense, defenders, targets, offensePlay, defensePlay }: Scene, take: Take) {
+function asPlayed({ offense, defenders, targets, marks, offensePlay, defensePlay }: Scene, take: Take) {
   const moved = (player: Player): Player => {
     const target = targets.get(player)
     // Read from the drawing, not from what happens here.
-    const job = jobOf(player, player.side === 'offense' ? offensePlay : defensePlay)
+    // It names who they really have here, or nobody if there's nobody like that.
+    const matched = target ?? marks.get(player)
+    const takes = player.takes && matched && describe(matched, [...offense, ...defenders], offensePlay.fieldWidth)
+    const job = jobOf({ ...player, takes }, player.side === 'offense' ? offensePlay : defensePlay)
     return {
       ...player,
+      takes,
       // "Man on F" becomes "Man on H" when that's who lines up there.
       job: target ? job.replace(/^(Man on|Take|Stay with) [A-Z]\b/, `$1 ${target.label}`) : job,
       path: simplify(take.movers.get(player)!.track),
@@ -661,6 +664,11 @@ function outcomeOf({ carrier, quarterback, receivers }: Scene, take: Take, throw
 }
 
 const yards = (n: number) => `${n} yard${n === 1 ? '' : 's'}`
+
+// Yards a run needs to count as a good one.
+const GOOD_RUN = 4
+export const offenseWins = (outcome: Outcome): boolean =>
+  outcome.type === 'open' || (outcome.type === 'run' && outcome.yards >= GOOD_RUN)
 
 // What happened, in a sentence. `offense` and `defense` are the names of the plays.
 export function describeOutcome(outcome: Outcome, offense: string, defense: string): string {

@@ -7,7 +7,7 @@
 
 .parts > div {
   padding-left: 11px;
-  border-left: 3px solid var(--color-accent);
+  border-left: 3px solid var(--glow);
 }
 
 .parts dt {
@@ -21,6 +21,6 @@
 .parts dd {
   max-width: 62ch;
   margin: 1px 0 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.4;
 }

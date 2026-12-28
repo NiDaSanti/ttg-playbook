@@ -125,7 +125,7 @@ export function GameDay() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to="/" aria-label="Dashboard">
+          <Link className={ui.iconButton} to="/" aria-label="Dashboard">
             <ArrowLeft aria-hidden />
           </Link>
         }
@@ -202,7 +202,7 @@ export function GameDay() {
                     </span>
                     <button
                       type="button"
-                      className={`${ui.iconButton} ${ui.plain}`}
+                      className={ui.iconButton}
                       aria-label={`Delete ${result.playName} result`}
                       onClick={() => handleRemove(result)}
                     >

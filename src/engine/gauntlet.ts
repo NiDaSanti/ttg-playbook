@@ -1,12 +1,7 @@
 import type { Play } from '../types/play'
-import { describeOutcome, matchUp, type Matchup, type Outcome } from './matchup'
+import { describeOutcome, matchUp, offenseWins, type Matchup } from './matchup'
 
 export type Test = { opponent: Play; matchup: Matchup; isWin: boolean; text: string }
-
-// Yards a run needs to count as a good one.
-const GOOD_RUN = 4
-
-const offenseWins = (outcome: Outcome) => outcome.type === 'open' || (outcome.type === 'run' && outcome.yards >= GOOD_RUN)
 
 // Runs a play against everything the other side might do. Leaves out any with nothing to judge.
 export function runGauntlet(play: Play, opponents: Play[]): Test[] {

@@ -1,9 +1,9 @@
 .page {
   display: grid;
   gap: 28px;
-  max-width: 860px;
+  max-width: 980px;
   margin: 0 auto;
-  padding: 20px 16px calc(48px + env(safe-area-inset-bottom));
+  padding: 20px 16px calc(48px + var(--safe-bottom));
 }
 
 .presets,
@@ -32,21 +32,22 @@
 .choice {
   min-height: 48px;
   padding: 0 6px;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius);
-  font-family: var(--font-heading);
-  font-size: 18px;
+  font-family: var(--font-body);
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
-  background: var(--color-surface);
+  background: var(--face);
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
 }
 
 .choice[aria-pressed='true'] {
-  border-color: var(--color-selected);
   color: var(--color-on-selected);
   background: var(--color-selected);
+  box-shadow: var(--pressed), var(--halo);
 }
 
 .widths {
@@ -60,15 +61,46 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.looks {
+  grid-template-columns: 1fr 1fr;
+}
+
+.looks + .label {
+  margin-top: 16px;
+}
+
 .note {
   font-size: 15px;
   color: var(--color-muted);
 }
 
+/* Ten in one column would push the rest off a phone's screen. */
+@media (max-width: 599px) {
+  .presets {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .presets .label {
+    grid-column: 1 / -1;
+  }
+}
+
+/* A panel with its name set into the edge. */
+@media (min-height: 501px) {
+  .presets,
+  .rules,
+  .colors {
+    padding: 16px;
+    border-radius: var(--radius);
+    background: var(--panel);
+    box-shadow: var(--raised), 0 0 0 1px var(--rim);
+  }
+}
+
 @media (min-width: 600px) {
   .page {
     grid-template-columns: 240px minmax(0, 1fr);
-    gap: 40px;
+    gap: 20px;
     padding-top: 28px;
   }
 
@@ -78,6 +110,7 @@
 
   .colors {
     grid-column: 2;
+    align-self: start;
   }
 }
 
@@ -99,12 +132,18 @@
     grid-column: 1 / -1;
   }
 
+  /* The look and the colors side by side, under the rest. */
   .colors {
-    grid-area: 2 / 1;
+    display: grid;
+    grid-area: 2 / 1 / auto / span 2;
+    grid-template: auto auto / 1fr 1fr;
+    grid-auto-flow: column;
+    gap: 0 28px;
+    align-content: start;
   }
 
   .rules {
-    grid-area: 1 / 2 / span 2;
+    grid-area: 1 / 2;
     gap: 6px;
   }
 
@@ -114,11 +153,23 @@
 
   .choice {
     min-height: 40px;
-    font-size: 14px;
+    font-size: 12px;
+  }
+
+  .looks + .label {
+    margin-top: 0;
   }
 
   .note {
     font-size: 12px;
     line-height: 1.3;
+  }
+}
+
+@media (min-height: 501px) {
+  :global([data-look='future']) :is(.presets, .rules, .colors) {
+    padding: 22px;
+    border-top: 0;
+    border-radius: 22px;
   }
 }

@@ -170,7 +170,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
     <>
       <PageHeader
         start={
-          <button type="button" className={`${ui.iconButton} ${ui.plain}`} aria-label="Stop practicing" onClick={onClose}>
+          <button type="button" className={ui.iconButton} aria-label="Stop practicing" onClick={onClose}>
             <X aria-hidden />
           </button>
         }

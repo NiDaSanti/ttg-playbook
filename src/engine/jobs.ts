@@ -24,7 +24,8 @@ const NAMES: Record<Group, { any: string; byLabel?: Record<string, string> }> = 
 }
 
 // "Left tackle", "Mike", "Receiver". Left and right are as you see the field.
-export function positionName({ group, label, start }: Player, teammates: Player[]): string {
+type Named = Pick<Player, 'group' | 'label' | 'start'>
+export function positionName({ group, label, start }: Named, teammates: Named[]): string {
   const name = NAMES[group].byLabel?.[label] ?? NAMES[group].any
   const twin = teammates.find(
     (other) => other.group === group && other.label === label && other.start.x !== start.x,
@@ -111,15 +112,23 @@ export function readName({ when, read }: Pick<NonNullable<Player['option']>, 'wh
 }
 
 function mainJob(player: Player, play: Play): string {
-  const { id, group, side, pathType, start, path, job, covers } = player
+  const { id, group, side, pathType, start, path, job, covers, takes } = player
   if (job) return job
   if (side === 'defense' && play.rushers?.includes(id)) {
     const technique = techniquesOf(play, false).get(id)
     return technique ? `${technique}. ${HOW[technique]}` : 'Rush the quarterback.'
   }
-  if (covers === 'man') return 'Man coverage. Stay with your receiver.'
+  if (covers === 'man') {
+    return takes
+      ? `Man coverage on ${takes.label}. Stay with ${takes.label} wherever ${takes.label} goes.`
+      : 'Man coverage. Stay with your receiver.'
+  }
   if (covers) return defenseJob(start, covers, middleOf(play))
   if (side === 'defense') return defenseJob(start, path.at(-1) ?? start, middleOf(play))
+  if (takes && (pathType === 'block' || (group === 'OL' && path.length === 0))) {
+    const how = path.length > 0 ? blockJob(player) : play.ballCarrier ? 'Get your hands inside and drive them out of the way.' : 'Stay between them and the quarterback.'
+    return `Your block: ${takes.name}. ${how}`
+  }
   if (pathType === 'block' && (group !== 'OL' || path.length > 0)) return blockJob(player)
   const moves = pathLength(path) < 1 ? '' : describePath(path, middleOf(play))
   if (id === play.ballCarrier) return `Take the ball${moves && `, ${moves}`}.`

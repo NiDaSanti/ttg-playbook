@@ -2,7 +2,7 @@
 .editor {
   display: grid;
   grid-template: 'canvas' auto 'bar' auto 'panel' minmax(0, 1fr) / minmax(0, 1fr);
-  height: calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top));
+  height: var(--room);
 }
 
 /* Looks like the title until it's tapped. */
@@ -11,7 +11,7 @@
   min-height: 44px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-bottom-color: rgb(255 255 255 / 22%);
+  border-bottom-color: color-mix(in srgb, var(--on-title) 34%, transparent);
   border-radius: 2px;
   font: inherit;
   font-size: 24px;
@@ -23,11 +23,11 @@
 }
 
 .name::placeholder {
-  color: var(--color-muted);
+  color: color-mix(in srgb, var(--on-title) 70%, transparent);
 }
 
 .name:hover {
-  border-bottom-color: var(--color-text);
+  border-bottom-color: var(--on-title);
 }
 
 .canvas {
@@ -59,14 +59,15 @@
   align-items: center;
   min-height: 56px;
   padding: 6px 10px;
-  border: solid #000;
-  border-width: 1px 0;
-  background: linear-gradient(var(--color-surface-raised), var(--color-surface));
+  border: 0;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 var(--edge-light), inset 0 -1px 0 var(--edge-dark);
 }
 
 .group {
   display: flex;
   flex: none;
+  gap: 4px;
 }
 
 .group button {
@@ -77,9 +78,10 @@
   padding: 0;
   border: 0;
   border-radius: var(--radius);
-  background: transparent;
+  background: var(--face);
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
 }
 
 .group button:disabled {
@@ -89,7 +91,7 @@
 
 @media (hover: hover) {
   .group button:hover:not(:disabled) {
-    background: var(--color-border);
+    filter: brightness(1.15);
   }
 }
 
@@ -171,7 +173,7 @@
 /* A phone on its side. */
 @media (orientation: landscape) and (max-height: 500px) {
   .editor {
-    --field-height: calc(100dvh - var(--header-height) - 47px);
+    --field-height: calc(var(--room) - 46px);
     grid-template:
       'canvas panel' minmax(0, 1fr) 'bar panel' auto /
       minmax(0, calc(var(--field-height) * 53.3 / 35)) minmax(280px, 1fr);

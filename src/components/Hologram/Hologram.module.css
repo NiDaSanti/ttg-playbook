@@ -1,0 +1,120 @@
+.space {
+  --light: #a9ecff;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  perspective-origin: 50% 20%;
+  pointer-events: none;
+}
+
+.floor {
+  width: 100%;
+  overflow: visible;
+  transform: rotateX(52deg) rotateZ(-7deg);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent);
+}
+
+.grid {
+  stroke: var(--light);
+  stroke-width: 0.05;
+  opacity: 0.26;
+}
+
+.scrimmage {
+  stroke: var(--light);
+  stroke-width: 0.16;
+  opacity: 0.8;
+}
+
+.route,
+.player {
+  --beam: var(--light);
+}
+
+.block {
+  --beam: #6f8796;
+}
+
+.hot {
+  --beam: #ff8b3d;
+}
+
+.haze,
+.beam,
+.pulse {
+  fill: none;
+  stroke: var(--beam);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.haze {
+  stroke-width: 1.5;
+  opacity: 0.16;
+}
+
+.beam {
+  stroke-width: 0.24;
+  opacity: 0.75;
+}
+
+/* A bright spot running the route, over and over. */
+.pulse {
+  stroke: #fff;
+  stroke-width: 0.5;
+  stroke-dasharray: 0.12 2;
+  stroke-dashoffset: 0.13;
+}
+
+.ring {
+  fill: color-mix(in srgb, var(--beam) 16%, transparent);
+  stroke: var(--beam);
+  stroke-width: 0.14;
+}
+
+.core {
+  fill: var(--beam);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .floor {
+    animation: sway 16s ease-in-out infinite alternate;
+  }
+
+  .pulse {
+    animation: run 3.6s cubic-bezier(0.4, 0, 0.5, 1) infinite;
+  }
+
+  .route,
+  .block,
+  .hot {
+    animation: appear 700ms ease-out backwards;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: rotateX(54deg) rotateZ(-10deg);
+  }
+
+  to {
+    transform: rotateX(50deg) rotateZ(6deg);
+  }
+}
+
+@keyframes run {
+  from {
+    stroke-dashoffset: 0.13;
+  }
+
+  70%,
+  to {
+    stroke-dashoffset: -1.02;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

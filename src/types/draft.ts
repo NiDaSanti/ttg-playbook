@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { categorySchema, groupSchema, optionWhenSchema, positionSchema, sideSchema } from './play'
+import { categorySchema, groupSchema, optionWhenSchema, positionSchema, sideSchema, takesSchema } from './play'
 
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
@@ -22,6 +22,8 @@ export const draftPlayerSchema = z.object({
   job: defenderJobSchema.optional(),
   // The middle of his zone. Kept when the job changes, in case it changes back.
   zone: positionSchema.optional(),
+  // Who a man defender covers, or who a blocker blocks. Only counts while that's the job.
+  takes: takesSchema.optional(),
   // Where he lines up before going in motion. `start` is where he is at the snap.
   motion: positionSchema.extend({ fast: z.boolean() }).optional(),
   // His second assignment. It starts from the same spot.

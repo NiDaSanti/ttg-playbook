@@ -290,7 +290,7 @@ export function PlayViewer({
         {is3D ? 'Overhead' : 'View in 3D'}
       </button>
 
-      <div className={`night ${styles.dock}`}>
+      <div className={styles.dock}>
         <div className={styles.timeline}>
           <span className={styles.time}>
             <span ref={clock}>{begin.toFixed(1).replace('-', '−')}</span> / {duration.toFixed(1)}s

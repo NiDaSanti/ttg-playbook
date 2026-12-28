@@ -1,7 +1,7 @@
 /* Upright phones: the field first, then the sheet below it, with its top edge
    showing so you know it's there. */
 .spread {
-  --page-height: calc(100dvh - var(--header-height) - 1px - env(safe-area-inset-top));
+  --page-height: var(--room);
   --viewer-height: max(380px, calc(var(--page-height) - 92px));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -33,7 +33,7 @@
   display: flex;
   order: 4;
   gap: 12px;
-  padding: 0 8px calc(12px + env(safe-area-inset-bottom));
+  padding: 0 8px calc(12px + var(--safe-bottom));
   color: var(--color-ink);
   background: var(--color-paper);
 }
@@ -124,8 +124,8 @@
   }
 }
 
-/* The smallest phones only have room for the name and the page number. */
-@media (orientation: landscape) and (max-height: 500px) and (max-width: 799px) {
+/* Most phones only have room for the name and the page number. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 899px) {
   .headerInfo {
     display: none;
   }
@@ -135,13 +135,19 @@
 @media (min-width: 700px) and (min-height: 501px) {
   .spread {
     --viewer-height: 100%;
-    grid-template-rows: minmax(300px, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr) auto fit-content(42%);
     height: var(--page-height);
     min-height: 620px;
   }
 
   .viewer {
     min-height: 0;
+  }
+
+  /* It scrolls, so the field stays big. */
+  .sheet {
+    min-height: 0;
+    overflow: hidden auto;
   }
 }
 
@@ -160,5 +166,26 @@
 
   .tabs {
     order: 3;
+  }
+}
+
+/* Full view: nothing but the field. */
+:global([data-full]) .spread {
+  --viewer-height: var(--page-height);
+  display: block;
+  height: var(--page-height);
+  min-height: 0;
+}
+
+:global([data-full]) .tabs,
+:global([data-full]) .sheet,
+:global([data-full]) .footer {
+  display: none;
+}
+
+/* The way out needs the room on phones. */
+@media (max-width: 599px) {
+  :global([data-full]) .tool {
+    display: none;
   }
 }

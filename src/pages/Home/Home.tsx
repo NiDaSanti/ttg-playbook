@@ -1,8 +1,12 @@
-import { ClipboardList, Plus, Settings, Timer } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { Plus, Timer } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { AppIcon } from '../../components/AppIcon/AppIcon'
+import { APPS } from '../../components/AppIcon/apps'
+import { Hologram } from '../../components/Hologram/Hologram'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayDiagram } from '../../components/PlayDiagram/PlayDiagram'
+import { Window } from '../../components/Window/Window'
 import ui from '../../components/ui/ui.module.css'
 import { CATEGORIES, bookOf, isOwn, type Section } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
@@ -12,6 +16,7 @@ import { bestCalls, byDown, countFor, tally, type Tally } from '../../engine/sta
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { useResults } from '../../store/results'
+import { useTheme } from '../../store/theme'
 import type { Play, Side, Situation } from '../../types/play'
 import type { Result } from '../../types/result'
 import styles from './Home.module.css'
@@ -27,12 +32,17 @@ export function Home() {
   const drafts = useCustomPlays((state) => state.drafts)
   const { playersPerSide, firstDown, format } = useLeague((state) => state.league)
   const all = useResults((state) => state.results)
+  const look = useTheme((state) => state.look)
+  const [today] = useState(() => Math.floor(Date.now() / 86_400_000))
 
   const { sections, pages } = useMemo(
     () => bookOf(drafts.map(draftToPlay), playersPerSide, format),
     [drafts, playersPerSide, format],
   )
   const plays = pages.map(({ play }) => play)
+  // A different pass every day, drawn in light on the Future look's front page.
+  const passes = plays.filter(({ kind }) => kind === 'pass')
+  const featured = passes[today % passes.length]
 
   const results = all.filter(({ teamSize }) => teamSize === playersPerSide)
   const offense = results.filter(({ side }) => side === 'offense')
@@ -40,16 +50,7 @@ export function Home() {
 
   return (
     <>
-      <PageHeader
-        title={<span className={styles.brand}>T.T.G</span>}
-        subtitle={`${playersPerSide}-player, 1st & ${firstDown}`}
-      >
-        <Link className={ui.iconButton} to="/settings" aria-label="Settings">
-          <Settings size={18} aria-hidden />
-        </Link>
-        <Link className={ui.button} to="/call-sheet" aria-label="Call sheet">
-          <ClipboardList size={18} aria-hidden /> <span className={styles.wide}>Call sheet</span>
-        </Link>
+      <PageHeader title="T.T.G Playbook" subtitle={`${playersPerSide}-player, 1st & ${firstDown}`}>
         <Link className={ui.button} to="/plays/new" aria-label="New play">
           <Plus size={18} aria-hidden /> <span className={styles.wide}>New play</span>
         </Link>
@@ -57,42 +58,52 @@ export function Home() {
           <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
         </Link>
       </PageHeader>
-      <section className={`night ${styles.hero}`} aria-label="Start here">
-        <div className={styles.heroText}>
-          <p className={styles.slogan}>
-            Trained <span>To Go</span>
-          </p>
-          <p className={styles.pitch}>Draw it, run it, and see who comes open before you call it.</p>
-          <div className={styles.heroButtons}>
-            <Link className={`${ui.button} ${ui.primary}`} to="/game-day">
-              Start game day
+      <main className={styles.desktop}>
+        <nav className={styles.icons} aria-label="Desktop">
+          {APPS.map((app) => (
+            <Link key={app.to} to={app.to}>
+              <AppIcon app={app} size={52} />
+              <span>{app.name}</span>
             </Link>
-            <Link className={ui.button} to="/train">
-              Practice reads
-            </Link>
-            <Link className={ui.button} to="/plays">
-              Open the playbook
-            </Link>
+          ))}
+        </nav>
+
+        <Window title="Welcome" className={styles.welcome}>
+          <div className={`night ${styles.hero}`}>
+            {look === 'future' && featured && <Hologram play={featured} className={styles.hologram} />}
+            <p className={styles.slogan}>
+              Trained <span>To Go</span>
+            </p>
+            <p className={styles.pitch}>Draw it, run it, and see who comes open before you call it.</p>
+            <div className={styles.heroButtons}>
+              <Link className={`${ui.button} ${ui.primary}`} to="/game-day">
+                Start game day
+              </Link>
+              <Link className={ui.button} to="/train">
+                Practice reads
+              </Link>
+              <Link className={ui.button} to="/plays">
+                Open the playbook
+              </Link>
+            </div>
+            {look === 'future' && featured && (
+              <Link className={styles.featured} to={`/plays/${featured.id}`}>
+                Play of the day <strong>{featured.name}</strong>
+              </Link>
+            )}
           </div>
-        </div>
-      </section>
-      <main className={styles.page}>
-        <section className={styles.team} aria-labelledby="team">
-          <h2 id="team" className={styles.heading}>
-            Team results <span className={styles.count}>{calls(results.length)}</span>
-          </h2>
-          <dl className={styles.tiles}>
+        </Window>
+
+        <Window title="Team results" note={calls(results.length)} className={styles.team}>
+          <dl className={`night ${styles.tiles}`}>
             <RateTile label="Offense calls that worked" stats={tally(offense)} />
             <RateTile label="Defense calls that worked" stats={tally(defense)} />
             <YardsTile label="Yards gained a play" stats={tally(offense)} />
             <YardsTile label="Yards allowed a play" stats={tally(defense)} />
           </dl>
-        </section>
+        </Window>
 
-        <section className={styles.book} aria-labelledby="book">
-          <h2 id="book" className={styles.heading}>
-            Playbook <span className={styles.count}>{plays.length} plays</span>
-          </h2>
+        <Window title="Playbook" note={`${plays.length} plays`} className={styles.book}>
           <div className={styles.doors}>
             {CATEGORIES.map(({ category, title }) => (
               <Door
@@ -110,11 +121,11 @@ export function Home() {
               empty="Draw your own"
             />
           </div>
-        </section>
+        </Window>
 
         <div className={styles.panels}>
           {results.length === 0 ? (
-            <Panel title="Nothing logged yet">
+            <Window title="Nothing logged yet" className={styles.panel}>
               <p className={styles.empty}>
                 On Game Day, log what each call gained. This page then shows what works on each
                 down, your best calls, and your latest results.
@@ -122,24 +133,24 @@ export function Home() {
               <Link className={`${ui.button} ${styles.start}`} to="/game-day">
                 Open Game Day
               </Link>
-            </Panel>
+            </Window>
           ) : (
             <>
-              <Panel title="What worked by down">
+              <Window title="What worked by down" className={styles.panel}>
                 <Downs side="offense" results={offense} />
                 <Downs side="defense" results={defense} />
-              </Panel>
-              <Panel title="Best calls">
+              </Window>
+              <Window title="Best calls" className={styles.panel}>
                 <BestCalls plays={plays} results={results} />
-              </Panel>
-              <Panel title="Latest results">
+              </Window>
+              <Window title="Latest results" className={styles.panel}>
                 <Latest results={results.slice(-LATEST).reverse()} />
-              </Panel>
+              </Window>
             </>
           )}
-          <Panel title="Plays for each situation">
+          <Window title="Plays for each situation" className={styles.panel}>
             <Coverage plays={plays} firstDown={firstDown} />
-          </Panel>
+          </Window>
         </div>
       </main>
     </>
@@ -182,29 +193,18 @@ function Door({ to, title, sections, empty }: DoorProps) {
   const cover = sections[0]?.plays[0]
   return (
     <Link className={styles.door} to={to}>
+      <span className={styles.doorTitle}>
+        {title} <span className={styles.doorCount}>{count}</span>
+      </span>
       <span className={`${styles.cover} ${cover ? '' : styles.blank}`}>
         {cover ? <PlayDiagram play={cover} /> : <Plus size={28} aria-hidden />}
       </span>
-      <span className={styles.doorText}>
-        <span className={styles.doorTitle}>
-          {title} <span className={styles.doorCount}>{count}</span>
-        </span>
-        <span className={styles.doorSections}>
-          {count === 0
-            ? empty
-            : sections.map((section) => `${section.title} ${section.plays.length}`).join(', ')}
-        </span>
+      <span className={styles.doorSections}>
+        {count === 0
+          ? empty
+          : sections.map((section) => `${section.title} ${section.plays.length}`).join(', ')}
       </span>
     </Link>
-  )
-}
-
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className={styles.panel} aria-label={title}>
-      <h2 className={styles.panelTitle}>{title}</h2>
-      {children}
-    </section>
   )
 }
 

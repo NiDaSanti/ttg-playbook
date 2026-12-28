@@ -17,6 +17,19 @@ export const groupSchema = z.enum(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB
 // in the coach's own words, so the app can't tell when it happens.
 export const optionWhenSchema = z.enum(['man', 'zone', 'blitz', 'press', 'off', 'other'])
 
+// One on one with someone on the other side: who to cover, or who to block. Described, so
+// it still works against a team that lines up differently.
+export const takesSchema = z.object({
+  // Exactly who, when the other side is drawn on the same play.
+  id: z.string().min(1).optional(),
+  label: z.string().min(1),
+  group: groupSchema,
+  // Where they stand, as a share of the field from left to right.
+  across: z.number().min(0).max(1),
+  // "Left end".
+  name: z.string().min(1),
+})
+
 export const playerSchema = z
   .object({
     id: z.string().min(1),
@@ -28,6 +41,7 @@ export const playerSchema = z
     // For a defender who doesn't rush: 'man' follows a receiver, a spot is the middle
     // of a zone. Lets the defense react to any play.
     covers: z.union([z.literal('man'), positionSchema]).optional(),
+    takes: takesSchema.optional(),
     start: positionSchema,
     // Field motion: how long it takes to reach the start position.
     motion: z.object({ x, y, seconds: z.number().positive() }).optional(),
@@ -130,6 +144,7 @@ export type Position = z.infer<typeof positionSchema>
 export type PathPoint = z.infer<typeof pathPointSchema>
 export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>
+export type Takes = z.infer<typeof takesSchema>
 export type Player = z.infer<typeof playerSchema>
 export type OptionWhen = z.infer<typeof optionWhenSchema>
 export type Category = z.infer<typeof categorySchema>

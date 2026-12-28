@@ -24,19 +24,17 @@ export function TestPanel({ draft, play, onWatch }: TestPanelProps) {
   )
   if (tests.length === 0) {
     return (
-      <div className={styles.body}>
         <p className={styles.about}>
           {isOffense
             ? 'Line up your offense and give someone a route or the ball. Then this runs your play against every defense we have for your kind of football.'
             : 'Line up your defense. Then this runs it against a mix of runs and passes for your kind of football.'}
         </p>
-      </div>
     )
   }
   const wins = tests.filter(({ isWin }) => isWin).length
   const { stars, title } = gradeOf(wins, tests.length)
   return (
-    <div className={styles.body}>
+    <>
       <div className={`night ${styles.grade}`} role="status">
         {stars === 5 && (
           <span className={styles.confetti} aria-hidden="true">
@@ -68,6 +66,6 @@ export function TestPanel({ draft, play, onWatch }: TestPanelProps) {
         ))}
       </ul>
       <p className={styles.about}>These players follow simple rules, so use the grade as a guide and not a promise.</p>
-    </div>
+    </>
   )
 }

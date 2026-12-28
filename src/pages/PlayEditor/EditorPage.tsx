@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { playsFor } from '../../data/book'
 import { newDraft, playToDraft } from '../../engine/draft'
+import { pairsOf } from '../../engine/matchmaking'
 import { formatOf } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
@@ -44,7 +45,9 @@ export function EditorPage() {
         if (saved.format !== draft.format || saved.teamSize !== league.playersPerSide) {
           change(format?.league ?? { playersPerSide: saved.teamSize, fieldWidth: saved.fieldWidth })
         }
-        navigate(`/plays/${draft.id}`, { replace: true })
+        // With matchups set, the play opens running them.
+        const isMatched = saved.category !== 'special-teams' && pairsOf(saved.players).length > 0
+        navigate(`/plays/${draft.id}${isMatched ? `?vs=${draft.id}` : ''}`, { replace: true })
       }}
       onClose={() => navigate(`/plays${id ?? source ? `/${id ?? source?.id}` : ''}`, { replace: true })}
     />

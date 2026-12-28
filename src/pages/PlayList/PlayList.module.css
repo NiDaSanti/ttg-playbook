@@ -1,5 +1,5 @@
 .page {
-  padding: 16px 16px calc(48px + env(safe-area-inset-bottom));
+  padding: 16px 16px calc(48px + var(--safe-bottom));
 }
 
 .groups {
@@ -19,22 +19,25 @@
 .groupTitle::before {
   width: 6px;
   height: 0.8em;
-  background: var(--color-accent);
+  background: var(--glow);
   content: '';
   transform: skewX(-14deg);
+  box-shadow: 0 0 10px var(--glow);
 }
 
 .groupTitle::after {
   flex: 1;
-  height: 1px;
-  background: var(--color-border);
+  height: 2px;
+  background: var(--edge-dark);
   content: '';
+  box-shadow: 0 1px 0 var(--edge-light);
 }
 
 .count {
   margin-left: 2px;
   font-weight: 400;
-  color: var(--color-muted);
+  color: inherit;
+  opacity: 0.8;
 }
 
 .grid {
@@ -62,10 +65,12 @@
 .menu {
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius);
   font-weight: 500;
-  background: var(--color-surface);
+  background: var(--well);
+  color: var(--color-text);
+  box-shadow: var(--pressed), 0 0 0 1px var(--rim);
 }
 
 .headerTools {
@@ -101,7 +106,7 @@
 /* Tablets and computers. */
 @media (min-width: 700px) and (min-height: 501px) {
   .page {
-    padding: 20px 28px calc(56px + env(safe-area-inset-bottom));
+    padding: 20px 28px calc(56px + var(--safe-bottom));
   }
 
   .topTabs {
@@ -126,23 +131,22 @@
   .downs button {
     min-height: 44px;
     padding: 0 16px;
-    border: 1px solid var(--color-border);
+    border: 0;
     border-radius: var(--radius);
-    font-family: var(--font-heading);
-    font-size: 17px;
+    font-family: var(--font-body);
+    font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    background: var(--color-surface);
+    color: var(--color-text);
+    background: var(--face);
     cursor: pointer;
     touch-action: manipulation;
+    box-shadow: var(--raised), 0 0 0 1px var(--rim);
   }
 
   .downs button[aria-pressed='true'] {
-    border-color: var(--color-selected);
     color: var(--color-on-selected);
     background: var(--color-selected);
+    box-shadow: var(--pressed), var(--halo);
   }
 
   .grid {
@@ -178,8 +182,8 @@
 
   .page {
     /* What's left after the header, heading, gaps and card names. */
-    --diagram-height: min(80px, calc((100dvh - var(--header-height) - 120px) / 2));
-    height: calc(100dvh - var(--header-height) - 1px);
+    --diagram-height: min(80px, calc((var(--room) - 119px) / 2));
+    height: var(--room);
     padding: 8px 16px;
     overflow: auto hidden;
   }
@@ -207,6 +211,6 @@
   .menu {
     width: 112px;
     min-height: 40px;
-    font-size: 14px;
+    font-size: 13px;
   }
 }

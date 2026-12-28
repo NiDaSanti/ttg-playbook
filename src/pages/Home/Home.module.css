@@ -1,29 +1,80 @@
-/* The stadium at night, in both themes. */
-.hero {
-  position: relative;
+/* The computer's desktop: a stadium at night fading into a faint grid. */
+.desktop {
   display: grid;
-  align-items: end;
-  min-height: 380px;
+  gap: 16px;
+  padding: 14px 12px 28px;
+  position: relative;
+  isolation: isolate;
+  min-height: var(--room);
+  align-content: start;
   background:
-    linear-gradient(transparent 55%, rgb(4 7 10 / 85%)),
-    linear-gradient(90deg, rgb(4 7 10 / 72%), transparent 62%),
+    linear-gradient(color-mix(in srgb, var(--glow) 9%, transparent) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, color-mix(in srgb, var(--glow) 9%, transparent) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--desktop);
+}
+
+.desktop::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: min(100%, 640px);
+  background:
+    linear-gradient(color-mix(in srgb, var(--desktop) 40%, transparent), var(--desktop)),
+    url('../../assets/stadium.webp') 50% 0 / cover;
+  content: '';
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+
+.desktop > * {
+  min-width: 0;
+}
+
+.icons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.icons a {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  align-content: start;
+  padding: 9px 2px 7px;
+  border: 1px dotted transparent;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 6px rgb(0 0 0 / 80%);
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .icons a:hover {
+    border-color: rgb(255 255 255 / 60%);
+    background: color-mix(in srgb, var(--glow) 24%, transparent);
+  }
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  min-height: 300px;
+  padding: 20px;
+  background:
+    linear-gradient(transparent 40%, rgb(4 12 20 / 88%)),
+    linear-gradient(90deg, rgb(4 12 20 / 72%), transparent 70%),
     url('../../assets/stadium.webp') 72% 60% / cover;
 }
 
-.heroText {
-  width: 100%;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 24px 16px 60px;
-}
-
 .slogan {
-  margin-left: -0.09em;
   font-family: var(--font-heading);
-  font-size: clamp(54px, 9vw, 104px);
-  font-style: italic;
+  font-size: clamp(50px, 6.2vw, 96px);
   font-weight: 800;
-  line-height: 0.88;
+  line-height: 0.9;
   text-transform: uppercase;
   text-shadow: 0 4px 22px rgb(0 0 0 / 65%);
 }
@@ -33,11 +84,10 @@
 }
 
 .pitch {
-  max-width: 34ch;
-  margin-top: 14px;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.35;
+  max-width: 36ch;
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.4;
   text-shadow: 0 1px 8px rgb(0 0 0 / 90%);
 }
 
@@ -48,60 +98,14 @@
   margin-top: 18px;
 }
 
-.page {
-  display: grid;
-  gap: 28px;
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 18px 16px calc(48px + env(safe-area-inset-bottom));
-}
-
-.page > * {
-  min-width: 0;
-}
-
-/* A pylon beside the name. */
-.brand {
-  display: inline-flex;
-  gap: 9px;
-  align-items: center;
-}
-
-.brand::before {
-  width: 7px;
-  height: 0.78em;
-  background: var(--color-accent);
-  content: '';
-  transform: skewX(-14deg);
-}
-
-.heading {
-  margin-bottom: 12px;
-  font-size: 24px;
-}
-
-.count {
-  margin-left: 6px;
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--color-muted);
-}
-
-/* The numbers read as one scoreboard. */
+/* The numbers read as one lit display. */
 .tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
-  overflow: hidden;
+  height: 100%;
   margin: 0;
-  border: 1px solid #000;
-  border-radius: var(--radius);
-  background: #2a333d;
-  box-shadow: 0 12px 30px rgb(0 0 0 / 40%);
+  background: #24394a;
 }
 
 .tile {
@@ -110,16 +114,16 @@
   justify-content: space-between;
   gap: 6px;
   min-width: 0;
-  padding: 14px 16px;
+  padding: 14px;
   background:
-    radial-gradient(circle, rgb(255 255 255 / 5%) 0.8px, transparent 1.2px) 0 0 / 4px 4px,
-    linear-gradient(#10161c, #06090c);
+    radial-gradient(circle, rgb(120 215 255 / 8%) 0.8px, transparent 1.2px) 0 0 / 4px 4px,
+    linear-gradient(#0c1a26, #040a10);
 }
 
 .tile dt {
-  font-size: 14px;
-  line-height: 1.3;
-  color: #b4c0cb;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #b3c8d8;
 }
 
 .tile dd {
@@ -132,37 +136,61 @@
 
 .tile strong {
   font-family: var(--font-heading);
-  font-size: 46px;
+  font-size: 48px;
   font-weight: 800;
   line-height: 1.1;
-  color: #ffc23a;
-  text-shadow: 0 0 16px rgb(255 170 30 / 45%);
+  color: #5fe0ff;
+  text-shadow: 0 0 18px rgb(53 211 255 / 60%);
 }
 
 .tile dd span {
-  font-size: 14px;
-  color: #b4c0cb;
+  font-size: 13px;
+  color: #b3c8d8;
 }
 
 .doors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 10px;
+  padding: 10px;
 }
 
 .door {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
+  padding: 3px;
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
   touch-action: manipulation;
+}
+
+.doorTitle {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 9px;
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: uppercase;
+  color: var(--on-title);
+  background: var(--title-bar-quiet);
+}
+
+.door:focus-visible .doorTitle {
+  background: var(--title-lit);
 }
 
 @media (hover: hover) {
   .door:hover {
-    border-color: var(--color-accent);
+    box-shadow: var(--raised), 0 0 0 1px var(--glow), 0 0 22px color-mix(in srgb, var(--glow) 38%, transparent);
+  }
+
+  .door:hover .doorTitle {
+    background: var(--title-lit);
   }
 }
 
@@ -171,7 +199,6 @@
   align-content: center;
   aspect-ratio: 53.3 / 35;
   overflow: hidden;
-  color: var(--color-muted);
   background: #0b2612;
 }
 
@@ -187,58 +214,25 @@
   place-self: center;
 }
 
-.doorText {
-  display: grid;
-  gap: 2px;
-  padding: 10px 14px 12px;
-}
-
-.doorTitle {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-  justify-content: space-between;
-  font-family: var(--font-heading);
-  font-size: 23px;
-  font-style: italic;
-  font-weight: 800;
-  text-transform: uppercase;
-  line-height: 1.25;
-}
-
-.doorCount {
-  font-size: 26px;
-  color: var(--color-accent-text);
-}
-
 .doorSections {
-  font-size: 13px;
-  line-height: 1.35;
+  padding: 8px 9px;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--color-muted);
 }
 
 .panels {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
-.panel {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--color-border);
-  border-top: 3px solid var(--color-accent);
-  border-radius: var(--radius);
-  background: linear-gradient(var(--color-surface-raised), var(--color-surface) 90px);
-}
-
-.panelTitle {
-  margin-bottom: 12px;
-  font-size: 20px;
+.panel > :last-child {
+  padding: 14px;
 }
 
 .empty {
   max-width: 48ch;
-  font-size: 15px;
+  font-size: 14px;
   color: var(--color-muted);
 }
 
@@ -276,8 +270,9 @@
 
 .bar {
   height: 10px;
-  border-radius: 0 4px 4px 0;
-  background: var(--color-surface-raised);
+  border-radius: 0;
+  background: var(--well);
+  box-shadow: var(--pressed);
 }
 
 .bar span {
@@ -296,7 +291,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 15px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -364,83 +359,112 @@
 }
 
 /* Only the icons fit beside the name. */
-@media (max-width: 699px), (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 599px), (orientation: landscape) and (max-height: 500px) {
   .wide {
     display: none;
   }
 }
 
+/* Room for the icons down the left, where they belong. */
 @media (min-width: 700px) and (min-height: 501px) {
+  .desktop {
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px 20px 36px 12px;
+  }
+
+  .icons {
+    grid-row: span 4;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    align-content: start;
+  }
+
   .hero {
-    min-height: min(56vh, 560px);
+    min-height: 360px;
+    padding: 28px;
   }
 
-  .heroText {
-    padding: 40px 28px 84px;
-  }
-
-  .page {
-    gap: 32px;
-    padding: 22px 28px calc(48px + env(safe-area-inset-bottom));
-  }
-
-  .tiles,
-  .doors {
+  .doors,
+  .tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .tile strong {
-    font-size: 58px;
-  }
-
   .panels {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 20px;
   }
 }
 
+/* The results stand beside the welcome. */
 @media (min-width: 1100px) and (min-height: 501px) {
+  .desktop {
+    grid-template-columns: 100px minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: 24px;
+    padding: 24px 28px 40px 16px;
+  }
+
+  .icons {
+    grid-row: span 3;
+  }
+
+  .welcome,
+  .team {
+    align-self: stretch;
+  }
+
+  .hero {
+    min-height: min(46vh, 520px);
+  }
+
+  .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tile strong {
+    font-size: 60px;
+  }
+
+  .book,
   .panels {
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-column: 2 / -1;
   }
 }
 
 /* A phone on its side: everything swipes sideways, nothing scrolls down. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .hero {
-    display: none;
-  }
-
-  .page {
+  .desktop {
     display: flex;
-    gap: 18px;
-    height: calc(100dvh - var(--header-height) - 1px);
-    max-width: none;
-    margin: 0;
-    padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+    gap: 12px;
+    height: var(--room);
+    padding: 10px 12px calc(10px + var(--safe-bottom));
     overflow: auto hidden;
   }
 
-  .page > * {
+  .desktop > * {
     flex: none;
+    align-self: stretch;
   }
 
-  .team,
-  .book {
-    display: flex;
-    flex-direction: column;
+  .welcome {
+    display: none;
   }
 
-  .heading,
-  .panelTitle {
-    margin-bottom: 6px;
-    font-size: 17px;
-    line-height: 22px;
+  .icons {
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, 88px);
+    gap: 2px;
+  }
+
+  .icons a {
+    align-content: center;
+    gap: 4px;
+    padding: 0;
+    font-size: 12px;
   }
 
   .tiles {
-    flex: 1;
     width: 270px;
-    min-height: 0;
   }
 
   .tile {
@@ -452,51 +476,40 @@
   }
 
   .doors {
-    flex: 1;
     grid-template-rows: repeat(2, minmax(0, 1fr));
-    grid-template-columns: repeat(2, 250px);
+    grid-template-columns: repeat(2, 200px);
     gap: 8px;
-    min-height: 0;
-  }
-
-  .door {
-    flex-direction: row;
-  }
-
-  .cover {
-    flex: none;
-    width: 96px;
-    aspect-ratio: auto;
-  }
-
-  .doorText {
-    flex: 1;
-    align-content: center;
-    min-width: 0;
-    padding: 4px 10px;
+    height: 100%;
+    padding: 8px;
   }
 
   .doorTitle {
-    font-size: 17px;
+    font-size: 15px;
   }
 
-  .doorCount {
-    font-size: 19px;
+  .cover {
+    flex: 1;
+    min-height: 0;
+    aspect-ratio: auto;
   }
 
   .doorSections {
-    font-size: 12px;
-    line-height: 1.25;
+    display: none;
   }
 
   .panels {
     display: flex;
-    gap: 10px;
+    gap: 12px;
   }
 
   .panel {
-    width: 290px;
-    padding: 8px 14px;
+    align-self: stretch;
+    width: 300px;
+  }
+
+  .panel > :last-child {
+    padding: 8px 12px;
+    overflow: hidden auto;
   }
 
   .downs + .downs {
@@ -512,19 +525,8 @@
     gap: 0;
   }
 
-  .table {
-    font-size: 14px;
-  }
-
-  .table thead th {
-    padding-bottom: 2px;
-  }
-
   .table tbody tr > * {
     height: 34px;
-  }
-
-  .table tbody tr > * {
     padding-top: 2px;
     padding-bottom: 2px;
     line-height: 1.25;
@@ -533,9 +535,215 @@
   .table a {
     padding: 6px 0;
   }
+}
 
-  /* Only four fit the height. */
-  .latest tbody tr:nth-child(5) {
-    display: none;
+/* Future: no wallpaper and no desktop. The play of the day hangs in the air. */
+:global([data-look='future']) .desktop {
+  max-width: 1640px;
+  margin: 0 auto;
+  background: none;
+}
+
+:global([data-look='future']) .desktop::before,
+:global([data-look='future']) .welcome > :first-child {
+  display: none;
+}
+
+:global([data-look='future']) .hero {
+  position: relative;
+  justify-content: flex-start;
+  min-height: 560px;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 70% at 62% 62%, rgb(56 150 190 / 24%), transparent 75%),
+    linear-gradient(#070b10, #05070a);
+}
+
+:global([data-look='future']) .hero > :not(.hologram) {
+  position: relative;
+}
+
+.hologram {
+  position: absolute;
+  inset: 150px -10% 0;
+}
+
+.featured {
+  display: grid;
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+
+.featured strong {
+  font-family: var(--font-heading);
+  font-size: 24px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--color-text);
+}
+
+:global([data-look='future']) .slogan {
+  font-family: var(--font-label);
+  font-size: clamp(27px, 4.1vw, 68px);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-shadow: none;
+}
+
+:global([data-look='future']) .slogan span {
+  display: block;
+}
+
+:global([data-look='future']) .pitch {
+  font-size: 18px;
+  color: #c2d0db;
+}
+
+:global([data-look='future']) .icons {
+  gap: 8px;
+}
+
+:global([data-look='future']) .icons a {
+  padding: 16px 4px 13px;
+  border: 0;
+  border-radius: 18px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-text);
+  text-shadow: none;
+  background: var(--panel);
+  box-shadow: var(--raised);
+}
+
+@media (hover: hover) {
+  :global([data-look='future']) .icons a:hover {
+    background: var(--face);
+    box-shadow: var(--raised), 0 0 0 1px var(--glow);
+  }
+}
+
+:global([data-look='future']) .tiles {
+  background: #212a33;
+}
+
+:global([data-look='future']) .tile {
+  padding: 18px 20px;
+  background: #080c11;
+}
+
+:global([data-look='future']) .tile strong {
+  font-weight: 600;
+  color: var(--color-text);
+  text-shadow: none;
+}
+
+:global([data-look='future']) .doors {
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+:global([data-look='future']) .door {
+  overflow: hidden;
+  padding: 0;
+  border-radius: 16px;
+}
+
+:global([data-look='future']) .doorTitle {
+  padding: 9px 14px 8px;
+}
+
+:global([data-look='future']) .doorSections {
+  padding: 11px 14px 13px;
+  font-size: 13px;
+}
+
+:global([data-look='future']) .panel > :last-child {
+  padding: 4px 20px 20px;
+}
+
+@media (max-width: 699px) {
+  :global([data-look='future']) .welcome {
+    order: -1;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 501px) {
+  :global([data-look='future']) .desktop {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px 24px 32px;
+  }
+
+  :global([data-look='future']) .welcome {
+    order: -2;
+  }
+
+  :global([data-look='future']) .icons {
+    grid-row: auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    order: -1;
+  }
+
+  :global([data-look='future']) .hero {
+    min-height: min(68vh, 700px);
+    padding: 40px 44px;
+  }
+
+  .hologram {
+    inset: 90px -4% 0 10%;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 501px) {
+  :global([data-look='future']) .desktop {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  :global([data-look='future']) :is(.welcome, .icons, .panels) {
+    grid-column: 1 / -1;
+  }
+
+  :global([data-look='future']) .book {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  :global([data-look='future']) .team {
+    grid-row: 3;
+    grid-column: 2;
+  }
+
+  .hologram {
+    inset: -70px 1% 30px 25%;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :global([data-look='future']) .icons a {
+    padding: 0;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+
+  :global([data-look='future']) .tile {
+    padding: 8px 14px;
+  }
+
+  :global([data-look='future']) .doors {
+    padding: 0 10px 10px;
+  }
+
+  :global([data-look='future']) .doorTitle {
+    padding: 3px 10px;
+  }
+
+  :global([data-look='future']) .icons,
+  :global([data-look='future']) .icons a {
+    gap: 6px;
   }
 }

@@ -36,7 +36,10 @@ export function PlayPage() {
   const opponents = useMemo(() => {
     if (!current || current.category === 'special-teams') return []
     const other = current.category === 'offense' ? 'defense' : 'offense'
-    return playsFor(teamSize, ownPlays, format).filter(({ category }) => category === other)
+    // A coach's own play can have both sides drawn, with matchups of its own.
+    const isBoth = (['offense', 'defense'] as const).every((side) => current.players.some((player) => player.side === side))
+    const drawn = isBoth && ownPlays.includes(current) ? [{ ...current, category: other, name: 'Your matchups' } as const] : []
+    return [...drawn, ...playsFor(teamSize, ownPlays, format).filter(({ category }) => category === other)]
   }, [current, ownPlays, teamSize, format])
   const opponent = opponents.find((option) => option.id === params.get('vs'))
   const matchup = useMemo(
@@ -48,7 +51,7 @@ export function PlayPage() {
   function turn(by: 1 | -1) {
     const next = pages[index + by]?.play
     if (!next) return
-    const keeps = opponent && next.category === current?.category
+    const keeps = opponent && opponent.id !== current?.id && next.category === current?.category
     navigate(`/plays/${next.id}${keeps ? `?vs=${opponent.id}` : ''}`, { state: { turned: by } })
   }
 
@@ -85,7 +88,7 @@ export function PlayPage() {
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={`/plays?side=${section.category}`} aria-label="All plays">
+          <Link className={ui.iconButton} to={`/plays?side=${section.category}`} aria-label="All plays">
             <ArrowLeft aria-hidden />
           </Link>
         }
@@ -99,23 +102,23 @@ export function PlayPage() {
       >
         {/* Game Day only knows downs, and special teams plays don't have one. */}
         {play.category !== 'special-teams' && (
-          <Link className={ui.iconButton} to={`/game-day?log=${play.id}`} aria-label="Log result">
+          <Link className={`${ui.iconButton} ${styles.tool}`} to={`/game-day?log=${play.id}`} aria-label="Log result">
             <ClipboardPen size={20} aria-hidden />
           </Link>
         )}
         {!draft && (
-          <Link className={ui.iconButton} to={`/plays/new?from=${play.id}`} aria-label="Copy and edit">
+          <Link className={`${ui.iconButton} ${styles.tool}`} to={`/plays/new?from=${play.id}`} aria-label="Copy and edit">
             <Copy size={20} aria-hidden />
           </Link>
         )}
         {draft && (
           <>
-            <Link className={ui.iconButton} to={`/plays/${draft.id}/edit`} aria-label="Edit play">
+            <Link className={`${ui.iconButton} ${styles.tool}`} to={`/plays/${draft.id}/edit`} aria-label="Edit play">
               <Pencil size={20} aria-hidden />
             </Link>
             <button
               type="button"
-              className={ui.iconButton}
+              className={`${ui.iconButton} ${styles.tool}`}
               aria-label="Delete play"
               onClick={handleDelete}
             >

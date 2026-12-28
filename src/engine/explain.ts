@@ -1,4 +1,4 @@
-import type { Play, Player } from '../types/play'
+import type { Play, Player, Side } from '../types/play'
 import { coveringOf } from './coverage'
 import { readName } from './jobs'
 import { describeLine, listOf, techniquesOf } from './line'
@@ -99,6 +99,28 @@ function optionText(play: Play): string {
     .join(' ')
 }
 
+// Linebackers go by a name.
+const PROPER = /^(Mike|Sam|Will)$/
+
+// The one on ones the coach picked. "C and FS double X."
+function matchupText({ players }: Play, side: Side): string {
+  const pairs = new Map<string, { name: string; by: Player[] }>()
+  for (const player of players) {
+    if (player.side !== side || !player.takes) continue
+    const { label, name, across } = player.takes
+    const key = `${label} ${across}`
+    const pair = pairs.get(key) ?? { name: side === 'defense' ? label : PROPER.test(name) ? name : name.toLowerCase(), by: [] }
+    pair.by.push(player)
+    pairs.set(key, pair)
+  }
+  return [...pairs.values()]
+    .map(({ name, by }) => {
+      const verb = by.length > 1 ? 'double' : side === 'defense' ? 'covers' : 'blocks'
+      return `${listOf(by)} ${verb} ${side === 'defense' ? name : `the ${name}`}.`
+    })
+    .join(' ')
+}
+
 function explainDefense(play: Play): Part[] {
   const { man, deep, under } = coveringOf(play)
   const covering =
@@ -116,9 +138,11 @@ function explainDefense(play: Play): Part[] {
       : deep.length === 2 ? 'The deep middle, between the two safeties.'
       : 'Deep throws near the sideline.'
   const isBlitz = play.kind === 'blitz'
+  const matchups = matchupText(play, 'defense')
   return [
     { title: 'Up front', text: describeLine(play, false) ?? '' },
     ...(covering ? [{ title: 'Coverage', text: covering }] : []),
+    ...(matchups ? [{ title: 'Matchups', text: matchups }] : []),
     { title: 'Weak spot', text: `${weak}${isBlitz ? ' If the blitz doesn’t get there in time, whoever the blitzer left is open.' : ''}` },
   ]
 }
@@ -131,9 +155,11 @@ export function explain(play: Play): Part[] {
   const isRunning = isRun(play)
   const line = describeLine(play, isRunning)
   const choice = optionText(play)
+  const matchups = matchupText(play, 'offense')
   return [
     isRunning ? { title: 'The runner', text: runPath(play) } : { title: 'Quarterback', text: readText(play) },
     ...(line ? [{ title: 'The line', text: line }] : []),
+    ...(matchups ? [{ title: 'Blocks', text: matchups }] : []),
     ...(choice ? [{ title: 'Second choice', text: choice }] : []),
     { title: 'Key to it', text: isRunning ? runKey(play) : passKey(play) },
   ]

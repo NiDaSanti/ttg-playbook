@@ -20,15 +20,16 @@
   min-width: 44px;
   min-height: 48px;
   padding: 0 6px;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius);
-  font-family: var(--font-heading);
-  font-size: 18px;
+  font-family: var(--font-body);
+  font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
-  background: var(--color-surface);
+  background: var(--face);
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
 }
 
 .stepper button:disabled {
@@ -37,13 +38,19 @@
 }
 
 .stepper output {
+  border-radius: var(--radius);
   flex: 1.2 1 0;
   min-width: 48px;
   font-family: var(--font-heading);
-  font-size: 38px;
+  font-size: 34px;
   font-weight: 800;
   line-height: 1;
   text-align: center;
+  padding: 5px 0;
+  color: var(--color-text);
+  border: 0;
+  background: var(--well);
+  box-shadow: var(--pressed);
 }
 
 @media (orientation: landscape) and (max-height: 500px) {

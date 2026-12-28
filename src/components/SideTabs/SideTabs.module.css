@@ -1,45 +1,67 @@
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 3px;
   max-width: 480px;
-  padding: 4px;
-  border: 1px solid var(--color-border);
+  padding: 0;
+  border: 0;
   border-radius: var(--radius);
-  background: var(--color-surface);
 }
 
 .tabs button {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 2px;
-  font-family: var(--font-heading);
-  font-size: 17px;
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   white-space: nowrap;
-  color: var(--color-muted);
-  background: transparent;
+  color: var(--color-text);
+  background: var(--face);
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
 }
 
 .tabs button[aria-pressed='true'] {
-  color: var(--color-bg);
-  background: var(--color-text);
+  color: var(--color-on-selected);
+  background: var(--color-selected);
+  box-shadow: var(--pressed), var(--halo);
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
   .tabs {
     max-width: 260px;
-    padding: 2px;
   }
 
   .tabs button {
     min-height: 34px;
     padding: 0 6px;
-    font-size: 15px;
+    font-size: 12px;
+  }
+}
+
+/* Future: one capsule, and the choice slides forward in it. */
+:global([data-look='future']) .tabs {
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--well);
+  box-shadow: var(--pressed);
+}
+
+:global([data-look='future']) .tabs button {
+  min-height: 40px;
+}
+
+:global([data-look='future']) .tabs button:not([aria-pressed='true']) {
+  color: var(--color-muted);
+  background: none;
+  box-shadow: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :global([data-look='future']) .tabs button {
+    min-height: 34px;
   }
 }

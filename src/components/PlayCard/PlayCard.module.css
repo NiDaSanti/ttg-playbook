@@ -1,20 +1,26 @@
 .card {
   position: relative;
-  display: block;
+  display: flex;
   overflow: hidden;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius);
   color: var(--color-ink);
   background: var(--color-paper);
   touch-action: manipulation;
-  box-shadow: 0 6px 16px rgb(0 0 0 / 22%);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim), 0 6px 16px rgb(0 0 0 / 24%);
   transition: transform 150ms, box-shadow 150ms;
+  flex-direction: column;
+  padding: 3px;
 }
 
 @media (hover: hover) {
   .card:hover {
-    box-shadow: 0 0 0 2px var(--color-accent), 0 12px 26px rgb(0 0 0 / 40%);
+    box-shadow: var(--raised), 0 0 0 1px var(--glow), 0 0 24px color-mix(in srgb, var(--glow) 35%, transparent), 0 12px 26px rgb(0 0 0 / 35%);
     transform: translateY(-2px);
+  }
+
+  .card:hover .name {
+    background: var(--title-lit);
   }
 }
 
@@ -22,19 +28,23 @@
 .summary {
   display: block;
   overflow: hidden;
-  margin: 0 12px;
+  margin: 8px 34px 8px 9px;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12px;
 }
 
 .name {
-  padding-top: 8px;
   font-family: var(--font-heading);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   line-height: 1.2;
+  margin: 0;
+  padding: 5px 9px 4px;
+  color: var(--on-title);
+  background: var(--title-bar-quiet);
 }
 
 .summary {
@@ -58,19 +68,50 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .page {
-    top: 6px;
+    top: 5px;
     right: 7px;
     bottom: auto;
     font-size: 13px;
+    color: var(--on-title);
   }
 
   .name {
-    margin: 1px 7px 2px;
-    font-size: 14px;
+    margin: 0;
+    font-size: 13px;
     line-height: 1.5;
+    padding: 0 26px 0 6px;
   }
 
   .summary {
     display: none;
+  }
+}
+
+.card:focus-visible .name {
+  background: var(--title-lit);
+}
+
+:global([data-look='future']) .card {
+  padding: 0;
+  border-radius: 16px;
+  background: var(--color-surface);
+}
+
+:global([data-look='future']) .name {
+  padding: 9px 13px 8px;
+}
+
+:global([data-look='future']) .summary {
+  margin: 9px 38px 10px 13px;
+  font-size: 13px;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :global([data-look='future']) .card {
+    border-radius: 10px;
+  }
+
+  :global([data-look='future']) .name {
+    padding: 1px 26px 0 9px;
   }
 }

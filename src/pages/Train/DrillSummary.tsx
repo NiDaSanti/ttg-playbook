@@ -18,7 +18,7 @@ export function DrillSummary({ kind, answers, back, onAgain }: DrillSummaryProps
     <>
       <PageHeader
         start={
-          <Link className={`${ui.iconButton} ${ui.plain}`} to={back} aria-label="Back to practice">
+          <Link className={ui.iconButton} to={back} aria-label="Back to practice">
             <ArrowLeft aria-hidden />
           </Link>
         }

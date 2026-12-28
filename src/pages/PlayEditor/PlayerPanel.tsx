@@ -1,12 +1,14 @@
-import { Check, Flame, Pencil, Trash2, Undo2 } from 'lucide-react'
+import { Check, Flame, Pencil, Swords, Trash2, Undo2 } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import ui from '../../components/ui/ui.module.css'
 import { toSvg } from '../../engine/coords'
-import { asOption, fromOption, giveJob, setMotion, setRead, type MotionKind } from '../../engine/draft'
+import { asOption, fromOption, giveJob, isBlocking, setMotion, setRead, takesOf, type MotionKind } from '../../engine/draft'
+import { link } from '../../engine/matchmaking'
 import { jobOf, positionName } from '../../engine/jobs'
 import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import { canBeHot, type OptionWhen, type Play, type Position } from '../../types/play'
+import { Badge } from './Badge'
 import styles from './Panel.module.css'
 
 export type Tab = 'assignment' | 'motion' | 'option'
@@ -41,13 +43,15 @@ type PlayerPanelProps = {
   onChangeAll: (players: DraftPlayer[]) => void
   onHot: () => void
   onCarries: () => void
+  // Opens the Match up step, to bring in the other team.
+  onMatch: () => void
   onDelete: () => void
   onDone: () => void
 }
 
 // Everything one player does: his assignment, motion before the snap, and an option.
 export function PlayerPanel({
-  player, draft, play, tab, onTab, drawing, onDraw, onChange, onChangeAll, onHot, onCarries, onDelete, onDone,
+  player, draft, play, tab, onTab, drawing, onDraw, onChange, onChangeAll, onHot, onCarries, onMatch, onDelete, onDone,
 }: PlayerPanelProps) {
   const { players, fieldWidth, teamSize } = draft
   const { side, group, motion, option } = player
@@ -67,6 +71,47 @@ export function PlayerPanel({
     onChange({ ...player, ...changes }, hasTyped.current)
     hasTyped.current = true
   }
+  // Who he could cover or block, left to right.
+  const canMatch = isOffense ? isBlocking(player) : player.job === 'man'
+  const opponents = players
+    .filter((other) => other.side !== side && (isOffense || (canBeHot(other.group, teamSize) && link(players, player.id, other.id, draft))))
+    .sort((a, b) => a.start.x - b.start.x)
+
+  function renderMatch() {
+    if (!canMatch) return null
+    const taken = takesOf(player)
+    return (
+      <div>
+        <h3 className={styles.heading}>
+          {isOffense ? 'Who to block' : 'Who to cover'} <span>{taken && !taken.id ? `Looking for ${taken.label}` : 'One on one'}</span>
+        </h3>
+        {opponents.length > 0 ? (
+          <div className={styles.chips} role="group" aria-label={isOffense ? 'Who to block' : 'Who to cover'}>
+            {opponents.map((other) => (
+              <button
+                key={other.id}
+                type="button"
+                className={styles.chip}
+                aria-label={`${isOffense ? 'Block' : 'Cover'} ${other.label}`}
+                aria-pressed={taken?.id === other.id}
+                onClick={() => {
+                  const next = link(players, player.id, other.id, draft)
+                  if (next) onChangeAll(next.players)
+                }}
+              >
+                <Badge player={other} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button type="button" className={ui.button} onClick={onMatch}>
+            <Swords size={17} aria-hidden /> Bring in {isOffense ? 'a defense' : 'an offense'}
+          </button>
+        )}
+      </div>
+    )
+  }
+
   const others = players.filter((other) => other.motion && other.id !== player.id)
 
   // A run gives him the ball, and takes it from whoever had it.
@@ -182,9 +227,11 @@ export function PlayerPanel({
                     </button>
                   ))}
                 </Setting>
+                {renderMatch()}
                 {renderDraw(player)}
               </>
             )}
+            {isOffense && renderMatch()}
             {isOffense && canBeHot(group, teamSize) && player.pathType === 'route' && player.points.length > 0 && !player.carries && (
               <div>
                 <h3 className={styles.heading}>

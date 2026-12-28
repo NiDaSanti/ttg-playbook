@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronRight, Dices } from 'lucide-react'
-import { useState } from 'react'
+import { Check, ChevronDown, ChevronRight, Dices } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Explain } from '../../components/Explain/Explain'
 import ui from '../../components/ui/ui.module.css'
 import { CATEGORIES } from '../../data/book'
@@ -9,16 +9,34 @@ import { toSvg } from '../../engine/coords'
 import { GROUPS, countSide } from '../../engine/draft'
 import type { Test } from '../../engine/gauntlet'
 import { lineCallsFor, type LineCall } from '../../engine/lineCalls'
+import { pairsOf } from '../../engine/matchmaking'
 import { FORMATS, formatOf, type Format } from '../../engine/league'
 import { jobOf, positionName } from '../../engine/jobs'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import type { Category, Group, Play, Side } from '../../types/play'
+import { Badge } from './Badge'
 import styles from './Panel.module.css'
 import { TestPanel } from './TestPanel'
+
+// Making a play, in order. Any step can be opened at any time.
+export type Step = 'line' | 'assign' | 'match' | 'test'
+const STEPS: { value: Step; name: string }[] = [
+  { value: 'line', name: 'Line up' },
+  { value: 'assign', name: 'Assign' },
+  { value: 'match', name: 'Match up' },
+  { value: 'test', name: 'Test it' },
+]
 
 type PlayPanelProps = {
   draft: Draft
   play: Play
+  step: Step
+  onStep: (step: Step) => void
+  // Which team is being set up.
+  side: Side
+  onSide: (side: Side) => void
+  // What the Match up step shows.
+  match: ReactNode
   adding: Group | null
   onAdd: (group: Group | null) => void
   onLineUp: (formation: Formation) => void
@@ -32,12 +50,10 @@ type PlayPanelProps = {
   onCategory: (category: Category) => void
 }
 
-// The whole play: line up a side, then see what everyone's doing.
+// The whole play, a step at a time.
 export function PlayPanel({
-  draft, play, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onSurprise, onWatch, onSelect, onDescribe, onCategory,
+  draft, play, step, onStep, side, onSide, match, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onSurprise, onWatch, onSelect, onDescribe, onCategory,
 }: PlayPanelProps) {
-  const [side, setSide] = useState<Side>(draft.category === 'defense' ? 'defense' : 'offense')
-  const [isTesting, setIsTesting] = useState(false)
   // Open on an empty field, since it comes first.
   const [isChoosing, setIsChoosing] = useState(draft.players.length === 0)
   const { players, teamSize } = draft
@@ -52,41 +68,42 @@ export function PlayPanel({
     .filter((player) => player.side === side)
     .sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || a.start.x - b.start.x)
 
+  const at = STEPS.findIndex(({ value }) => value === step)
+  const next = STEPS[at + 1]
+  const ours = players.filter((player) => player.side === (draft.category === 'defense' ? 'defense' : 'offense'))
+  const done: Record<Step, boolean> = {
+    line: ours.length >= teamSize,
+    assign: ours.some(({ points, carries, job }) => points.length > 0 || carries || job),
+    match: pairsOf(players).length > 0,
+    test: false,
+  }
+  const sides = (
+    <div className={styles.segments} role="group" aria-label="Side">
+      {(['offense', 'defense'] as const).map((option) => (
+        <button key={option} type="button" className={styles.side} aria-pressed={side === option} onClick={() => onSide(option)}>
+          {option} {countSide(players, option)}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <section className={styles.panel} aria-label="The play">
-      <div className={styles.tabs} role="group" aria-label="Side">
-        {(['offense', 'defense'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={!isTesting && side === option}
-            onClick={() => {
-              setIsTesting(false)
-              setSide(option)
-              onAdd(null)
-            }}
-          >
-            {option} <span>{countSide(players, option)}</span>
+      <nav className={styles.steps} aria-label="Steps">
+        {STEPS.map(({ value, name }, i) => (
+          <button key={value} type="button" aria-current={step === value ? 'step' : undefined} onClick={() => onStep(value)}>
+            <i data-done={done[value] || undefined} aria-hidden="true">
+              {done[value] ? <Check size={13} strokeWidth={4} /> : i + 1}
+            </i>
+            {name}
           </button>
         ))}
-        {draft.category !== 'special-teams' && (
-          <button
-            type="button"
-            aria-pressed={isTesting}
-            onClick={() => {
-              setIsTesting(true)
-              onAdd(null)
-            }}
-          >
-            Test it
-          </button>
-        )}
-      </div>
+      </nav>
 
-      {isTesting ? (
-        <TestPanel draft={draft} play={play} onWatch={onWatch} />
-      ) : (
-      <div className={styles.body}>
+      {/* Starts at the top on each step. */}
+      <div key={step} className={styles.body}>
+        {step === 'line' && (
+          <>
         <div>
           <button type="button" className={styles.kind} aria-expanded={isChoosing} onClick={() => setIsChoosing(!isChoosing)}>
             <span>
@@ -109,13 +126,12 @@ export function PlayPanel({
             </div>
           )}
         </div>
-
         {formations.length > 0 && side === (draft.category === 'defense' ? 'defense' : 'offense') && draft.category !== 'special-teams' && (
           <button type="button" className={`${ui.button} ${ui.primary} ${styles.surprise}`} onClick={onSurprise}>
             <Dices size={22} aria-hidden /> Surprise me
           </button>
         )}
-
+        {sides}
         {formations.length > 0 && (
           <div role="group" aria-label={`Line up the ${side}`}>
             <h2 className={styles.heading}>Formation</h2>
@@ -129,39 +145,6 @@ export function PlayPanel({
             </div>
           </div>
         )}
-
-        {concepts.length > 0 && (
-          <div role="group" aria-label="Whole plays">
-            <h2 className={styles.heading}>
-              Whole plays <span>A job for everyone</span>
-            </h2>
-            <div className={styles.kinds}>
-              {concepts.map((concept) => (
-                <button key={concept.name} type="button" className={styles.tile} onClick={() => onConcept(concept)}>
-                  <strong>{concept.name}</strong>
-                  {concept.about}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {lineCalls.length > 0 && (
-          <div role="group" aria-label="Line calls">
-            <h2 className={styles.heading}>
-              Line calls <span>One tap for the whole line</span>
-            </h2>
-            <div className={styles.kinds}>
-              {lineCalls.map((call) => (
-                <button key={call.name} type="button" className={styles.tile} onClick={() => onLineCall(call)}>
-                  <strong>{call.name}</strong>
-                  {call.about}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {count < teamSize && (
           <div role="group" aria-label={`Add ${side}`}>
             <h2 className={styles.heading}>
@@ -182,7 +165,42 @@ export function PlayPanel({
             </div>
           </div>
         )}
+          </>
+        )}
 
+        {step === 'assign' && (
+          <>
+            {sides}
+        {concepts.length > 0 && (
+          <div role="group" aria-label="Whole plays">
+            <h2 className={styles.heading}>
+              Whole plays <span>A job for everyone</span>
+            </h2>
+            <div className={styles.kinds}>
+              {concepts.map((concept) => (
+                <button key={concept.name} type="button" className={styles.tile} onClick={() => onConcept(concept)}>
+                  <strong>{concept.name}</strong>
+                  {concept.about}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {lineCalls.length > 0 && (
+          <div role="group" aria-label="Line calls">
+            <h2 className={styles.heading}>
+              Line calls <span>One tap for the whole line</span>
+            </h2>
+            <div className={styles.kinds}>
+              {lineCalls.map((call) => (
+                <button key={call.name} type="button" className={styles.tile} onClick={() => onLineCall(call)}>
+                  <strong>{call.name}</strong>
+                  {call.about}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {teammates.length > 0 && (
           <div>
             <h2 className={styles.heading}>Assignments</h2>
@@ -192,7 +210,7 @@ export function PlayPanel({
                 return (
                   <li key={player.id}>
                     <button type="button" onClick={() => drawn && onSelect(drawn)}>
-                      <span className={`${styles.badge} ${side === 'defense' ? styles.defender : ''}`}>{player.label}</span>
+                      <Badge player={player} />
                       <span className={styles.job}>
                         <strong>{positionName(player, teammates)}</strong>
                         {jobOf(player, play)}
@@ -205,8 +223,16 @@ export function PlayPanel({
             </ul>
           </div>
         )}
+            {teammates.length === 0 && <p className={styles.about}>Nobody is lined up on {side} yet.</p>}
+          </>
+        )}
 
-        {teammates.length > 0 && side === play.category && (
+        {step === 'match' && match}
+
+        {step === 'test' && (
+          <>
+            {draft.category !== 'special-teams' && <TestPanel draft={draft} play={play} onWatch={onWatch} />}
+        {countSide(players, play.category === 'defense' ? 'defense' : 'offense') > 0 && play.category !== 'special-teams' && (
           <div>
             <h2 className={styles.heading}>
               How it works <span>Written from your drawing</span>
@@ -214,7 +240,6 @@ export function PlayPanel({
             <Explain play={play} />
           </div>
         )}
-
         <div className={styles.details}>
           <h2 className={styles.heading}>Details</h2>
           <textarea
@@ -234,8 +259,15 @@ export function PlayPanel({
             ))}
           </div>
         </div>
+          </>
+        )}
+
+        {next && (
+          <button type="button" className={`${ui.button} ${styles.next}`} disabled={players.length === 0} onClick={() => onStep(next.value)}>
+            Next: {next.name} <ChevronRight size={18} aria-hidden />
+          </button>
+        )}
       </div>
-      )}
     </section>
   )
 }

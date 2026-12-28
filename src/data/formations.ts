@@ -1,5 +1,6 @@
 import { FIELD_WIDTH } from '../engine/coords'
 import { addLineUp, defenderJob, snapToField, type LinedUp } from '../engine/draft'
+import { relink, unlink } from '../engine/matchmaking'
 import { ELEVEN } from '../engine/league'
 import type { Draft, DraftPlayer } from '../types/draft'
 import type { Group, Side } from '../types/play'
@@ -379,12 +380,13 @@ export function lineUpIn(players: DraftPlayer[], formation: Formation, fieldWidt
     const x = fieldWidth / 2 + (Math.abs(from) > BOX ? spread : from)
     return snapToField({ x, y: at.y }, undefined, fieldWidth)
   }
-  return addLineUp(
-    players.filter(({ side }) => side !== formation.side),
+  const next = addLineUp(
+    unlink(players.filter(({ side }) => side !== formation.side)),
     formation.players.map((player) => ({
       ...player,
       start: place(player.start),
       zone: player.zone && place(player.zone),
     })),
   )
+  return relink(next, fieldWidth)
 }

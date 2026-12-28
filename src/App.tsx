@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { Taskbar } from './components/Taskbar/Taskbar'
 import { CallSheet } from './pages/CallSheet/CallSheet'
 import { GameDay } from './pages/GameDay/GameDay'
 import { Home } from './pages/Home/Home'
@@ -15,6 +16,7 @@ function Layout() {
   return (
     <>
       <Outlet />
+      <Taskbar />
       <ScrollRestoration />
     </>
   )

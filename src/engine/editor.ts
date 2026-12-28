@@ -1,6 +1,7 @@
 import type { Draft, DraftPlayer } from '../types/draft'
 import type { Group, Position } from '../types/play'
 import { countSide, createPlayer, isSamePosition, sideOf } from './draft'
+import { relink } from './matchmaking'
 
 // What undo brings back: the players, and the kind of football they're lined up for.
 type Version = Pick<Draft, 'players' | 'teamSize' | 'fieldWidth' | 'format'>
@@ -63,10 +64,10 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
   switch (action.type) {
     case 'place':
       if (countSide(players, sideOf(action.group)) >= draft.teamSize) return state
-      return withPlayers(state, [
-        ...players,
-        createPlayer(players, action.group, action.at, draft.teamSize),
-      ])
+      return withPlayers(
+        state,
+        relink([...players, createPlayer(players, action.group, action.at, draft.teamSize)], draft.fieldWidth),
+      )
     case 'select':
       return { ...state, selectedId: action.id }
     case 'addPoint': {
@@ -90,7 +91,13 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'removePlayer':
       if (selectedId === null) return state
       return {
-        ...withPlayers(state, players.filter(({ id }) => id !== selectedId)),
+        ...withPlayers(
+          state,
+          players
+            .filter(({ id }) => id !== selectedId)
+            // Nobody is left to take, and the next player added could get the same id.
+            .map((player) => (player.takes?.id === selectedId ? { ...player, takes: undefined } : player)),
+        ),
         selectedId: null,
       }
     case 'toggleHot':

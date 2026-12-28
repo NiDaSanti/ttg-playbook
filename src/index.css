@@ -1,9 +1,10 @@
-@import '@fontsource/saira-semi-condensed/latin-400.css';
-@import '@fontsource/saira-semi-condensed/latin-500.css';
-@import '@fontsource/saira-semi-condensed/latin-600.css';
 @import '@fontsource/saira-condensed/latin-600.css';
 @import '@fontsource/saira-condensed/latin-700.css';
 @import '@fontsource/saira-condensed/latin-800.css';
+@import '@fontsource/saira-semi-condensed/latin-400.css';
+@import '@fontsource/saira-semi-condensed/latin-500.css';
+@import '@fontsource/saira-semi-condensed/latin-600.css';
+@import '@fontsource/michroma/latin-400.css';
 @import './theme.css';
 
 *,
@@ -15,8 +16,8 @@
 body {
   margin: 0;
   /* Keeps everything clear of the notch when a phone is on its side. */
-  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
-  font: 16px/1.5 var(--font-body);
+  padding: 0 env(safe-area-inset-right) var(--taskbar-space) env(safe-area-inset-left);
+  font: 15px/1.5 var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;
@@ -35,7 +36,6 @@ h2,
 h3 {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-style: italic;
   line-height: 1.1;
   letter-spacing: 0.015em;
   text-transform: uppercase;
@@ -60,4 +60,40 @@ select {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* The light in the room stays put while the page moves. */
+[data-look='future'] body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--backdrop);
+  content: '';
+  pointer-events: none;
+}
+
+[data-look='future'] :is(h1, h2, h3) {
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+/* Pages fade out under the floating dock. */
+[data-look='future'] body::after {
+  position: fixed;
+  z-index: 4;
+  inset: auto 0 0;
+  height: calc(var(--taskbar-space) + 14px);
+  background: linear-gradient(transparent, var(--color-bg) 55%);
+  content: '';
+  pointer-events: none;
+}
+
+[data-look='future'][data-full] body::after {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  [data-look='future'] body::after {
+    display: none;
+  }
 }

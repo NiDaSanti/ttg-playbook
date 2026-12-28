@@ -3,28 +3,39 @@
   z-index: 2;
   top: 0;
   padding-top: env(safe-area-inset-top);
-  border-bottom: 1px solid #000;
-  background: linear-gradient(#1a222c, var(--color-bar) 70%);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  border-bottom: 1px solid var(--glow);
+  color: var(--on-title);
+  background: var(--title-bar);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 32%), 0 2px 20px color-mix(in srgb, var(--glow) 38%, transparent);
+}
+
+/* Light on the top half, like the edge of a glass panel. */
+.header::before {
+  position: absolute;
+  inset: 0 0 50%;
+  background: linear-gradient(rgb(255 255 255 / 15%), rgb(255 255 255 / 3%));
+  content: '';
+  pointer-events: none;
 }
 
 .inner {
+  position: relative;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
   height: var(--header-height);
-  padding: 0 16px;
+  padding: 0 10px;
 }
 
-/* The orange line along the bottom, like the edge of a TV graphic. */
-.header::after {
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: min(38vw, 340px);
-  height: 3px;
-  background: linear-gradient(90deg, var(--color-accent) 60%, transparent);
-  content: '';
+/* Phones have it in the taskbar, until full view puts the taskbar away. */
+@media (max-width: 599px) {
+  .inner .full {
+    display: none;
+  }
+
+  :global([data-full]) .inner .full {
+    display: inline-flex;
+  }
 }
 
 .titles {
@@ -46,24 +57,26 @@
   .info {
     display: block;
     flex: 1;
+    color: var(--color-text);
     min-width: 0;
   }
 }
 
 .title {
   overflow: hidden;
-  /* Room for the slant of the last letter. */
-  padding-right: 0.16em;
-  font-size: 28px;
-  line-height: 1.25;
+  font-size: 26px;
+  line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .subtitle {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.3;
-  color: var(--color-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--on-title) 80%, transparent);
 }
 
 /* The name and category share one line when height is short. */
@@ -87,14 +100,25 @@
   }
 }
 
-/* The narrowest phones, where the line below may need two rows. */
-@media (max-width: 380px) {
+/* Longer play names fit beside the buttons. */
+@media (max-width: 599px) {
   .title {
-    font-size: 24px;
-    line-height: 1.2;
+    font-size: 22px;
   }
+}
 
-  .subtitle {
-    line-height: 1.2;
-  }
+/* Future: clear glass the page slides under. */
+:global([data-look='future']) .header {
+  border-bottom-color: var(--color-border);
+  box-shadow: none;
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+
+:global([data-look='future']) .header::before {
+  display: none;
+}
+
+:global([data-look='future']) .subtitle {
+  font-size: 13px;
+  color: var(--color-muted);
 }

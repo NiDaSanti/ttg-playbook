@@ -129,5 +129,10 @@ function withReads(players: DraftPlayer[], { reads = [] }: Concept, fieldWidth: 
       .sort((a, b) => Number(isLeft(b) === isBusyLeft) - Number(isLeft(a) === isBusyLeft) || Number(isBack(a)) - Number(isBack(b)))[0]
     if (next) order.push(next.id)
   }
+  // Two receivers on the same route still make a first and a second read.
+  if (order.length === 1) {
+    const other = catchers.find((player) => isReceiver(player) && player.points.length > 0 && !order.includes(player.id))
+    if (other) order.push(other.id)
+  }
   return players.map((player) => (order.includes(player.id) ? { ...player, read: order.indexOf(player.id) + 1 } : player))
 }

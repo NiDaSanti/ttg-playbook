@@ -1,9 +1,9 @@
 .page {
   display: grid;
   gap: 24px;
-  max-width: 1200px;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+  padding: 18px 16px calc(40px + var(--safe-bottom));
 }
 
 .drills {
@@ -20,10 +20,11 @@
   gap: 12px 14px;
   align-items: center;
   padding: 16px;
-  border: 1px solid var(--color-border);
-  border-top: 3px solid var(--color-accent);
+  border: 0;
   border-radius: var(--radius);
-  background: linear-gradient(var(--color-surface-raised), var(--color-surface) 110px);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim), 0 8px 22px rgb(0 0 0 / 22%);
+  border-top: 3px solid var(--glow);
 }
 
 .drill > :nth-child(n + 3) {
@@ -76,9 +77,10 @@
 
 .panel {
   padding: 16px;
-  border: 1px solid var(--color-border);
+  border: 0;
   border-radius: var(--radius);
-  background: var(--color-surface);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim), 0 8px 22px rgb(0 0 0 / 22%);
 }
 
 .panel h2 {
@@ -128,5 +130,13 @@
 
   .drill {
     grid-template-rows: auto 1fr auto auto;
+  }
+}
+
+@media (min-height: 501px) {
+  :global([data-look='future']) :is(.drill, .panel) {
+    padding: 22px;
+    border-top: 0;
+    border-radius: 22px;
   }
 }

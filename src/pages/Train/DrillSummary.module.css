@@ -3,7 +3,7 @@
   gap: 16px;
   max-width: 720px;
   margin: 0 auto;
-  padding: 18px 16px calc(40px + env(safe-area-inset-bottom));
+  padding: 18px 16px calc(40px + var(--safe-bottom));
 }
 
 .board {
@@ -11,9 +11,10 @@
   grid-template-columns: 1fr 1fr;
   gap: 1px;
   overflow: hidden;
-  border: 1px solid #000;
+  border: 0;
   border-radius: var(--radius);
-  background: #2a333d;
+  background: #02070b;
+  box-shadow: var(--pressed), 0 0 0 1px #02070b;
 }
 
 .board p {
@@ -28,14 +29,16 @@
   font-size: 50px;
   font-weight: 800;
   line-height: 1.05;
-  color: #ffc23a;
-  text-shadow: 0 0 16px rgb(255 170 30 / 45%);
+  color: #5fe0ff;
+  text-shadow: 0 0 18px rgb(53 211 255 / 60%);
 }
 
 .reps {
   margin: 0;
-  padding: 0;
+  padding: 0 14px;
   list-style: none;
+  background: var(--well);
+  box-shadow: var(--pressed);
 }
 
 .reps li {

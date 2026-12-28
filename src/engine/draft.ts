@@ -1,10 +1,11 @@
 import type { DefenderJob, Draft, DraftPlayer, Speed } from '../types/draft'
-import type { Category, Group, PathPoint, Play, Player, Position, Side } from '../types/play'
+import type { Category, Group, PathPoint, Play, Player, Position, Side, Takes } from '../types/play'
 import type { League } from '../types/league'
 import { FIELD_WIDTH } from './coords'
 import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 import { rushesByPath } from './matchup'
 import { motionPath, pathLength } from './motion'
+import { describe } from './pairs'
 import type { Zone } from './zones'
 
 export const GROUPS: Record<Side, Group[]> = {
@@ -40,6 +41,7 @@ function labelsFor(group: Group, teamSize: number): string[] {
 }
 
 const YARDS_PER_SECOND: Record<Speed, number> = { slow: 4, normal: 6, fast: 7.5 }
+export const speedOfRunner = ({ speed }: Pick<DraftPlayer, 'speed'>): number => YARDS_PER_SECOND[speed]
 const MOTION_SPEED = { jog: 6, fast: 8.5 }
 
 const SNAP = 0.5
@@ -180,6 +182,7 @@ export function flipPlayers(players: DraftPlayer[], fieldWidth = FIELD_WIDTH): D
     points: player.points.map(flip),
     zone: player.zone && flip(player.zone),
     motion: player.motion && flip(player.motion),
+    takes: player.takes && { ...player.takes, across: 1 - player.takes.across },
     option: player.option && { ...player.option, points: player.option.points.map(flip) },
   }))
 }
@@ -199,6 +202,13 @@ export function giveJob(player: DraftPlayer, job: DefenderJob, fieldWidth = FIEL
   const { x, y } = player.start
   return { ...player, job, zone: snapToField({ x, y: Math.max(5, y + 2.5) }, undefined, fieldWidth) }
 }
+
+export const isBlocking = ({ side, group, pathType, points }: DraftPlayer): boolean =>
+  side === 'offense' && (pathType === 'block' || (group === 'OL' && points.length === 0))
+
+// Who he's matched up with. It's kept when his job changes, in case it changes back.
+export const takesOf = (player: DraftPlayer): Takes | undefined =>
+  (player.side === 'defense' ? player.job === 'man' : isBlocking(player)) ? player.takes : undefined
 
 // Where he runs: the path as drawn, or straight to his zone if nothing is drawn.
 export function pointsOf({ points, job, zone }: DraftPlayer): Position[] {
@@ -352,6 +362,12 @@ export function draftToPlay(draft: Draft): Play {
   const rushes = (player: DraftPlayer) =>
     player.side === 'defense' &&
     (player.job ? player.job === 'rush' : rushesByPath({ group: player.group, path: timedPath(player) }))
+  // Read again each time, since the other player can be moved or given another letter.
+  const matched = (player: DraftPlayer): Takes | undefined => {
+    const takes = takesOf(player)
+    const target = players.find((other) => other.id === takes?.id)
+    return target ? describe(target, players, fieldWidth) : takes
+  }
   return {
     id,
     version: 1,
@@ -372,6 +388,7 @@ export function draftToPlay(draft: Draft): Play {
       pathType: player.pathType,
       covers: player.job === 'man' ? 'man' : player.job === 'zone' ? player.zone : undefined,
       job: player.note?.trim() || undefined,
+      takes: matched(player),
       start: player.start,
       motion: timedMotion(player),
       path: timedPath(player),
@@ -458,6 +475,8 @@ export function playToDraft(play: Play, id: string): Draft {
           hot: player.id === play.hotReceiver,
           ...(play.reads?.includes(player.id) && { read: play.reads.indexOf(player.id) + 1 }),
           ...(player.motion && { motion: motionOf(player) }),
+          // Only one side comes along, so it's who they were like that's kept.
+          ...(player.takes && { takes: { ...player.takes, id: undefined } }),
           ...(player.id === play.ballCarrier && { carries: true }),
           ...defenderJob(player, play),
         })),

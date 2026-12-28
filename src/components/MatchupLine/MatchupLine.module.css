@@ -1,0 +1,68 @@
+.pair {
+  --tint: var(--color-option);
+
+  pointer-events: none;
+}
+
+.block {
+  --tint: var(--color-watch);
+}
+
+.quiet {
+  opacity: 0.25;
+}
+
+.under,
+.line {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.under {
+  stroke: rgb(0 0 0 / 55%);
+  stroke-width: 0.5;
+}
+
+.line {
+  stroke: var(--tint);
+  stroke-width: 0.26;
+  stroke-dasharray: 0.75 0.6;
+}
+
+.badge circle {
+  fill: #071018;
+  stroke: var(--tint);
+  stroke-width: 0.16;
+}
+
+.badge text {
+  fill: var(--tint);
+  font-family: var(--font-heading);
+  font-size: 0.98px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    animation: run 900ms linear infinite;
+  }
+
+  .badge {
+    animation: pop 320ms cubic-bezier(0.3, 1.7, 0.5, 1);
+  }
+}
+
+@keyframes run {
+  to {
+    stroke-dashoffset: -1.35;
+  }
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0);
+  }
+}
