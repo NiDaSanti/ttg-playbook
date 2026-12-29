@@ -17,7 +17,7 @@ body {
   margin: 0;
   /* Keeps everything clear of the notch when a phone is on its side. */
   padding: 0 env(safe-area-inset-right) var(--taskbar-space) env(safe-area-inset-left);
-  font: 15px/1.5 var(--font-body);
+  font: calc(15px * var(--type)) / 1.5 var(--font-body);
   color: var(--color-text);
   background: var(--color-bg);
   -webkit-font-smoothing: antialiased;

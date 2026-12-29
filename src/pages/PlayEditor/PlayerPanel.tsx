@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Flame, FlipHorizontal2, Pencil, Swords, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRight, Check, Flame, FlipHorizontal2, Pencil, Swords, Target, Trash2, Undo2, X } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import ui from '../../components/ui/ui.module.css'
 import { toSvg } from '../../engine/coords'
@@ -8,7 +8,7 @@ import { asOption, fromOption, giveJob, isBlocking, mirrorMate, mirrorTo, setMot
 import { routeFor, toRoute } from '../../engine/library'
 import { link } from '../../engine/matchmaking'
 import { jobOf, positionName } from '../../engine/jobs'
-import { ORDINALS } from '../../engine/reads'
+import { ORDINALS, canGetPass, pickTarget, targetOf } from '../../engine/reads'
 import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import { canBeHot, type DrawnPoint, type OptionWhen, type Play, type Position } from '../../types/play'
@@ -69,6 +69,8 @@ export function PlayerPanel({
   const drawn = play.players.find(({ id }) => id === player.id)
   const teammates = play.players.filter((other) => other.side === side)
   const isSkill = isOffense && group !== 'OL'
+  // Whoever the pass is meant for, if the coach has picked someone.
+  const target = targetOf(players, teamSize)
   const tabs: { value: Tab; name: string; isOn: boolean }[] = [
     { value: 'assignment', name: isSkill && group !== 'QB' ? 'Primary' : 'Assignment', isOn: false },
     ...(isSkill ? [{ value: 'option' as const, name: 'Secondary', isOn: option !== undefined }] : []),
@@ -319,7 +321,24 @@ export function PlayerPanel({
             )}
             {isOffense && renderMatch()}
             {isOffense && renderPicker(player)}
-            {isOffense && canBeHot(group, teamSize) && player.pathType === 'route' && player.points.length > 0 && !player.carries && (
+            {isOffense && canGetPass(player, teamSize) && !players.some(({ carries }) => carries) && (
+              <div>
+                <button
+                  type="button"
+                  className={`${ui.button} ${styles.toggle} ${styles.throwTo}`}
+                  aria-pressed={target?.id === player.id}
+                  onClick={() => onChangeAll(pickTarget(players, target?.id === player.id ? undefined : player.id))}
+                >
+                  <Target size={18} aria-hidden /> {target?.id === player.id ? `The pass goes to ${player.label}` : `Throw it to ${player.label}`}
+                </button>
+                {target && (
+                  <p className={styles.about}>
+                    {target.id === player.id ? 'Every time, open or not. Tap again to let the quarterback decide.' : `Right now it goes to ${target.label}.`}
+                  </p>
+                )}
+              </div>
+            )}
+            {isOffense && !target && canGetPass(player, teamSize) && (
               <div>
                 <h3 className={styles.heading}>
                   Quarterback’s read <span>Who gets looked at first</span>
@@ -348,12 +367,12 @@ export function PlayerPanel({
                     Carries the ball
                   </button>
                 )}
-                {canBeHot(group, teamSize) && (
+                {canBeHot(group, teamSize) && !target && (
                   <button type="button" className={`${ui.button} ${styles.toggle}`} aria-pressed={player.hot} onClick={onHot}>
                     <Flame size={17} aria-hidden /> Hot route
                   </button>
                 )}
-                {player.hot && <p className={styles.about}>If the rush comes fast, the ball goes to {player.label} right away.</p>}
+                {player.hot && !target && <p className={styles.about}>If the rush comes fast, the ball goes to {player.label} right away.</p>}
               </div>
             )}
             <Setting name="Speed">

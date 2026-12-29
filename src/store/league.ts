@@ -1,18 +1,10 @@
 import { create } from 'zustand'
 import { DEFAULT_LEAGUE } from '../engine/league'
 import { log } from '../log'
+import { savedOne } from '../storage/savedOne'
 import { leagueSchema, type League } from '../types/league'
 
-const KEY = 'ttg-league'
-
-function read(): League {
-  try {
-    const result = leagueSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
-    return result.success ? result.data : DEFAULT_LEAGUE
-  } catch {
-    return DEFAULT_LEAGUE
-  }
-}
+const saved = savedOne('league', leagueSchema)
 
 type LeagueStore = {
   league: League
@@ -22,15 +14,10 @@ type LeagueStore = {
 
 // Kept in this browser only, until there are accounts.
 export const useLeague = create<LeagueStore>()((set, get) => ({
-  league: read(),
+  league: saved.read() ?? DEFAULT_LEAGUE,
   change: (changes) => {
     const league = { ...get().league, ...changes }
-    try {
-      localStorage.setItem(KEY, JSON.stringify(league))
-    } catch {
-      log('saveRefused', { list: KEY })
-      return false
-    }
+    if (!saved.write(league)) return false
     log('leagueChanged', { ...changes })
     set({ league })
     return true

@@ -11,7 +11,6 @@ import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
-import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
@@ -46,6 +45,7 @@ import { standingsFor } from '../../engine/challenges'
 import { bendOf, curvedPath, fitStroke } from '../../engine/curve'
 import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
+import { throwAlone } from '../../engine/matchup'
 import { zonesOf } from '../../engine/zones'
 import { log } from '../../log'
 import type { Draft, DraftPlayer } from '../../types/draft'
@@ -192,6 +192,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
 
   const preview = useMemo(() => draftToPlay(draft), [draft])
   const zones = useMemo(() => zonesOf(preview), [preview])
+  const isWatched = ({ id, hot, carries }: DraftPlayer) => carries || (preview.passTo ? id === preview.passTo : hot)
   const hasBothSides = players.some((player) => player.side === 'offense') && players.some((player) => player.side === 'defense')
   // What's running, worked out again with each change.
   const live = useMemo((): Test | undefined => {
@@ -200,6 +201,8 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     const opponent: Play = running === 'mine' ? { ...preview, category: theirs, name: `the ${theirs}` } : running
     return runGauntlet(preview, [opponent])[0]
   }, [running, preview, hasBothSides])
+  // Nobody on defense yet, so it's just the throw.
+  const shownRun = useMemo(() => live?.matchup ?? (running ? throwAlone(preview) : undefined), [live, running, preview])
   // The score as it's drawn, and the challenges it's closing in on.
   const { badges, earn } = useBadges()
   const [won, setWon] = useState<string[]>([])
@@ -650,14 +653,14 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
                   path: curvedPath(player.start, pointsOf(player)),
                   option: player.option && { ...player.option, path: curvedPath(player.start, player.option.points) },
                 }}
-                watch={player.hot || player.carries}
+                watch={isWatched(player)}
                 runs={player.id === selectedId && isOption ? 'option' : undefined}
                 quiet={isMatching || running !== undefined}
               />
             ))}
             {!running && players.map(({ id, read, hot, start, points, pathType, carries }) =>
-              (read || hot) && points.length > 0 && pathType === 'route' && !carries
-                ? <ReadBadge key={id} start={start} path={curvedPath(start, points)} number={read} hot={hot} quiet={isMatching} />
+              (preview.passTo ? id === preview.passTo : read || hot) && points.length > 0 && pathType === 'route' && !carries
+                ? <ReadBadge key={id} start={start} path={curvedPath(start, points)} number={read} hot={hot} target={id === preview.passTo} quiet={isMatching} />
                 : null,
             )}
             {!running && pairs.flatMap(({ kind: pairKind, target, by }) =>
@@ -678,18 +681,18 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             {!isMatching && draft.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
             {sketch && <polyline className={styles.sketch} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
             {!running && handle && !sketch && <Handle at={handle} on={isDrawing} />}
-            {running && !is3D && <LiveRun play={preview} matchup={live?.matchup} />}
+            {running && !is3D && <LiveRun play={preview} matchup={shownRun} />}
             {!running && players.map((player) => (
               <PlayerMarker
                 key={player.id}
                 player={player}
-                watch={!isMatching && (player.hot || player.carries)}
+                watch={!isMatching && isWatched(player)}
                 picked={isMatching && player.id === picked}
                 quiet={first !== undefined && player !== first && player.side === first.side}
               />
             ))}
           </Field>
-          {running && is3D && <LiveRun3D play={preview} matchup={live?.matchup} subject={selectedId ?? undefined} league={kind?.league} />}
+          {running && is3D && <LiveRun3D play={preview} matchup={shownRun} subject={selectedId ?? undefined} league={kind?.league} />}
           {running && (
             <button type="button" className={styles.dimension} aria-label={is3D ? 'View from overhead in 2D' : 'View in 3D'} onClick={() => setIs3D(!is3D)}>
               {is3D ? <MapIcon size={18} aria-hidden /> : <Box size={18} aria-hidden />}
@@ -724,7 +727,6 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             {running ? 'Stop' : 'Run'}
           </button>
           <SpeedPicker className={running ? '' : styles.idle} />
-          <SoundButton className={running ? '' : styles.idle} />
           <div className={styles.group}>
             <button type="button" aria-label="Undo" disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
               <Undo2 size={20} aria-hidden />

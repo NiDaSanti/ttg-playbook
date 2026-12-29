@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { badgeSchema, type Badge } from '../types/badge'
-import { savedList } from './savedList'
+import { savedList } from '../storage/savedList'
 
-const saved = savedList('ttg-badges', badgeSchema)
+const saved = savedList('badges', badgeSchema)
 
 type Badges = {
   badges: Badge[]
@@ -19,8 +19,10 @@ export const useBadges = create<Badges>()((set) => ({
     if (fresh.length === 0) return []
     const badges = [...before, ...fresh.map((id) => ({ id, playName, at: new Date().toISOString() }))]
     // Shown either way. If the browser won't keep it, it can be won again.
-    saved.write(badges)
+    saved.change(() => badges)
     set({ badges })
     return fresh
   },
 }))
+
+saved.watch((badges) => useBadges.setState({ badges }))

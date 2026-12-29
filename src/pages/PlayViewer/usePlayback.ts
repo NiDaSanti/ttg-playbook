@@ -6,11 +6,8 @@ import { facingAt, turnToward } from '../../engine/facing'
 import { ROUND, glideAt } from '../../engine/glide'
 import { holdAt, techniquesOf } from '../../engine/line'
 import { playDuration, playStart, positionAt } from '../../engine/motion'
-import type { Ball, Pass } from '../../engine/matchup'
+import type { Ball } from '../../engine/matchup'
 import { log } from '../../log'
-import { cuesOf } from '../../sound/cues'
-import { playSound, startCrowd } from '../../sound/player'
-import { useSound } from '../../store/sound'
 import type { Play } from '../../types/play'
 
 // Where something was, on the drawing, and when.
@@ -83,13 +80,12 @@ function flightsOf(ball: Ball, begin: number, end: number) {
 
 // One clock for the whole play. Markers and the timeline move through refs,
 // so React doesn't re-render on each frame. `until` ends it early.
-// `speed` is 1 for real life, and can change while it runs. `pass` is only for the sound, and
-// a play that runs over and over does without the crowd.
+// `speed` is 1 for real life, and can change while it runs.
 export function usePlayback(
   play: Play,
   ball?: Ball,
   startsPlaying = false,
-  { until = Infinity, speed = 1, pass, hasCrowd = true, onEnd }: { until?: number; speed?: number; pass?: Pass; hasCrowd?: boolean; onEnd?: () => void } = {},
+  { until = Infinity, speed = 1, onEnd }: { until?: number; speed?: number; onEnd?: () => void } = {},
 ) {
   const [isPlaying, setIsPlaying] = useState(startsPlaying)
   // Before the snap, if anyone goes in motion.
@@ -115,26 +111,6 @@ export function usePlayback(
   useEffect(() => {
     if (isPlaying) announce()
   }, [isPlaying])
-
-  const isSoundOn = useSound((state) => state.isOn)
-  const cues = useMemo(() => (isPlaying && isSoundOn ? cuesOf(play, ball, pass, until) : []), [isPlaying, isSoundOn, play, ball, pass, until])
-  const heard = useRef<Pass>(undefined)
-  // Everything from one moment up to the next. Dragging the timeline doesn't come through here.
-  const sound = useEffectEvent((from: number, to: number) => {
-    // A throw picked in a drill starts a frame before we hear about it.
-    const isNew = pass !== undefined && heard.current !== pass
-    heard.current = pass
-    for (const { time: at, name, options, isCrowd } of cues) {
-      const isDue = (at >= from && at < to) || (at === duration && to >= duration)
-      const isLate = isNew && name === 'throw' && at < from && at > from - 0.1
-      if ((!isDue && !isLate) || (isCrowd && !hasCrowd)) continue
-      const long = options?.long
-      playSound(name, { ...options, speed, long: long && long / speed, wait: (options?.wait ?? 0) / speed })
-    }
-  })
-  useEffect(() => {
-    if (isPlaying && isSoundOn && hasCrowd) return startCrowd()
-  }, [isPlaying, isSoundOn, hasCrowd])
 
   const techniques = useMemo(() => techniquesOf(play, false), [play])
   const flights = useMemo(() => (ball ? flightsOf(ball, begin, duration) : []), [ball, begin, duration])
@@ -254,9 +230,7 @@ export function usePlayback(
       // Capped, so the play doesn't jump ahead after the tab was hidden.
       const elapsed = last === undefined ? 0 : (Math.min(now - last, 100) / 1000) * speed
       last = now
-      const from = time.current
-      time.current = Math.min(duration, from + elapsed)
-      if (elapsed > 0) sound(from, time.current)
+      time.current = Math.min(duration, time.current + elapsed)
       draw(elapsed)
       if (time.current < duration) frame = requestAnimationFrame(tick)
       else {

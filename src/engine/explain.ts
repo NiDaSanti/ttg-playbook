@@ -34,6 +34,9 @@ function onRoute(player: Player, play: Play): string {
 function readText(play: Play): string {
   const [first, second, third, ...rest] = readsOf(play)
   if (!first) return 'Nobody has a route yet.'
+  if (play.passTo) {
+    return `${play.kind === 'play-action' ? 'Finish the fake, then throw' : 'Throw'} it to ${first.label}${onRoute(first, play)}. This one is made for ${first.label}, so watch the defenders around that route and throw it when there’s room.`
+  }
   const hot = play.players.find(({ id }) => id === play.hotReceiver)
   const said = [
     `${play.kind === 'play-action' ? 'Finish the fake, then look' : 'Look'} for ${first.label}${onRoute(first, play)} first.`,

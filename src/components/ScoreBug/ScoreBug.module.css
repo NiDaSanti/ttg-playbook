@@ -1,7 +1,7 @@
 .bug {
   display: flex;
   overflow: hidden;
-  min-height: 54px;
+  min-height: calc(54px * var(--size));
   border: 0;
   border-radius: var(--radius);
   font-family: var(--font-heading);
@@ -14,23 +14,23 @@
 .bug > * {
   display: grid;
   align-content: center;
-  padding: 0 14px;
+  padding: 0 calc(14px * var(--size));
 }
 
 .team {
-  font-size: 24px;
+  font-size: max(11px, 24px * var(--type));
   color: var(--color-on-accent);
   background: var(--action);
 }
 
 .side {
   flex: 1;
-  font-size: 18px;
+  font-size: max(11px, 18px * var(--type));
   letter-spacing: 0.03em;
 }
 
 .down {
-  font-size: 27px;
+  font-size: max(11px, 27px * var(--type));
   line-height: 1;
   text-align: center;
   color: #0b0f14;
@@ -44,7 +44,7 @@
 
 .down span {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   letter-spacing: 0.05em;
 }
 

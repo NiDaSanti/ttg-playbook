@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  gap: 16px;
+  gap: calc(16px * var(--size));
   max-width: 720px;
   margin: 0 auto;
   padding: 18px 16px calc(40px + var(--safe-bottom));
@@ -18,7 +18,7 @@
 }
 
 .board p {
-  padding: 14px 16px;
+  padding: calc(14px * var(--size)) calc(16px * var(--size));
   color: #b4c0cb;
   background: linear-gradient(#10161c, #06090c);
 }
@@ -26,7 +26,7 @@
 .board strong {
   display: block;
   font-family: var(--font-heading);
-  font-size: 50px;
+  font-size: max(11px, 50px * var(--type));
   font-weight: 800;
   line-height: 1.05;
   color: #5fe0ff;
@@ -35,7 +35,7 @@
 
 .reps {
   margin: 0;
-  padding: 0 14px;
+  padding: 0 calc(14px * var(--size));
   list-style: none;
   background: var(--well);
   box-shadow: var(--pressed);
@@ -43,9 +43,9 @@
 
 .reps li {
   display: flex;
-  gap: 12px;
+  gap: calc(12px * var(--size));
   align-items: center;
-  padding: 10px 0;
+  padding: calc(10px * var(--size)) 0;
   border-top: 1px solid var(--color-border);
 }
 
@@ -64,15 +64,15 @@
 }
 
 .reps span {
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   color: var(--color-muted);
 }
 
 .reps a {
   display: grid;
   place-items: center;
-  min-width: 52px;
-  min-height: 44px;
+  min-width: calc(52px * var(--size));
+  min-height: calc(44px * var(--size));
   font-weight: 600;
   color: var(--color-accent-text);
   text-decoration: underline;

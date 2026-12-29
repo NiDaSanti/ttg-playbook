@@ -38,6 +38,8 @@ export const draftPlayerSchema = z.object({
     .optional(),
   // When the quarterback looks at him: 1 is first.
   read: z.number().int().min(1).max(5).optional(),
+  // The pass is meant for him, whatever the defense does. Only one player at a time.
+  target: z.boolean().optional(),
   // Runs with the ball.
   carries: z.boolean().optional(),
   // Seconds to stand still after the snap before running.
@@ -60,6 +62,8 @@ export const draftSchema = z.object({
   notes: z.array(fieldNoteSchema).optional(),
   // The downs to call it on.
   goodOn: z.array(situationSchema).optional(),
+  // When it was last saved, so the newer one wins if it's ever on two devices.
+  savedAt: z.string().optional(),
 })
 
 export type Speed = z.infer<typeof speedSchema>

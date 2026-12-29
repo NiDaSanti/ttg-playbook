@@ -34,7 +34,9 @@ export function EditorPage() {
   // Work that was never saved, and whether the coach wants it back.
   const [unfinished, setUnfinished] = useState(() => (source ? undefined : findUnfinished(id, drafts)))
   const [isResumed, setIsResumed] = useState(false)
-  const opened = id === undefined ? blank : drafts.find((option) => option.id === id)
+  // As it was when it was opened. Deleting it in another tab shouldn't close it here.
+  const [first] = useState(() => drafts.find((option) => option.id === id))
+  const opened = id === undefined ? blank : first?.id === id ? first : drafts.find((option) => option.id === id)
   const draft = opened && isResumed && unfinished ? unfinished : opened
 
   if (!draft) return <NotFound />

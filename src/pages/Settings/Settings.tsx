@@ -120,7 +120,7 @@ export function Settings() {
               </button>
             ))}
           </div>
-          <h2 id="sound" className={styles.label}>Sound</h2>
+          <h2 id="sound" className={styles.label}>Clicks and ticks</h2>
           <div className={`${styles.widths} ${styles.looks}`} role="group" aria-labelledby="sound">
             {[true, false].map((option) => (
               <button key={String(option)} type="button" className={styles.choice} aria-pressed={option === isOn} onClick={() => setSound(option)}>

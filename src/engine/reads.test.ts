@@ -3,11 +3,12 @@ import { formationsFor, lineUpIn } from '../data/formations'
 import { plays } from '../data/plays'
 import { looksFor, startersFor } from '../data/starters'
 import type { DraftPlayer } from '../types/draft'
+import { playSchema } from '../types/play'
 import { conceptsFor, runConcept } from './concepts'
-import { draftToPlay, newDraft } from './draft'
+import { draftToPlay, newDraft, playToDraft } from './draft'
 import { explain } from './explain'
-import { describeOutcome, FAST_RUSH, matchUp, rehearse } from './matchup'
-import { canGetPass, isQuick, passOrder, pickHot, quickest, setOrder } from './reads'
+import { describeOutcome, FAST_RUSH, matchUp, rehearse, throwAlone } from './matchup'
+import { canGetPass, isQuick, passOrder, pickHot, pickTarget, quickest, setOrder, targetOf } from './reads'
 
 const eleven = { teamSize: 11, fieldWidth: 53.3 }
 const shotgun = lineUpIn([], formationsFor('offense', eleven).find(({ name }) => name === 'Shotgun')!)
@@ -100,4 +101,73 @@ test('it says why the ball went there', () => {
   expect(describeOutcome({ ...open, read: 2 }, 'A', 'B')).toBe('X, the 2nd look, is open 4 yards deep, with 3 yards of room.')
   const [quarterback] = explain(playOf(pickHot(blank, quickest(blank, 11)!.id)))
   expect(quarterback.text).toMatch(/If the rush comes fast, don’t wait\. Throw the hot route to/)
+})
+
+const [firstOne, ...others] = receivers
+const picked = pickTarget(called, firstOne.id)
+const defenses = plays.filter(({ category, teamSize }) => category === 'defense' && teamSize === 11)
+
+test('the pass is meant for one player at a time', () => {
+  expect(targetOf(picked, 11)?.id).toBe(firstOne.id)
+  const changed = pickTarget(picked, others[0].id)
+  expect(changed.filter(({ target }) => target).map(({ id }) => id)).toEqual([others[0].id])
+  expect(targetOf(pickTarget(changed), 11)).toBeUndefined()
+})
+
+test('the pass goes to the one picked against every defense, or it’s a sack', () => {
+  for (const { id } of receivers) {
+    const play = playOf(pickTarget(called, id))
+    for (const defense of defenses) {
+      const { pass, ball, outcome } = matchUp(play, defense)
+      if (outcome?.type === 'sack' || outcome?.type === 'stopped') continue
+      expect(pass?.receiver.id, defense.name).toBe(id)
+      expect(ball, defense.name).toBeDefined()
+      expect(outcome?.type, defense.name).toBe(pass?.isMissed ? 'covered' : 'open')
+      expect(describeOutcome(outcome!, 'A', 'B')).toContain(`The pass goes to ${pass!.receiver.label}`)
+    }
+  }
+})
+
+test('picking who gets the pass keeps the order and the hot route for later', () => {
+  const ordered = pickHot(setOrder(called, others.map(({ id }) => id)), others[0].id)
+  const play = playOf(pickTarget(ordered, firstOne.id))
+  expect(play).toMatchObject({ passTo: firstOne.id, reads: [firstOne.id] })
+  expect(play.hotReceiver).toBeUndefined()
+  const back = playOf(pickTarget(pickTarget(ordered, firstOne.id)))
+  expect(back.passTo).toBeUndefined()
+  expect(back.hotReceiver).toBe(others[0].id)
+  expect(back.reads).toEqual(others.map(({ id }) => id))
+})
+
+test('who gets the pass is still there after saving and opening the play again', () => {
+  const play = playSchema.parse(JSON.parse(JSON.stringify(playOf(picked))))
+  expect(targetOf(playToDraft(play, 'custom-2').players, 11)?.id).toBe(firstOne.id)
+})
+
+test('a player who blocks, or a play with a runner, has no one picked for the pass', () => {
+  expect(targetOf(picked.map((player) => (player.target ? { ...player, pathType: 'block' as const } : player)), 11)).toBeUndefined()
+  const run = picked.map((player) => (player.group === 'RB' ? { ...player, carries: true } : player))
+  expect(targetOf(run, 11)).toBeUndefined()
+  expect(playOf(run).passTo).toBeUndefined()
+})
+
+test('a pass meant for the back is a pass, even when nobody else runs a route', () => {
+  const back = called.find(({ group }) => group === 'RB')!
+  const route = { ...back, pathType: 'route' as const, points: [{ x: back.start.x + 6, y: back.start.y + 1 }, { x: back.start.x + 10, y: 3 }] }
+  const alone = called.map((player) => (player.id === back.id ? route : ['WR', 'TE'].includes(player.group) ? { ...player, points: [] } : player))
+  expect(throwAlone(playOf(pickTarget(alone, back.id)))?.pass?.receiver.id).toBe(back.id)
+})
+
+test('the ball flies with nobody on defense, but only when someone is picked', () => {
+  for (const { id } of receivers) {
+    const run = throwAlone(playOf(pickTarget(called, id)))
+    expect(run?.pass?.receiver.id).toBe(id)
+    expect(run?.pass?.isMissed).toBeUndefined()
+    expect(run?.ball).toBeDefined()
+  }
+  expect(throwAlone(playOf(called))).toBeUndefined()
+})
+
+test('the words tell the quarterback who it goes to', () => {
+  expect(JSON.stringify(explain(playOf(picked)))).toContain(`it to ${firstOne.label}`)
 })

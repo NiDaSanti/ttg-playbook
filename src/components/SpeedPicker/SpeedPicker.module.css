@@ -3,7 +3,7 @@
   display: flex;
   flex: none;
   align-items: center;
-  height: 44px;
+  height: calc(44px * var(--size));
   border-radius: var(--radius);
   background: var(--face);
   box-shadow: var(--raised), 0 0 0 1px var(--rim);
@@ -11,16 +11,18 @@
 
 .picker svg {
   position: absolute;
-  left: 10px;
+  left: calc(10px * var(--size));
+  scale: var(--type);
   pointer-events: none;
 }
 
 /* It fills the button, so a tap anywhere opens the list. */
 .picker select {
   appearance: none;
-  width: 72px;
+  /* The icon and the number both need their room, however small it gets. */
+  width: calc(26px + 46px * var(--size));
   height: 100%;
-  padding: 0 6px 0 34px;
+  padding: 0 calc(6px * var(--size)) 0 calc(18px + 16px * var(--size));
   border: 0;
   border-radius: inherit;
   font: inherit;
@@ -38,6 +40,12 @@
   background: var(--color-surface);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .picker select {
+    font-size: calc(16px * var(--type));
+  }
+}
+
 /* Not real speed, so it stands out. */
 .changed {
   color: var(--color-on-selected);
@@ -47,6 +55,6 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .picker {
-    height: 38px;
+    height: calc(38px * var(--size));
   }
 }

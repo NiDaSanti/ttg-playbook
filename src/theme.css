@@ -122,8 +122,13 @@
 
   --radius: 2px;
 
-  --header-height: 56px;
-  --taskbar-height: 48px;
+  /* How big everything is: controls and the space around them, and words. Windows 2000 turns
+     both down. */
+  --size: 1;
+  --type: 1;
+
+  --header-height: calc(56px * var(--size));
+  --taskbar-height: calc(48px * var(--size));
   /* The taskbar covers the bar at the bottom of newer phones, so pages don't have to. */
   --taskbar-space: calc(var(--taskbar-height) + env(safe-area-inset-bottom));
   --safe-bottom: 0px;
@@ -131,6 +136,20 @@
   --room: calc(
     100dvh - var(--header-height) - 1px - env(safe-area-inset-top) - var(--taskbar-space)
   );
+}
+
+/* Windows were small and packed close together. Fingers still need something to hit, so on a
+   phone it's only a little smaller. */
+:root[data-look='classic'] {
+  --size: 0.86;
+  --type: 0.93;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-look='classic'] {
+    --size: 0.66;
+    --type: 0.86;
+  }
 }
 
 /* The silver one, for reading in the sun. */
@@ -271,7 +290,7 @@
 /* A phone on its side. Height is precious, so the taskbar goes. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root:root {
-    --header-height: 48px;
+    --header-height: calc(48px * var(--size));
     --taskbar-space: 0px;
     --safe-bottom: env(safe-area-inset-bottom);
   }

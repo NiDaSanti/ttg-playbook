@@ -3,7 +3,6 @@ import { Suspense, lazy, useMemo, useState, type PointerEvent } from 'react'
 import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { Field } from '../../components/Field/Field'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
-import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
@@ -64,7 +63,6 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
     {
       until,
       speed: isSlow ? 0.5 : 1,
-      pass: pass ?? rep.pass,
       onEnd: () => {
         if (phase === 'live') settle(judgeLate(rep))
         else if (phase === 'flight') setPhase('done')
@@ -183,9 +181,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
         }
         title={title}
         subtitle={isDone ? `${offense.name} vs ${defense.name}` : `You’re the ${positionName(viewer, teammates).toLowerCase()} in ${known}`}
-      >
-        <SoundButton />
-      </PageHeader>
+      />
       <main className={`night ${styles.drill}`}>
         <div className={styles.field}>
           {is3D && (

@@ -1,9 +1,6 @@
 import { create } from 'zustand'
 import { log } from '../log'
-
-// Night unless a coach picks something else. index.html reads this too, so the page opens in the right colors.
-const KEY = 'ttg-theme'
-const LOOK_KEY = 'ttg-look'
+import { disk } from '../storage/disk'
 
 export const THEMES = ['device', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
@@ -14,31 +11,13 @@ export type Look = (typeof LOOKS)[number]
 
 const deviceIsLight = window.matchMedia('(prefers-color-scheme: light)')
 
+// Night unless a coach picks something else. index.html reads these too, so the page opens in the right colors.
 function read(): Theme {
-  try {
-    const saved = localStorage.getItem(KEY)
-    return THEMES.find((theme) => theme === saved) ?? 'dark'
-  } catch {
-    return 'dark'
-  }
+  const saved = disk.read('theme')
+  return THEMES.find((theme) => theme === saved) ?? 'dark'
 }
 
-function readLook(): Look {
-  try {
-    return localStorage.getItem(LOOK_KEY) === 'classic' ? 'classic' : 'future'
-  } catch {
-    return 'future'
-  }
-}
-
-function save(key: string, value: string): boolean {
-  try {
-    localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
-  }
-}
+const readLook = (): Look => (disk.read('look') === 'classic' ? 'classic' : 'future')
 
 // The colors themselves are in theme.css.
 function paint(theme: Theme, look: Look) {
@@ -66,13 +45,13 @@ export const useTheme = create<ThemeStore>()((set, get) => ({
     set({ theme })
     paint(theme, get().look)
     log('themeChanged', { theme })
-    return save(KEY, theme)
+    return disk.write('theme', theme)
   },
   chooseLook: (look) => {
     set({ look })
     paint(get().theme, look)
     log('lookChanged', { look })
-    return save(LOOK_KEY, look)
+    return disk.write('look', look)
   },
 }))
 

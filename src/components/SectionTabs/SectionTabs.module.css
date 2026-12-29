@@ -3,7 +3,7 @@
   display: flex;
   gap: 4px;
   overflow: auto hidden;
-  padding: 8px 12px 0;
+  padding: calc(8px * var(--size)) calc(12px * var(--size)) 0;
   scrollbar-width: none;
 }
 
@@ -11,11 +11,11 @@
   display: grid;
   flex: 1 0 auto;
   place-items: center;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: calc(44px * var(--size));
+  padding: 0 calc(14px * var(--size));
   border-radius: 3px 3px 0 0;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   font-weight: 700;
   white-space: nowrap;
   color: var(--color-text);
@@ -41,12 +41,12 @@
   .tabs {
     flex-direction: column;
     overflow: hidden auto;
-    padding: 12px 0;
+    padding: calc(12px * var(--size)) 0;
   }
 
   .tab {
     flex: 1 1 0;
-    width: 44px;
+    width: calc(44px * var(--size));
     min-height: 84px;
     max-height: 132px;
     padding: 0;
@@ -62,7 +62,7 @@
 
 :global([data-look='future']) .tab {
   border-radius: 12px;
-  font-size: 15px;
+  font-size: max(11px, 15px * var(--type));
   font-weight: 600;
 }
 

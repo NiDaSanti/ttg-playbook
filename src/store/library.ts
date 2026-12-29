@@ -1,9 +1,9 @@
 import { create } from 'zustand'
+import { savedList } from '../storage/savedList'
 import { myFormationSchema, myRouteSchema, type MyFormation, type MyRoute } from '../types/library'
-import { savedList } from './savedList'
 
-const formations = savedList('ttg-my-formations', myFormationSchema)
-const routes = savedList('ttg-my-routes', myRouteSchema)
+const savedFormations = savedList('formations', myFormationSchema)
+const savedRoutes = savedList('routes', myRouteSchema)
 
 type Library = {
   formations: MyFormation[]
@@ -15,26 +15,26 @@ type Library = {
   removeRoute: (id: string) => boolean
 }
 
-// Each one reads storage again first, in case another tab saved something.
 export const useLibrary = create<Library>()((set) => {
   function keepFormations(update: (list: MyFormation[]) => MyFormation[]): boolean {
-    const list = update(formations.read())
-    const isSaved = formations.write(list)
-    if (isSaved) set({ formations: list })
-    return isSaved
+    const formations = savedFormations.change(update)
+    if (formations) set({ formations })
+    return formations !== undefined
   }
   function keepRoutes(update: (list: MyRoute[]) => MyRoute[]): boolean {
-    const list = update(routes.read())
-    const isSaved = routes.write(list)
-    if (isSaved) set({ routes: list })
-    return isSaved
+    const routes = savedRoutes.change(update)
+    if (routes) set({ routes })
+    return routes !== undefined
   }
   return {
-    formations: formations.read(),
-    routes: routes.read(),
+    formations: savedFormations.read(),
+    routes: savedRoutes.read(),
     saveFormation: (formation) => keepFormations((list) => [...list, formation]),
     saveRoute: (route) => keepRoutes((list) => [...list, route]),
     removeFormation: (id) => keepFormations((list) => list.filter((other) => other.id !== id)),
     removeRoute: (id) => keepRoutes((list) => list.filter((other) => other.id !== id)),
   }
 })
+
+savedFormations.watch((formations) => useLibrary.setState({ formations }))
+savedRoutes.watch((routes) => useLibrary.setState({ routes }))

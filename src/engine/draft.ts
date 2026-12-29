@@ -6,6 +6,7 @@ import { bendOf, curvedPath, isCurved, setBend } from './curve'
 import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 import { rushesByPath } from './matchup'
 import { motionPath, pathLength, waitOf } from './motion'
+import { targetOf } from './reads'
 import { describe } from './pairs'
 import type { Zone } from './zones'
 
@@ -416,6 +417,8 @@ export function draftToPlay(draft: Draft): Play {
     player.side === 'defense' &&
     (player.job ? player.job === 'rush' : rushesByPath({ group: player.group, path: timedPath(player) }))
   // Read again each time, since the other player can be moved or given another letter.
+  // With the throw picked, there's nothing left to read. The order is kept in the draft.
+  const target = targetOf(players, teamSize)
   const matched = (player: DraftPlayer): Takes | undefined => {
     const takes = takesOf(player)
     const target = players.find((other) => other.id === takes?.id)
@@ -431,8 +434,9 @@ export function draftToPlay(draft: Draft): Play {
     description: description.trim() || undefined,
     goodOn: draft.goodOn?.length ? draft.goodOn : undefined,
     notes: draft.notes?.some(({ text }) => text.trim()) ? draft.notes.filter(({ text }) => text.trim()) : undefined,
-    hotReceiver: players.find((player) => player.hot)?.id,
-    reads: readsFrom(players),
+    hotReceiver: target ? undefined : players.find((player) => player.hot)?.id,
+    passTo: target?.id,
+    reads: target ? [target.id] : readsFrom(players),
     ballCarrier: players.find((player) => player.carries && player.side === 'offense')?.id,
     rushers: hasJobs ? players.filter(rushes).map((player) => player.id) : undefined,
     players: players.map((player) => ({
@@ -535,6 +539,7 @@ export function playToDraft(play: Play, id: string): Draft {
           speed: speedOf(player),
           ...(waitOf(player) > 0 && player.drawn && { wait: waitOf(player) }),
           hot: player.id === play.hotReceiver,
+          ...(player.id === play.passTo && { target: true }),
           ...(play.reads?.includes(player.id) && { read: play.reads.indexOf(player.id) + 1 }),
           ...(player.motion && { motion: motionOf(player) }),
           // Only one side comes along, so it's who they were like that's kept.

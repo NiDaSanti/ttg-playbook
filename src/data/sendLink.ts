@@ -32,6 +32,7 @@ const trim = (draft: Draft): Draft => {
   const sent = { ...draft, id: 'sent', description: '' }
   delete sent.goodOn
   delete sent.notes
+  delete sent.savedAt
   return sent
 }
 

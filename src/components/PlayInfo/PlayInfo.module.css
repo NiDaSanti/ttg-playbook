@@ -8,16 +8,16 @@ header > * > * > * > .info {
 
 .info {
   display: flex;
-  gap: 8px 16px;
+  gap: calc(8px * var(--size)) calc(16px * var(--size));
   align-items: center;
 }
 
 .hot {
   display: flex;
   flex: none;
-  gap: 8px;
+  gap: calc(8px * var(--size));
   align-items: center;
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-weight: 600;
   white-space: nowrap;
 }
@@ -26,18 +26,18 @@ header > * > * > * > .info {
 .badge {
   display: grid;
   place-items: center;
-  min-width: 28px;
-  height: 28px;
+  min-width: calc(28px * var(--size));
+  height: calc(28px * var(--size));
   padding: 0 4px;
   border-radius: 14px;
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   font-weight: 600;
   color: var(--color-on-accent);
   background: var(--color-accent);
 }
 
 .description {
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   line-height: 1.4;
   color: var(--color-muted);
 }
@@ -49,8 +49,8 @@ header > * > * > * > .info {
 .matchups {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
-  font-size: 14px;
+  gap: 0 calc(16px * var(--size));
+  font-size: max(11px, 14px * var(--type));
   line-height: 1.4;
   color: var(--color-muted);
 }
@@ -73,27 +73,27 @@ header > * > * > * > .info {
   /* Room to tap. */
   .matchups a {
     display: inline-block;
-    padding: 8px 0;
+    padding: calc(8px * var(--size)) 0;
   }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
   .info {
-    gap: 12px;
+    gap: calc(12px * var(--size));
   }
 
   .hot {
-    font-size: 12px;
+    font-size: max(11px, 12px * var(--type));
   }
 
   .badge {
-    min-width: 24px;
-    height: 24px;
+    min-width: calc(24px * var(--size));
+    height: calc(24px * var(--size));
   }
 
   .description,
   .matchups {
-    font-size: 12px;
+    font-size: max(11px, 12px * var(--type));
     line-height: 1.25;
   }
 

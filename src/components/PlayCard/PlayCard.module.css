@@ -28,28 +28,28 @@
 .summary {
   display: block;
   overflow: hidden;
-  margin: 8px 34px 8px 9px;
+  margin: calc(8px * var(--size)) calc(34px * var(--size)) calc(8px * var(--size)) calc(9px * var(--size));
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: max(11px, 12px * var(--type));
 }
 
 .name {
   font-family: var(--font-heading);
-  font-size: 17px;
+  font-size: max(11px, 17px * var(--type));
   font-weight: 700;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   line-height: 1.2;
   margin: 0;
-  padding: 5px 9px 4px;
+  padding: 5px calc(9px * var(--size)) 4px;
   color: var(--on-title);
   background: var(--title-bar-quiet);
 }
 
 .summary {
-  margin: 0 30px 10px 12px;
-  font-size: 13px;
+  margin: 0 calc(30px * var(--size)) calc(10px * var(--size)) calc(12px * var(--size));
+  font-size: max(11px, 13px * var(--type));
   line-height: 1.4;
   color: var(--color-ink-muted);
 }
@@ -60,7 +60,7 @@
   right: 12px;
   bottom: 10px;
   font-family: var(--font-heading);
-  font-size: 17px;
+  font-size: max(11px, 17px * var(--type));
   font-weight: 700;
   line-height: 1;
   color: var(--color-accent-text);
@@ -71,15 +71,15 @@
     top: 5px;
     right: 7px;
     bottom: auto;
-    font-size: 13px;
+    font-size: max(11px, 13px * var(--type));
     color: var(--on-title);
   }
 
   .name {
     margin: 0;
-    font-size: 13px;
+    font-size: max(11px, 13px * var(--type));
     line-height: 1.5;
-    padding: 0 26px 0 6px;
+    padding: 0 calc(26px * var(--size)) 0 calc(6px * var(--size));
   }
 
   .summary {
@@ -98,12 +98,12 @@
 }
 
 :global([data-look='future']) .name {
-  padding: 9px 13px 8px;
+  padding: calc(9px * var(--size)) calc(13px * var(--size)) calc(8px * var(--size));
 }
 
 :global([data-look='future']) .summary {
-  margin: 9px 38px 10px 13px;
-  font-size: 13px;
+  margin: calc(9px * var(--size)) calc(38px * var(--size)) calc(10px * var(--size)) calc(13px * var(--size));
+  font-size: max(11px, 13px * var(--type));
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -112,6 +112,6 @@
   }
 
   :global([data-look='future']) .name {
-    padding: 1px 26px 0 9px;
+    padding: 1px calc(26px * var(--size)) 0 calc(9px * var(--size));
   }
 }

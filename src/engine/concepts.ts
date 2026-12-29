@@ -80,7 +80,7 @@ export function runConcept(players: DraftPlayer[], concept: Concept, fieldWidth 
   const fresh = players.map((player): DraftPlayer => {
     if (player.side !== 'offense') return player
     const still = player.motion ? setMotion(player, null, players, fieldWidth) : player
-    return { ...still, points: [], pathType: 'route', option: undefined, carries: false, hot: false, read: undefined, wait: undefined, note: undefined }
+    return { ...still, points: [], pathType: 'route', option: undefined, carries: false, hot: false, target: undefined, read: undefined, wait: undefined, note: undefined }
   })
   const receivers = fresh.filter(isReceiver).sort((a, b) => Math.abs(b.start.x - middle) - Math.abs(a.start.x - middle))
   const isLeft = ({ start }: DraftPlayer) => start.x < middle

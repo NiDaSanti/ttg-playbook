@@ -1,75 +1,59 @@
-# React + TypeScript + Vite
+# T.T.G Playbook
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Trained To Go. Draw a football play, run it, and find out right away if it works.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm install
+npm run dev      # the app, at http://localhost:5173
+npm test         # every test
+npm run lint     # code style and common mistakes
+npm run build    # the finished app, in dist/
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## The four places
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+The menu is in `src/components/AppIcon/apps.ts`. New features go inside one of these, so it stays short.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Place | What it's for | Code |
+| --- | --- | --- |
+| Create | Draw a play and test it | `src/pages/PlayEditor` |
+| Playbook | Every play, and watching one | `src/pages/PlayList`, `src/pages/PlayViewer` |
+| Practice | Drills | `src/pages/Train` |
+| Game Day | What to call, logging results, the call sheet | `src/pages/GameDay`, `src/pages/CallSheet` |
 
-```
+There's also the dashboard (`src/pages/Home`), Settings, and Step In (`src/pages/Step`), which is what a player sees when someone sends them a play.
+
+## Where things are
+
+| Folder | What's in it |
+| --- | --- |
+| `src/pages` | One folder for each page. `pages.ts` lists them all. |
+| `src/components` | Pieces that more than one page uses. `Stage` is the 3D. |
+| `src/engine` | The football: routes, coverage, who gets open. No screens in here, so it's easy to test. |
+| `src/data` | The plays, formations and defenses that come with the app. |
+| `src/types` | What a play, a result and the rest look like. Everything saved is checked against these. |
+| `src/store` | What the app remembers while it's open. |
+| `src/storage` | Saving. The only code that touches the browser's storage. |
+| `src/sound` | The clicks and ticks. |
+| `src/theme.css` | Colors and sizes, for both looks. |
+
+## How to add things
+
+**A page:** make a folder in `src/pages` and add a line to `src/pages/pages.ts`. It becomes its own download, so it doesn't slow down the others.
+
+**Something saved:** give it a name in `src/storage/keys.ts`, then use `savedList` for a list or `savedOne` for one thing. Never change a name that's in use, because people's plays are saved under it.
+
+**A new field on a saved play:** make it optional in `src/types/draft.ts`, and old plays keep working. If old plays have to be rewritten, add a step to `src/storage/upgrades.ts`.
+
+## Saving to a server, later
+
+Everything is saved in the browser for now, so it's on one device only. `src/storage` is ready for more:
+
+- `keys.ts` splits what's saved into the coach's work, which should follow them, and things about this device, which shouldn't.
+- `disk.ts` is the one place that reads and writes. The app should keep using the copy on the device, so it's fast and works with no signal, and send changes to the server from here.
+- `watch` already tells the app when something changed in another tab. Changes from a server can use it too.
+- Every play has `savedAt`, so the newer one can win.
+
+Still to decide: who can see what, and how a deleted play gets deleted on the coach's other devices.

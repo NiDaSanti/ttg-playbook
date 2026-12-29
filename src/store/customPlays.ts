@@ -1,8 +1,8 @@
 import { create } from 'zustand'
+import { savedList } from '../storage/savedList'
 import { draftSchema, type Draft } from '../types/draft'
-import { savedList } from './savedList'
 
-const saved = savedList('ttg-my-plays', draftSchema)
+const saved = savedList('plays', draftSchema)
 
 type CustomPlays = {
   drafts: Draft[]
@@ -12,22 +12,24 @@ type CustomPlays = {
 }
 
 export const useCustomPlays = create<CustomPlays>()((set) => {
-  // Reads storage again first, in case another tab saved a play.
   function change(update: (drafts: Draft[]) => Draft[]): boolean {
-    const drafts = update(saved.read())
-    const isSaved = saved.write(drafts)
-    if (isSaved) set({ drafts })
-    return isSaved
+    const drafts = saved.change(update)
+    if (drafts) set({ drafts })
+    return drafts !== undefined
   }
 
   return {
     drafts: saved.read(),
-    save: (draft) =>
-      change((drafts) =>
-        drafts.some(({ id }) => id === draft.id)
-          ? drafts.map((other) => (other.id === draft.id ? draft : other))
-          : [...drafts, draft],
-      ),
+    save: (draft) => {
+      const now = { ...draft, savedAt: new Date().toISOString() }
+      return change((drafts) =>
+        drafts.some(({ id }) => id === now.id)
+          ? drafts.map((other) => (other.id === now.id ? now : other))
+          : [...drafts, now],
+      )
+    },
     remove: (id) => change((drafts) => drafts.filter((draft) => draft.id !== id)),
   }
 })
+
+saved.watch((drafts) => useCustomPlays.setState({ drafts }))

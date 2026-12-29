@@ -1,8 +1,8 @@
 /* The computer's desktop: a stadium at night fading into a faint grid. */
 .desktop {
   display: grid;
-  gap: 16px;
-  padding: 14px 12px 28px;
+  gap: calc(16px * var(--size));
+  padding: calc(14px * var(--size)) calc(12px * var(--size)) calc(28px * var(--size));
   position: relative;
   isolation: isolate;
   min-height: var(--room);
@@ -31,18 +31,18 @@
 
 .icons {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(6px * var(--size));
 }
 
 .icons a {
   display: grid;
-  gap: 7px;
+  gap: calc(7px * var(--size));
   justify-items: center;
   align-content: start;
-  padding: 9px 2px 7px;
+  padding: calc(9px * var(--size)) 2px calc(7px * var(--size));
   border: 1px dotted transparent;
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   line-height: 1.25;
   text-align: center;
   color: #fff;
@@ -63,7 +63,7 @@
   justify-content: flex-end;
   height: 100%;
   min-height: 300px;
-  padding: 20px;
+  padding: calc(20px * var(--size));
   background:
     linear-gradient(transparent 40%, rgb(4 12 20 / 88%)),
     linear-gradient(90deg, rgb(4 12 20 / 72%), transparent 70%),
@@ -86,7 +86,7 @@
 .pitch {
   max-width: 36ch;
   margin-top: 12px;
-  font-size: 16px;
+  font-size: max(11px, 16px * var(--type));
   line-height: 1.4;
   text-shadow: 0 1px 8px rgb(0 0 0 / 90%);
 }
@@ -94,7 +94,7 @@
 .heroButtons {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: calc(10px * var(--size));
   margin-top: 18px;
 }
 
@@ -112,16 +112,16 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 6px;
+  gap: calc(6px * var(--size));
   min-width: 0;
-  padding: 14px;
+  padding: calc(14px * var(--size));
   background:
     radial-gradient(circle, rgb(120 215 255 / 8%) 0.8px, transparent 1.2px) 0 0 / 4px 4px,
     linear-gradient(#0c1a26, #040a10);
 }
 
 .tile dt {
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   line-height: 1.35;
   color: #b3c8d8;
 }
@@ -129,14 +129,14 @@
 .tile dd {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 calc(10px * var(--size));
   align-items: baseline;
   margin: 0;
 }
 
 .tile strong {
   font-family: var(--font-heading);
-  font-size: 48px;
+  font-size: max(11px, 48px * var(--type));
   font-weight: 800;
   line-height: 1.1;
   color: #5fe0ff;
@@ -144,15 +144,15 @@
 }
 
 .tile dd span {
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   color: #b3c8d8;
 }
 
 .doors {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding: 10px;
+  gap: calc(10px * var(--size));
+  padding: calc(10px * var(--size));
 }
 
 .door {
@@ -167,12 +167,12 @@
 
 .doorTitle {
   display: flex;
-  gap: 8px;
+  gap: calc(8px * var(--size));
   align-items: baseline;
   justify-content: space-between;
-  padding: 4px 9px;
+  padding: 4px calc(9px * var(--size));
   font-family: var(--font-heading);
-  font-size: 19px;
+  font-size: max(11px, 19px * var(--type));
   font-weight: 700;
   line-height: 1.25;
   text-transform: uppercase;
@@ -215,24 +215,24 @@
 }
 
 .doorSections {
-  padding: 8px 9px;
-  font-size: 12px;
+  padding: calc(8px * var(--size)) calc(9px * var(--size));
+  font-size: max(11px, 12px * var(--type));
   line-height: 1.4;
   color: var(--color-muted);
 }
 
 .panels {
   display: grid;
-  gap: 16px;
+  gap: calc(16px * var(--size));
 }
 
 .panel > :last-child {
-  padding: 14px;
+  padding: calc(14px * var(--size));
 }
 
 .empty {
   max-width: 48ch;
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   color: var(--color-muted);
 }
 
@@ -247,7 +247,7 @@
 .downs h3 {
   margin-bottom: 4px;
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   line-height: 1.4;
 }
 
@@ -261,10 +261,10 @@
 
 .downs li {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) 62px;
-  gap: 8px;
+  grid-template-columns: calc(30px * var(--size)) minmax(0, 1fr) calc(62px * var(--size));
+  gap: calc(8px * var(--size));
   align-items: center;
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   color: var(--color-muted);
 }
 
@@ -291,21 +291,21 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-variant-numeric: tabular-nums;
 }
 
 .table th,
 .table td {
-  padding: 0 0 0 10px;
+  padding: 0 0 0 calc(10px * var(--size));
   font-weight: 400;
   text-align: right;
   white-space: nowrap;
 }
 
 .table thead th {
-  padding-bottom: 6px;
-  font-size: 13px;
+  padding-bottom: calc(6px * var(--size));
+  font-size: max(11px, 13px * var(--type));
   color: var(--color-muted);
 }
 
@@ -319,7 +319,7 @@
 }
 
 .table tbody tr > * {
-  height: 40px;
+  height: calc(40px * var(--size));
   padding-top: 5px;
   padding-bottom: 5px;
   line-height: 1.35;
@@ -332,8 +332,8 @@
 
 .table a {
   display: inline-block;
-  min-width: 44px;
-  padding: 8px 0;
+  min-width: calc(44px * var(--size));
+  padding: calc(8px * var(--size)) 0;
 }
 
 .table td a {
@@ -348,7 +348,7 @@
 
 .detail {
   display: block;
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   font-weight: 400;
   line-height: 1.3;
   color: var(--color-muted);
@@ -368,21 +368,21 @@
 /* Room for the icons down the left, where they belong. */
 @media (min-width: 700px) and (min-height: 501px) {
   .desktop {
-    grid-template-columns: 100px minmax(0, 1fr);
-    gap: 20px;
-    padding: 20px 20px 36px 12px;
+    grid-template-columns: calc(100px * var(--type)) minmax(0, 1fr);
+    gap: calc(20px * var(--size));
+    padding: calc(20px * var(--size)) calc(20px * var(--size)) calc(36px * var(--size)) calc(12px * var(--size));
   }
 
   .icons {
     grid-row: span 4;
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: calc(10px * var(--size));
     align-content: start;
   }
 
   .hero {
     min-height: 360px;
-    padding: 28px;
+    padding: calc(28px * var(--size));
   }
 
   .doors,
@@ -391,17 +391,17 @@
   }
 
   .panels {
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fit, minmax(calc(270px * var(--type)), 1fr));
+    gap: calc(20px * var(--size));
   }
 }
 
 /* The results stand beside the welcome. */
 @media (min-width: 1100px) and (min-height: 501px) {
   .desktop {
-    grid-template-columns: 100px minmax(0, 1.75fr) minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px 28px 40px 16px;
+    grid-template-columns: calc(100px * var(--type)) minmax(0, 1.75fr) minmax(0, 1fr);
+    gap: calc(24px * var(--size));
+    padding: calc(24px * var(--size)) calc(28px * var(--size)) calc(40px * var(--size)) calc(16px * var(--size));
   }
 
   .icons {
@@ -422,7 +422,7 @@
   }
 
   .tile strong {
-    font-size: 60px;
+    font-size: max(11px, 60px * var(--type));
   }
 
   .book,
@@ -435,7 +435,7 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .desktop {
     display: flex;
-    gap: 12px;
+    gap: calc(12px * var(--size));
     height: var(--room);
     padding: 10px 12px calc(10px + var(--safe-bottom));
     overflow: auto hidden;
@@ -452,7 +452,7 @@
 
   .icons {
     grid-template-rows: repeat(3, minmax(0, 1fr));
-    grid-template-columns: repeat(2, 88px);
+    grid-template-columns: repeat(2, calc(88px * var(--size)));
     gap: 2px;
   }
 
@@ -460,7 +460,7 @@
     align-content: center;
     gap: 4px;
     padding: 0;
-    font-size: 12px;
+    font-size: max(11px, 12px * var(--type));
   }
 
   .tiles {
@@ -468,23 +468,23 @@
   }
 
   .tile {
-    padding: 8px 12px;
+    padding: calc(8px * var(--size)) calc(12px * var(--size));
   }
 
   .tile strong {
-    font-size: 30px;
+    font-size: max(11px, 30px * var(--type));
   }
 
   .doors {
     grid-template-rows: repeat(2, minmax(0, 1fr));
-    grid-template-columns: repeat(2, 200px);
-    gap: 8px;
+    grid-template-columns: repeat(2, calc(200px * var(--type)));
+    gap: calc(8px * var(--size));
     height: 100%;
-    padding: 8px;
+    padding: calc(8px * var(--size));
   }
 
   .doorTitle {
-    font-size: 15px;
+    font-size: max(11px, 15px * var(--type));
   }
 
   .cover {
@@ -499,7 +499,7 @@
 
   .panels {
     display: flex;
-    gap: 12px;
+    gap: calc(12px * var(--size));
   }
 
   .panel {
@@ -508,7 +508,7 @@
   }
 
   .panel > :last-child {
-    padding: 8px 12px;
+    padding: calc(8px * var(--size)) calc(12px * var(--size));
     overflow: hidden auto;
   }
 
@@ -518,7 +518,7 @@
 
   .downs h3 {
     margin-bottom: 0;
-    font-size: 13px;
+    font-size: max(11px, 13px * var(--type));
   }
 
   .downs ul {
@@ -526,14 +526,14 @@
   }
 
   .table tbody tr > * {
-    height: 34px;
+    height: calc(34px * var(--size));
     padding-top: 2px;
     padding-bottom: 2px;
     line-height: 1.25;
   }
 
   .table a {
-    padding: 6px 0;
+    padding: calc(6px * var(--size)) 0;
   }
 }
 
@@ -572,15 +572,15 @@
   display: grid;
   align-self: flex-start;
   margin-top: auto;
-  padding: 10px 0 0;
-  font-size: 13px;
+  padding: calc(10px * var(--size)) 0 0;
+  font-size: max(11px, 13px * var(--type));
   line-height: 1.3;
   color: var(--color-muted);
 }
 
 .featured strong {
   font-family: var(--font-heading);
-  font-size: 24px;
+  font-size: max(11px, 24px * var(--type));
   letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--color-text);
@@ -600,19 +600,19 @@
 }
 
 :global([data-look='future']) .pitch {
-  font-size: 18px;
+  font-size: max(11px, 18px * var(--type));
   color: #c2d0db;
 }
 
 :global([data-look='future']) .icons {
-  gap: 8px;
+  gap: calc(8px * var(--size));
 }
 
 :global([data-look='future']) .icons a {
-  padding: 16px 4px 13px;
+  padding: calc(16px * var(--size)) 4px calc(13px * var(--size));
   border: 0;
   border-radius: 18px;
-  font-size: 15px;
+  font-size: max(11px, 15px * var(--type));
   font-weight: 500;
   color: var(--color-text);
   text-shadow: none;
@@ -632,7 +632,7 @@
 }
 
 :global([data-look='future']) .tile {
-  padding: 18px 20px;
+  padding: calc(18px * var(--size)) calc(20px * var(--size));
   background: #080c11;
 }
 
@@ -643,8 +643,8 @@
 }
 
 :global([data-look='future']) .doors {
-  gap: 12px;
-  padding: 0 14px 14px;
+  gap: calc(12px * var(--size));
+  padding: 0 calc(14px * var(--size)) calc(14px * var(--size));
 }
 
 :global([data-look='future']) .door {
@@ -654,16 +654,16 @@
 }
 
 :global([data-look='future']) .doorTitle {
-  padding: 9px 14px 8px;
+  padding: calc(9px * var(--size)) calc(14px * var(--size)) calc(8px * var(--size));
 }
 
 :global([data-look='future']) .doorSections {
-  padding: 11px 14px 13px;
-  font-size: 13px;
+  padding: calc(11px * var(--size)) calc(14px * var(--size)) calc(13px * var(--size));
+  font-size: max(11px, 13px * var(--type));
 }
 
 :global([data-look='future']) .panel > :last-child {
-  padding: 4px 20px 20px;
+  padding: 4px calc(20px * var(--size)) calc(20px * var(--size));
 }
 
 @media (max-width: 699px) {
@@ -675,7 +675,7 @@
 @media (min-width: 700px) and (min-height: 501px) {
   :global([data-look='future']) .desktop {
     grid-template-columns: minmax(0, 1fr);
-    padding: 20px 24px 32px;
+    padding: calc(20px * var(--size)) calc(24px * var(--size)) calc(32px * var(--size));
   }
 
   :global([data-look='future']) .welcome {
@@ -684,14 +684,14 @@
 
   :global([data-look='future']) .icons {
     grid-row: auto;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: calc(12px * var(--size));
     order: -1;
   }
 
   :global([data-look='future']) .hero {
     min-height: min(68vh, 700px);
-    padding: 40px 44px;
+    padding: calc(40px * var(--size)) calc(44px * var(--size));
   }
 
   .hologram {
@@ -727,23 +727,23 @@
   :global([data-look='future']) .icons a {
     padding: 0;
     border-radius: 14px;
-    font-size: 13px;
+    font-size: max(11px, 13px * var(--type));
   }
 
   :global([data-look='future']) .tile {
-    padding: 8px 14px;
+    padding: calc(8px * var(--size)) calc(14px * var(--size));
   }
 
   :global([data-look='future']) .doors {
-    padding: 0 10px 10px;
+    padding: 0 calc(10px * var(--size)) calc(10px * var(--size));
   }
 
   :global([data-look='future']) .doorTitle {
-    padding: 3px 10px;
+    padding: 3px calc(10px * var(--size));
   }
 
   :global([data-look='future']) .icons,
   :global([data-look='future']) .icons a {
-    gap: 6px;
+    gap: calc(6px * var(--size));
   }
 }

@@ -14,7 +14,7 @@ export function Hologram({ play, className = '' }: HologramProps) {
   const width = play.fieldWidth ?? FIELD_WIDTH
   const offense = play.players.filter(({ side }) => side === 'offense')
   const moving = offense.filter(({ path }) => path.length > 1)
-  const first = play.hotReceiver ?? play.reads?.[0]
+  const first = play.passTo ?? play.hotReceiver ?? play.reads?.[0]
   // Downfield is up, and an SVG counts down.
   const line = (path: { x: number; y: number }[]) => path.map(({ x, y }) => `${x},${-y}`).join(' ')
 

@@ -21,6 +21,14 @@ export function passOrder(players: DraftPlayer[], teamSize: number): { reads: Dr
   }
 }
 
+// Who the coach wants it thrown to. Not anymore if he blocks now, or someone runs the ball.
+export const targetOf = (players: DraftPlayer[], teamSize: number): DraftPlayer | undefined =>
+  players.some(({ carries, side }) => carries && side === 'offense') ? undefined : players.find((player) => player.target && canGetPass(player, teamSize))
+
+// Only one player at a time. With nobody, the quarterback goes back to reading the defense.
+export const pickTarget = (players: DraftPlayer[], id?: string): DraftPlayer[] =>
+  players.map((player) => ({ ...player, target: player.id === id || undefined }))
+
 // Numbers them 1, 2, 3 with no gaps. Anyone left out isn't looked at.
 export function setOrder(players: DraftPlayer[], ids: string[]): DraftPlayer[] {
   const order = ids.slice(0, ORDINALS.length)

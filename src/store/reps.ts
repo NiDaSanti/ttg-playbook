@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { repSchema, type RepResult } from '../types/rep'
-import { savedList } from './savedList'
+import { savedList } from '../storage/savedList'
 
-const saved = savedList('ttg-reps', repSchema)
+const saved = savedList('reps', repSchema)
 // Plenty to see progress, without filling the browser's storage.
 const MOST = 1000
 
@@ -16,10 +16,10 @@ type Reps = {
 export const useReps = create<Reps>()((set) => ({
   reps: saved.read(),
   add: (rep) => {
-    // Reads storage again first, in case another tab was practicing too.
-    const reps = [...saved.read(), rep].slice(-MOST)
-    const isSaved = saved.write(reps)
-    if (isSaved) set({ reps })
-    return isSaved
+    const reps = saved.change((before) => [...before, rep].slice(-MOST))
+    if (reps) set({ reps })
+    return reps !== undefined
   },
 }))
+
+saved.watch((reps) => useReps.setState({ reps }))

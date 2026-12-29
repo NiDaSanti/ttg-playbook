@@ -34,7 +34,7 @@ export function CallSheet() {
     <>
       <PageHeader
         start={
-          <Link className={ui.iconButton} to="/" aria-label="Dashboard">
+          <Link className={ui.iconButton} to={`/game-day?side=${side}`} aria-label="Game Day">
             <ArrowLeft aria-hidden />
           </Link>
         }

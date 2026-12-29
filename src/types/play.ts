@@ -127,6 +127,8 @@ export const playSchema = z
     description: z.string().optional(),
     // Id of the player to throw to right away if a blitz comes.
     hotReceiver: z.string().min(1).optional(),
+    // Id of the player the pass always goes to, open or not. Nobody else is looked at.
+    passTo: z.string().min(1).optional(),
     // Ids of receivers in the order the quarterback looks at them.
     reads: z.array(z.string().min(1)).optional(),
     // Id of the player who runs the ball.
@@ -142,6 +144,11 @@ export const playSchema = z
       hotReceiver === undefined ||
       players.some((player) => player.id === hotReceiver && canBeHot(player.group, teamSize)),
     { path: ['hotReceiver'], message: 'Hot receiver must be someone in the play who can catch' },
+  )
+  .refine(
+    ({ passTo, players, teamSize }) =>
+      passTo === undefined || players.some((player) => player.id === passTo && player.side === 'offense' && canBeHot(player.group, teamSize)),
+    { path: ['passTo'], message: 'The pass must go to someone in the play who can catch' },
   )
   .refine(
     ({ ballCarrier, players }) =>

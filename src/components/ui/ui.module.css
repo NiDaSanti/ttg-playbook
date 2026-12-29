@@ -4,8 +4,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: calc(8px * var(--size));
+  min-height: calc(44px * var(--size));
   border: 0;
   border-radius: var(--radius);
   color: var(--color-text);
@@ -17,17 +17,23 @@
 }
 
 .button {
-  padding: 0 14px;
+  padding: 0 calc(14px * var(--size));
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-weight: 700;
   white-space: nowrap;
 }
 
 .iconButton {
   flex: none;
-  width: 44px;
+  width: calc(44px * var(--size));
   padding: 0;
+}
+
+/* Icons are drawn at one size, so they follow along here. */
+.button svg,
+.iconButton svg {
+  scale: var(--type);
 }
 
 .button:disabled,

@@ -22,6 +22,20 @@
   fill: #d93a12;
 }
 
+.badge .target circle {
+  fill: var(--color-accent);
+}
+
+.badge .target svg circle {
+  fill: none;
+  stroke: inherit;
+  stroke-width: inherit;
+}
+
+.target svg {
+  color: var(--color-on-accent);
+}
+
 .hot svg {
   color: #fff;
   fill: #fff;

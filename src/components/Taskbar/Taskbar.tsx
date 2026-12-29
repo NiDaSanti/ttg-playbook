@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { AppIcon } from '../AppIcon/AppIcon'
-import { APPS, DASHBOARD, appAt } from '../AppIcon/apps'
+import { DASHBOARD, PLACES, SETTINGS, appAt } from '../AppIcon/apps'
 import { FullViewButton } from '../FullViewButton'
 import styles from './Taskbar.module.css'
 
@@ -12,11 +12,12 @@ export function Taskbar() {
   return (
     <nav className={styles.bar} aria-label="Taskbar">
       <div className={styles.apps}>
-        {[DASHBOARD, ...APPS].map((app) => (
+        {[DASHBOARD, ...PLACES, SETTINGS].map((app) => (
           <Link
             key={app.to}
             to={app.to}
-            className={styles.app}
+            title={app === SETTINGS ? app.name : undefined}
+            className={`${styles.app} ${app === SETTINGS ? styles.gear : ''}`}
             aria-label={app.name}
             aria-current={app === current ? 'page' : undefined}
           >

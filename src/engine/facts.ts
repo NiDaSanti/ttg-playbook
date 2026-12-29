@@ -23,9 +23,9 @@ const HIGH = 11
 const count = (players: Player[], test: (player: Player) => boolean) =>
   players.filter(test).length
 
-// Everyone worth watching: the hot receiver, the ball carrier or the rushers.
-export function playersToWatch({ hotReceiver, ballCarrier, rushers = [] }: Play): Set<string> {
-  return new Set([hotReceiver, ballCarrier, ...rushers].filter((id) => id !== undefined))
+// Everyone worth watching: whoever gets the pass, the ball carrier or the rushers.
+export function playersToWatch({ passTo, hotReceiver, ballCarrier, rushers = [] }: Play): Set<string> {
+  return new Set([passTo, hotReceiver, ballCarrier, ...rushers].filter((id) => id !== undefined))
 }
 
 // Read from where the quarterback and running backs line up.

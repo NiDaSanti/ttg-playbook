@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { resultSchema, type Result } from '../types/result'
-import { savedList } from './savedList'
+import { savedList } from '../storage/savedList'
 
-const saved = savedList('ttg-results', resultSchema)
+const saved = savedList('results', resultSchema)
 
 type Results = {
   // Oldest first.
@@ -13,12 +13,10 @@ type Results = {
 }
 
 export const useResults = create<Results>()((set) => {
-  // Reads storage again first, in case another tab logged a play.
   function change(update: (results: Result[]) => Result[]): boolean {
-    const results = update(saved.read())
-    const isSaved = saved.write(results)
-    if (isSaved) set({ results })
-    return isSaved
+    const results = saved.change(update)
+    if (results) set({ results })
+    return results !== undefined
   }
 
   return {
@@ -27,3 +25,5 @@ export const useResults = create<Results>()((set) => {
     remove: (id) => change((results) => results.filter((result) => result.id !== id)),
   }
 })
+
+saved.watch((results) => useResults.setState({ results }))

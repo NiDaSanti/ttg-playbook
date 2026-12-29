@@ -1,4 +1,4 @@
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, ClipboardList, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
@@ -132,7 +132,11 @@ export function GameDay() {
         title="Game Day"
         subtitle={`${downName(now)}${now.redZone ? ', red zone' : ''}`}
         info={tabs}
-      />
+      >
+        <Link className={ui.button} to={`/call-sheet?side=${side}`} aria-label="Call sheet">
+          <ClipboardList size={18} aria-hidden /> <span className={styles.wide}>Call sheet</span>
+        </Link>
+      </PageHeader>
       <main className={styles.page}>
         <section className={styles.panel} aria-label="Situation">
           <ScoreBug side={side} down={downName(now)} redZone={now.redZone} />

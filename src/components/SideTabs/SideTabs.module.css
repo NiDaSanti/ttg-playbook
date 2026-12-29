@@ -9,12 +9,12 @@
 
 .tabs button {
   flex: 1;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: calc(44px * var(--size));
+  padding: 0 calc(12px * var(--size));
   border: 0;
   border-radius: var(--radius);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-weight: 700;
   white-space: nowrap;
   color: var(--color-text);
@@ -36,9 +36,9 @@
   }
 
   .tabs button {
-    min-height: 34px;
-    padding: 0 6px;
-    font-size: 12px;
+    min-height: calc(34px * var(--size));
+    padding: 0 calc(6px * var(--size));
+    font-size: max(11px, 12px * var(--type));
   }
 }
 
@@ -51,7 +51,7 @@
 }
 
 :global([data-look='future']) .tabs button {
-  min-height: 40px;
+  min-height: calc(40px * var(--size));
 }
 
 :global([data-look='future']) .tabs button:not([aria-pressed='true']) {
@@ -62,6 +62,6 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   :global([data-look='future']) .tabs button {
-    min-height: 34px;
+    min-height: calc(34px * var(--size));
   }
 }

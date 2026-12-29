@@ -25,7 +25,7 @@ function useLoop({ play: drawn, matchup }: RunProps, rest: number) {
   const play = useMemo(() => matchup?.play ?? withLineWork(drawn, isRun(drawn)), [drawn, matchup])
   const watched = useMemo(() => playersToWatch(drawn), [drawn])
   const speed = useSpeed((state) => state.speed)
-  const { isPlaying, toggle, time, registerMarker, ballMarker } = usePlayback(play, matchup?.ball, true, { speed, pass: matchup?.pass, hasCrowd: false })
+  const { isPlaying, toggle, time, registerMarker, ballMarker } = usePlayback(play, matchup?.ball, true, { speed })
   const again = useEffectEvent(toggle)
 
   useEffect(() => {

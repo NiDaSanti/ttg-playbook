@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  gap: 28px;
+  gap: calc(28px * var(--size));
   max-width: 980px;
   margin: 0 auto;
   padding: 20px 16px calc(48px + var(--safe-bottom));
@@ -9,18 +9,18 @@
 .presets,
 .rules {
   display: grid;
-  gap: 10px;
+  gap: calc(10px * var(--size));
   align-content: start;
   min-width: 0;
 }
 
 .rules {
-  gap: 20px;
+  gap: calc(20px * var(--size));
 }
 
 .label {
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-style: normal;
   font-weight: 400;
   line-height: 1.5;
@@ -30,12 +30,12 @@
 }
 
 .choice {
-  min-height: 48px;
-  padding: 0 6px;
+  min-height: calc(48px * var(--size));
+  padding: 0 calc(6px * var(--size));
   border: 0;
   border-radius: var(--radius);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-weight: 700;
   white-space: nowrap;
   background: var(--face);
@@ -53,7 +53,7 @@
 .widths {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: calc(6px * var(--size));
   margin-top: 4px;
 }
 
@@ -70,7 +70,7 @@
 }
 
 .note {
-  font-size: 15px;
+  font-size: max(11px, 15px * var(--type));
   color: var(--color-muted);
 }
 
@@ -90,7 +90,7 @@
   .presets,
   .rules,
   .colors {
-    padding: 16px;
+    padding: calc(16px * var(--size));
     border-radius: var(--radius);
     background: var(--panel);
     box-shadow: var(--raised), 0 0 0 1px var(--rim);
@@ -99,9 +99,9 @@
 
 @media (min-width: 600px) {
   .page {
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: 20px;
-    padding-top: 28px;
+    grid-template-columns: calc(240px * var(--type)) minmax(0, 1fr);
+    gap: calc(20px * var(--size));
+    padding-top: calc(28px * var(--size));
   }
 
   .presets {
@@ -118,8 +118,8 @@
 @media (orientation: landscape) and (max-height: 500px) {
   .page {
     grid-template: auto 1fr / 200px minmax(0, 1fr);
-    gap: 8px 28px;
-    padding: 6px 16px;
+    gap: calc(8px * var(--size)) calc(28px * var(--size));
+    padding: calc(6px * var(--size)) calc(16px * var(--size));
   }
 
   .presets {
@@ -138,13 +138,13 @@
     grid-area: 2 / 1 / auto / span 2;
     grid-template: auto auto / 1fr 1fr;
     grid-auto-flow: column;
-    gap: 0 28px;
+    gap: 0 calc(28px * var(--size));
     align-content: start;
   }
 
   .rules {
     grid-area: 1 / 2;
-    gap: 6px;
+    gap: calc(6px * var(--size));
   }
 
   .label {
@@ -152,8 +152,8 @@
   }
 
   .choice {
-    min-height: 40px;
-    font-size: 12px;
+    min-height: calc(40px * var(--size));
+    font-size: max(11px, 12px * var(--type));
   }
 
   .looks + .label {
@@ -161,14 +161,14 @@
   }
 
   .note {
-    font-size: 12px;
+    font-size: max(11px, 12px * var(--type));
     line-height: 1.3;
   }
 }
 
 @media (min-height: 501px) {
   :global([data-look='future']) :is(.presets, .rules, .colors) {
-    padding: 22px;
+    padding: calc(22px * var(--size));
     border-top: 0;
     border-radius: 22px;
   }

@@ -72,7 +72,7 @@ export function questionsFor(player: Player, play: Play): Question[] {
     const [first, ...later] = readsOf(play)
     const hot = play.players.find((other) => other.id === play.hotReceiver)
     return [
-      ...(first ? ask('Who do you look at first?', first.label, labels([...later, ...receivers]), `Look for ${first.label} first.`) : []),
+      ...(first && play.passTo ? ask('Who gets the pass?', first.label, labels(receivers)) : first ? ask('Who do you look at first?', first.label, labels([...later, ...receivers]), `Look for ${first.label} first.`) : []),
       ...(hot ? ask('The rush is coming fast. Who gets the ball?', hot.label, labels([...receivers].reverse()), `${hot.label} is the hot route.`) : []),
     ]
   }

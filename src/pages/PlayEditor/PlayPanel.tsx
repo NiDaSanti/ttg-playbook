@@ -102,7 +102,7 @@ export function PlayPanel({
   const sections: { value: Section; name: string }[] =
     teammates.length === 0 ? [] : [
       { value: 'players' as const, name: 'Players' },
-      ...(side === 'offense' ? [{ value: 'order' as const, name: 'Pass order' }] : []),
+      ...(side === 'offense' ? [{ value: 'order' as const, name: 'Pass to' }] : []),
       ...(concepts.length > 0 ? [{ value: 'plays' as const, name: 'Plays' }] : []),
       ...(coverages.length > 0 ? [{ value: 'coverages' as const, name: 'Coverages' }] : []),
       ...(pressures.length > 1 ? [{ value: 'blitzes' as const, name: 'Blitzes' }] : []),

@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  ClipboardList,
   LayoutDashboard,
   PencilRuler,
   Settings,
@@ -19,19 +18,22 @@ export type App = {
 
 export const DASHBOARD: App = { name: 'Dashboard', to: '/', icon: LayoutDashboard, colors: ['#6fdcff', '#0b6aa6'] }
 
-// Every part of the app, in the order the taskbar and the dashboard list them.
-export const APPS: App[] = [
+// The four things you do here, in the order you do them. Something new belongs inside one of
+// these, so the menu stays short.
+export const PLACES: App[] = [
+  { name: 'Create', to: '/plays/new', icon: PencilRuler, colors: ['#ffb25e', '#c74a06'] },
   { name: 'Playbook', to: '/plays', icon: BookOpen, colors: ['#5fd894', '#0b6b41'] },
-  { name: 'Play Creator', to: '/plays/new', icon: PencilRuler, colors: ['#ffb25e', '#c74a06'] },
   { name: 'Practice', to: '/train', icon: Target, colors: ['#ff8a80', '#a81d2c'] },
   { name: 'Game Day', to: '/game-day', icon: Timer, colors: ['#ffdf6b', '#a96a00'] },
-  { name: 'Call Sheet', to: '/call-sheet', icon: ClipboardList, colors: ['#c4a8ff', '#5b32ad'] },
-  { name: 'Settings', to: '/settings', icon: Settings, colors: ['#b9c9d6', '#465a6b'] },
 ]
 
-// The part a page belongs to. Editing a play is the creator, though its address is in the playbook.
+export const SETTINGS: App = { name: 'Settings', to: '/settings', icon: Settings, colors: ['#b9c9d6', '#465a6b'] }
+
+// The part a page belongs to. Editing a play is the creator, though its address is in the
+// playbook, and the call sheet is for game day.
 export function appAt(path: string): App | undefined {
   if (path === '/') return DASHBOARD
+  if (path === '/call-sheet') return appAt('/game-day')
   const to = /^\/plays\/(new|[^/]+\/edit)$/.test(path) ? '/plays/new' : `/${path.split('/')[1]}`
-  return APPS.find((app) => app.to === to)
+  return [...PLACES, SETTINGS].find((app) => app.to === to)
 }

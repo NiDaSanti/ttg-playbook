@@ -5,7 +5,7 @@
   bottom: 0;
   left: 0;
   display: flex;
-  gap: 6px;
+  gap: calc(6px * var(--size));
   align-items: center;
   height: var(--taskbar-space);
   padding: 0 calc(6px + env(safe-area-inset-right)) env(safe-area-inset-bottom)
@@ -36,14 +36,14 @@
   position: relative;
   display: flex;
   flex: 0 1 164px;
-  gap: 8px;
+  gap: calc(8px * var(--size));
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 40px;
-  padding: 0 9px;
+  height: calc(40px * var(--size));
+  padding: 0 calc(9px * var(--size));
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   touch-action: manipulation;
 }
 
@@ -97,10 +97,10 @@
     display: grid;
     flex: none;
     place-items: center;
-    height: 36px;
-    padding: 0 14px;
+    height: calc(36px * var(--size));
+    padding: 0 calc(14px * var(--size));
     border-radius: var(--radius);
-    font-size: 13px;
+    font-size: max(11px, 13px * var(--type));
     font-variant-numeric: tabular-nums;
     box-shadow: var(--pressed);
   }
@@ -109,6 +109,16 @@
 @media (min-width: 1100px) {
   .app {
     justify-content: flex-start;
+  }
+
+  /* Just the gear, off to the side. It isn't one of the places you work. */
+  .bar .gear {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .gear .name {
+    display: none;
   }
 }
 
@@ -120,8 +130,8 @@
   gap: 4px;
   width: max-content;
   max-width: calc(100vw - 16px);
-  height: 54px;
-  padding: 0 6px;
+  height: calc(54px * var(--size));
+  padding: 0 calc(6px * var(--size));
   border-radius: 19px;
   background: color-mix(in srgb, var(--color-surface) 78%, transparent);
   box-shadow: var(--raised), 0 18px 50px rgb(0 0 0 / 42%);
@@ -135,10 +145,10 @@
 
 :global([data-look='future']) .app {
   flex: 0 1 auto;
-  height: 42px;
-  padding: 0 13px;
+  height: calc(42px * var(--size));
+  padding: 0 calc(13px * var(--size));
   border-radius: 13px;
-  font-size: 15px;
+  font-size: max(11px, 15px * var(--type));
   font-weight: 500;
   color: var(--color-muted);
 }
@@ -161,7 +171,7 @@
 }
 
 :global([data-look='future']) .clock {
-  height: 42px;
+  height: calc(42px * var(--size));
   font-family: var(--font-label);
   font-size: 11px;
   color: var(--color-muted);

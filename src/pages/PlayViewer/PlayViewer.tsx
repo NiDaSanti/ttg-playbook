@@ -9,14 +9,13 @@ import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
-import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import { toSvg, viewAround } from '../../engine/coords'
 import { playersToWatch } from '../../engine/facts'
 import { jobOf, positionName } from '../../engine/jobs'
 import { isRushing, techniquesOf, withLineWork } from '../../engine/line'
-import { isRun, type Matchup } from '../../engine/matchup'
+import { isRun, throwAlone, type Matchup } from '../../engine/matchup'
 import { withOptions } from '../../engine/options'
 import { zonesOf } from '../../engine/zones'
 import { useMyPosition } from '../../store/myPosition'
@@ -67,7 +66,9 @@ export function PlayViewer({
   const alone = useMemo(() => (hasOptions && isOption ? withOptions(drawn) : drawn), [hasOptions, isOption, drawn])
   // On his own, a lineman gets something to do. Against an opponent, he has someone to block.
   const isRunning = useMemo(() => (matchup ? matchup.outcome?.type === 'run' || isRun(matchup.play) : isRun(alone)), [matchup, alone])
-  const play = useMemo(() => matchup?.play ?? withLineWork(alone, isRunning), [matchup, alone, isRunning])
+  // With nobody to play against, a pass still goes to whoever the coach picked.
+  const shown = useMemo(() => matchup ?? throwAlone(alone), [matchup, alone])
+  const play = useMemo(() => shown?.play ?? withLineWork(alone, isRunning), [shown, alone, isRunning])
   const [isLine, setIsLine] = useState(false)
   const techniques = useMemo(() => {
     const names = techniquesOf(play, isRunning)
@@ -77,7 +78,7 @@ export function PlayViewer({
   }, [play, isRunning, matchup, alone])
   const optioned = new Set(matchup?.optioned?.map(({ id }) => id.replace(/^vs-/, '')))
   const runs = (player: Player) => (matchup ? optioned.has(player.id) : isOption) ? 'option' as const : 'main' as const
-  const ball = matchup?.ball
+  const ball = shown?.ball
   const speed = useSpeed((state) => state.speed)
   const {
     time,
@@ -93,7 +94,7 @@ export function PlayViewer({
     progress,
     slider,
     clock,
-  } = usePlayback(play, ball, startsPlaying, { speed, pass: matchup?.pass })
+  } = usePlayback(play, ball, startsPlaying, { speed })
   const watched = useMemo(() => playersToWatch(play), [play])
   // Only draw paths for the side being taught, so 22 players stay readable.
   const routeSide = play.category === 'defense' ? 'defense' : 'offense'
@@ -215,7 +216,7 @@ export function PlayViewer({
             <Stage
               play={play}
               ball={ball}
-              pass={matchup?.pass}
+              pass={shown?.pass}
               time={time}
               subject={me?.id}
               routes={routes}
@@ -278,7 +279,8 @@ export function PlayViewer({
               const { id, start, path } = player
               const number = (play.reads?.indexOf(id) ?? -1) + 1 || undefined
               const hot = id === play.hotReceiver
-              return (number || hot) && path.length > 1 && <ReadBadge key={id} start={start} path={path} number={number} hot={hot} quiet={me !== undefined && player !== me} />
+              const target = id === play.passTo
+              return (number || hot || target) && path.length > 1 && <ReadBadge key={id} start={start} path={path} number={number} hot={hot} target={target} quiet={me !== undefined && player !== me} />
             })}
           {!isLine && drawn.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
           {/* Hidden, not removed, so they stay in step with the clock. */}
@@ -330,7 +332,6 @@ export function PlayViewer({
               onChange={(event) => seek(event.target.valueAsNumber)}
             />
           </div>
-          <SoundButton />
           <SpeedPicker />
         </div>
 

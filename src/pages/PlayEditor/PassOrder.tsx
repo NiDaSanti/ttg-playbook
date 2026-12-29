@@ -1,7 +1,7 @@
-import { ArrowUp, Flame, Plus, X } from 'lucide-react'
+import { ArrowUp, Flame, Plus, Target, X } from 'lucide-react'
 import ui from '../../components/ui/ui.module.css'
 import { shortJob } from '../../engine/assignments'
-import { isQuick, ORDINALS, passOrder, pickHot, quickest, setOrder } from '../../engine/reads'
+import { isQuick, ORDINALS, passOrder, pickHot, pickTarget, quickest, setOrder, targetOf } from '../../engine/reads'
 import type { DraftPlayer } from '../../types/draft'
 import type { Play } from '../../types/play'
 import { Badge } from './Badge'
@@ -15,11 +15,46 @@ type PassOrderProps = {
   onSelect: (player: DraftPlayer) => void
 }
 
-// Who gets the pass first, second and so on, and who gets it if the rush is fast.
+// Who the pass is for. It's either one player every time, or whoever comes open: first, second and
+// so on, and someone for when the rush is fast.
 export function PassOrder({ players, play, teamSize, onPlayers, onSelect }: PassOrderProps) {
   const { reads, rest } = passOrder(players, teamSize)
   const everyone = [...reads, ...rest]
-  if (everyone.length === 0) return <p className={styles.about}>Give someone a route first. Then pick who the quarterback looks at first, second and so on.</p>
+  if (everyone.length === 0) return <p className={styles.about}>Give someone a route first. Then pick who the pass goes to.</p>
+
+  const target = targetOf(players, teamSize)
+  const hasQuarterback = players.some(({ group, side }) => group === 'QB' && side === 'offense')
+  const picker = (
+    <div className={styles.picker}>
+      <h2 className={styles.heading}>
+        Throw it to <span>Pick one</span>
+      </h2>
+      <div className={`${styles.segments} ${styles.throws}`} role="group" aria-label="Throw it to">
+        {[...everyone].sort((a, b) => a.start.x - b.start.x).map(({ id, label }) => (
+          <button key={id} type="button" aria-label={`Throw it to ${label}`} aria-pressed={id === target?.id} onClick={() => onPlayers(pickTarget(players, id))}>
+            {label}
+          </button>
+        ))}
+        <button type="button" className={styles.whoever} aria-pressed={!target} onClick={() => onPlayers(pickTarget(players))}>
+          Whoever’s open
+        </button>
+      </div>
+      {!hasQuarterback && <p className={styles.about}>There’s no quarterback yet, so nobody can throw it.</p>}
+    </div>
+  )
+  if (target) {
+    return (
+      <>
+        {picker}
+        <p className={`${styles.about} ${styles.hotNote}`}>
+          <Target size={17} aria-hidden />
+          <span>
+            The pass goes to {target.label} every time. If a defender is right there, it gets knocked down. Pick “Whoever’s open” to set a 1st, 2nd and 3rd look instead.
+          </span>
+        </p>
+      </>
+    )
+  }
 
   const ids = reads.map(({ id }) => id)
   const hot = everyone.find((player) => player.hot)
@@ -28,8 +63,9 @@ export function PassOrder({ players, play, teamSize, onPlayers, onSelect }: Pass
 
   return (
     <div role="group" aria-label="Who gets the pass">
+      {picker}
       <h2 className={styles.heading}>
-        Who gets the pass <span>First to last</span>
+        Who gets looked at <span>First to last</span>
       </h2>
       <ol className={`${styles.cards} ${styles.order}`}>
         {everyone.map((player, i) => {

@@ -30,7 +30,7 @@
   top: 8px;
   right: 8px;
   width: 132px;
-  height: 75px;
+  height: calc(75px * var(--size));
   border: 1px solid rgb(255 255 255 / 25%);
   border-radius: var(--radius);
   background: rgb(10 38 18 / 78%);
@@ -49,7 +49,7 @@
   bottom: 8px;
   left: 8px;
   display: grid;
-  gap: 6px;
+  gap: calc(6px * var(--size));
   max-width: 560px;
   margin: 0 auto;
 }
@@ -66,14 +66,14 @@
 
 .who button,
 .shots button {
-  min-height: 44px;
-  padding: 0 6px;
+  min-height: calc(44px * var(--size));
+  padding: 0 calc(6px * var(--size));
   border: 0;
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
   font-family: var(--font-body);
-  font-size: 13px;
+  font-size: max(11px, 13px * var(--type));
   color: var(--color-text);
 }
 
@@ -81,7 +81,7 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 48px;
+  width: calc(48px * var(--size));
 }
 
 .who p {
@@ -96,7 +96,7 @@
 .who strong {
   display: block;
   font-family: var(--font-heading);
-  font-size: 19px;
+  font-size: max(11px, 19px * var(--type));
   font-weight: 800;
   text-transform: uppercase;
   color: var(--color-first-down);
@@ -105,7 +105,7 @@
 .who span {
   display: block;
   overflow: hidden;
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -113,7 +113,7 @@
 .shots button {
   flex: 1;
   font-family: var(--font-heading);
-  font-size: 12px;
+  font-size: max(11px, 12px * var(--type));
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -135,7 +135,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 24px;
+  padding: calc(24px * var(--size));
   text-align: center;
   color: #f4f7fa;
   background: #0a0e13;
@@ -149,13 +149,13 @@
   }
 
   .shots button {
-    padding: 0 9px;
-    font-size: 15px;
+    padding: 0 calc(9px * var(--size));
+    font-size: max(11px, 15px * var(--type));
   }
 
   .map {
     width: 106px;
-    height: 60px;
+    height: calc(60px * var(--size));
   }
 
   .map.big {
@@ -184,7 +184,7 @@
     display: grid;
     flex: none;
     place-items: center;
-    width: 44px;
+    width: calc(44px * var(--size));
   }
 
   .compact .bar {
@@ -193,6 +193,6 @@
 
   .compact .map {
     width: 92px;
-    height: 52px;
+    height: calc(52px * var(--size));
   }
 }

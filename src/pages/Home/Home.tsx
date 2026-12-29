@@ -2,7 +2,7 @@ import { Plus, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { AppIcon } from '../../components/AppIcon/AppIcon'
-import { APPS } from '../../components/AppIcon/apps'
+import { PLACES, SETTINGS } from '../../components/AppIcon/apps'
 import { Hologram } from '../../components/Hologram/Hologram'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayDiagram } from '../../components/PlayDiagram/PlayDiagram'
@@ -51,16 +51,16 @@ export function Home() {
   return (
     <>
       <PageHeader title="T.T.G Playbook" subtitle={`${playersPerSide}-player, 1st & ${firstDown}`}>
-        <Link className={ui.button} to="/plays/new" aria-label="New play">
+        <Link className={`${ui.button} ${ui.primary}`} to="/plays/new" aria-label="New play">
           <Plus size={18} aria-hidden /> <span className={styles.wide}>New play</span>
         </Link>
-        <Link className={`${ui.button} ${ui.primary}`} to="/game-day" aria-label="Game day">
+        <Link className={ui.button} to="/game-day" aria-label="Game day">
           <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
         </Link>
       </PageHeader>
       <main className={styles.desktop}>
         <nav className={styles.icons} aria-label="Desktop">
-          {APPS.map((app) => (
+          {[...PLACES, SETTINGS].map((app) => (
             <Link key={app.to} to={app.to}>
               <AppIcon app={app} size={52} />
               <span>{app.name}</span>
@@ -76,14 +76,14 @@ export function Home() {
             </p>
             <p className={styles.pitch}>Draw it, run it, and see who comes open before you call it.</p>
             <div className={styles.heroButtons}>
-              <Link className={`${ui.button} ${ui.primary}`} to="/game-day">
-                Start game day
-              </Link>
-              <Link className={ui.button} to="/train">
-                Practice reads
+              <Link className={`${ui.button} ${ui.primary}`} to="/plays/new">
+                Draw a play
               </Link>
               <Link className={ui.button} to="/plays">
                 Open the playbook
+              </Link>
+              <Link className={ui.button} to="/train">
+                Practice reads
               </Link>
             </div>
             {look === 'future' && featured && (

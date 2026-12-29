@@ -32,7 +32,9 @@ export function PlaySheet({ page, children }: { page: Page; children?: ReactNode
     player.id === mine?.id && player.label === mine.label
   const studying = teammates.some(isMine)
 
-  const role = play.hotReceiver
+  const role = play.passTo
+    ? { id: play.passTo, name: 'Gets the pass' }
+    : play.hotReceiver
     ? { id: play.hotReceiver, name: 'Hot route' }
     : { id: play.ballCarrier, name: 'Ball carrier' }
 

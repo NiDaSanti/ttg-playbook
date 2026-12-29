@@ -5,25 +5,25 @@
 }
 
 .label {
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   color: var(--color-muted);
 }
 
 .stepper {
   display: flex;
-  gap: 6px;
+  gap: calc(6px * var(--size));
   align-items: center;
 }
 
 .stepper button {
   flex: 1 1 0;
-  min-width: 44px;
-  min-height: 48px;
-  padding: 0 6px;
+  min-width: calc(44px * var(--size));
+  min-height: calc(48px * var(--size));
+  padding: 0 calc(6px * var(--size));
   border: 0;
   border-radius: var(--radius);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: max(11px, 15px * var(--type));
   font-weight: 700;
   white-space: nowrap;
   background: var(--face);
@@ -40,9 +40,9 @@
 .stepper output {
   border-radius: var(--radius);
   flex: 1.2 1 0;
-  min-width: 48px;
+  min-width: calc(48px * var(--size));
   font-family: var(--font-heading);
-  font-size: 34px;
+  font-size: max(11px, 34px * var(--type));
   font-weight: 800;
   line-height: 1;
   text-align: center;
@@ -55,7 +55,7 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .stepper button {
-    min-height: 44px;
-    font-size: 14px;
+    min-height: calc(44px * var(--size));
+    font-size: max(11px, 14px * var(--type));
   }
 }

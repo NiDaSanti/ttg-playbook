@@ -39,7 +39,7 @@
   bottom: 10px;
   left: 10px;
   display: flex;
-  gap: 8px;
+  gap: calc(8px * var(--size));
   justify-content: center;
 }
 
@@ -54,10 +54,10 @@
 
 .shots button {
   flex: 1;
-  min-height: 44px;
-  padding: 0 6px;
+  min-height: calc(44px * var(--size));
+  padding: 0 calc(6px * var(--size));
   border: 0;
-  font-size: 14px;
+  font-size: max(11px, 14px * var(--type));
   font-weight: 600;
   color: var(--color-text);
   background: none;
@@ -78,7 +78,7 @@
 
 .dock {
   display: grid;
-  gap: 10px;
+  gap: calc(10px * var(--size));
   align-content: end;
   min-height: 172px;
   max-height: 56dvh;
@@ -95,14 +95,14 @@
 }
 
 .ask {
-  font-size: 23px;
+  font-size: max(11px, 23px * var(--type));
   line-height: 1.12;
 }
 
 .spots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
+  gap: calc(6px * var(--size));
 }
 
 .spots button,
@@ -121,15 +121,15 @@
   gap: 2px;
   align-content: center;
   min-width: 0;
-  min-height: 62px;
+  min-height: calc(62px * var(--size));
   padding: 4px;
-  font-size: 12px;
+  font-size: max(11px, 12px * var(--type));
   line-height: 1.1;
 }
 
 .spots strong {
   font-family: var(--font-heading);
-  font-size: 22px;
+  font-size: max(11px, 22px * var(--type));
   font-weight: 800;
   line-height: 1;
 }
@@ -142,13 +142,13 @@
 
 .choices {
   display: grid;
-  gap: 7px;
+  gap: calc(7px * var(--size));
 }
 
 .choices button {
-  min-height: 50px;
-  padding: 6px 16px;
-  font-size: 17px;
+  min-height: calc(50px * var(--size));
+  padding: calc(6px * var(--size)) calc(16px * var(--size));
+  font-size: max(11px, 17px * var(--type));
   font-weight: 600;
   text-align: left;
 }
@@ -170,14 +170,14 @@
 
 .job,
 .verdict {
-  font-size: 16px;
+  font-size: max(11px, 16px * var(--type));
   line-height: 1.35;
 }
 
 .job strong {
   display: block;
   font-family: var(--font-heading);
-  font-size: 23px;
+  font-size: max(11px, 23px * var(--type));
   font-weight: 700;
 }
 
@@ -190,25 +190,25 @@
 }
 
 .go {
-  min-height: 54px;
-  font-size: 18px;
+  min-height: calc(54px * var(--size));
+  font-size: max(11px, 18px * var(--type));
 }
 
 .more {
-  padding: 8px;
-  font-size: 14px;
+  padding: calc(8px * var(--size));
+  font-size: max(11px, 14px * var(--type));
   text-align: center;
   color: var(--color-muted);
 }
 
 .broken {
   display: grid;
-  gap: 18px;
+  gap: calc(18px * var(--size));
   justify-items: start;
   max-width: 460px;
   margin: 0 auto;
-  padding: 40px 20px;
-  font-size: 17px;
+  padding: calc(40px * var(--size)) calc(20px * var(--size));
+  font-size: max(11px, 17px * var(--type));
   line-height: 1.4;
 }
 
@@ -226,25 +226,25 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .dock {
-    gap: 7px;
+    gap: calc(7px * var(--size));
     align-content: start;
     padding: 10px 12px calc(10px + var(--safe-bottom));
   }
 
   .spots button {
-    min-height: 50px;
+    min-height: calc(50px * var(--size));
     font-size: 10.5px;
   }
 
   .choices button {
-    min-height: 44px;
+    min-height: calc(44px * var(--size));
   }
 
   .ask {
-    font-size: 20px;
+    font-size: max(11px, 20px * var(--type));
   }
 
   .go {
-    min-height: 46px;
+    min-height: calc(46px * var(--size));
   }
 }
