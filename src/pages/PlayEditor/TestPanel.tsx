@@ -1,5 +1,5 @@
 import { Check, Play as PlayIcon, Square, Star, X } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { looksFor } from '../../data/starters'
 import { gradeOf, runGauntlet, type Test } from '../../engine/gauntlet'
 import type { Draft } from '../../types/draft'
@@ -10,10 +10,10 @@ const STARS = [1, 2, 3, 4, 5]
 const CONFETTI = Array.from({ length: 28 }, (_, i) => i)
 const COLORS = ['#ff7a1a', '#ffd23f', '#6fd3ff', '#46c878', '#ffffff']
 
-type TestPanelProps = { draft: Draft; play: Play; running?: string; onRun: (test: Test) => void }
+type TestPanelProps = { draft: Draft; play: Play; running?: string; onRun: (test: Test) => void; ideas: ReactNode }
 
 // The play against everything the other team might do, with a grade.
-export function TestPanel({ draft, play, running, onRun }: TestPanelProps) {
+export function TestPanel({ draft, play, running, onRun, ideas }: TestPanelProps) {
   const isOffense = draft.category === 'offense'
   const tests = useMemo(
     () =>
@@ -51,6 +51,7 @@ export function TestPanel({ draft, play, running, onRun }: TestPanelProps) {
         <strong>{title}</strong>
         {isOffense ? 'Works against' : 'Stops'} {wins} of {tests.length} {isOffense ? 'defenses' : 'plays'}
       </div>
+      {ideas}
       <ul className={styles.roster}>
         {tests.map((test) => (
           <li key={test.opponent.id}>

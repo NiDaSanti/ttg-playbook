@@ -92,15 +92,11 @@
   --color-scrimmage: #3aa0ff;
   --color-first-down: #ffd23f;
 
-  /* Uniforms. Ours are the light ones. */
-  --color-home: #f3f5f7;
+  /* The two teams, the same as in 3D. Offense is home. */
+  --color-home: #ff7a1a;
   --color-home-letter: #10161d;
-  --color-home-helmet: #1b222b;
-  --color-home-stripe: #ff7a1a;
-  --color-away: #17305c;
-  --color-away-letter: #ffffff;
-  --color-away-helmet: #b9c3cd;
-  --color-away-stripe: #8fb2e8;
+  --color-away: #35c8ff;
+  --color-away-letter: #06141d;
 
   /* Players and their paths */
   --color-player: #ffffff;

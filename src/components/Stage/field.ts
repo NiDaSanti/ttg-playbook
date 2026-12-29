@@ -1,67 +1,36 @@
 import * as THREE from 'three'
-import turfUrl from '../../assets/turf.webp'
-import { toScene } from './scene'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { paintedTexture } from './labels'
+import { toScene, type Setting } from './scene'
 
-// The field and the stadium around it. Paint is drawn in order on top of the grass
-// without depth, so nothing flickers where it overlaps.
-const BACK = 45
-const FRONT = 75
+// The field and the stadium around it. Every measure is a real one, because players judge
+// their routes by it. Paint goes on in order without depth, so nothing flickers.
+
+// The ball is on the offense's own 40, so its goal line is 40 yards back.
+const OWN_GOAL = -40
+const THEIR_GOAL = 60
+const END_ZONE = 10
+const CENTER = (OWN_GOAL + THEIR_GOAL) / 2
 
 const flat = (width: number, depth: number) => new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2)
 
-function paint(color: string, opacity: number, order: number) {
-  const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })
-  return { material, order }
-}
-
-// The same shape in many places, drawn at once.
-function stamp(geometry: THREE.BufferGeometry, spots: THREE.Vector3[], look: ReturnType<typeof paint>) {
-  const mesh = new THREE.InstancedMesh(geometry, look.material, spots.length)
-  spots.forEach((spot, i) => mesh.setMatrixAt(i, new THREE.Matrix4().setPosition(spot)))
-  mesh.renderOrder = look.order
-  mesh.frustumCulled = false
-  return mesh
-}
-
-function numberTexture(text: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 256
-  canvas.height = 128
-  const pen = canvas.getContext('2d')!
-  pen.fillStyle = '#fff'
-  pen.font = "800 128px 'Saira Condensed', sans-serif"
-  pen.textAlign = 'center'
-  pen.textBaseline = 'middle'
-  pen.letterSpacing = '26px'
-  pen.fillText(text, 141, 70)
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.anisotropy = 8
-  return texture
-}
-
-// Rows of fans, far enough away to be dots of color.
-function crowdTexture() {
-  const canvas = document.createElement('canvas')
-  canvas.width = 1024
-  canvas.height = 256
-  const pen = canvas.getContext('2d')!
-  pen.fillStyle = '#0a0e13'
-  pen.fillRect(0, 0, 1024, 256)
-  let seed = 11
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  for (let row = 0; row < 42; row++) {
-    for (let seat = 0; seat < 256; seat++) {
-      if (random() < 0.16 || seat % 32 < 2) continue
-      const light = (22 + random() * 34) * (0.55 + (row / 42) * 0.6)
-      pen.fillStyle = `hsl(${random() * 360} ${random() < 0.35 ? 42 : 9}% ${light}%)`
-      pen.fillRect(seat * 4 + random(), row * 6 + random() * 1.5, 3, 4)
-    }
-  }
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  texture.wrapS = THREE.RepeatWrapping
-  texture.repeat.x = 6
-  return texture
+function skyDome([top, low]: Setting['sky']) {
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(260, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: { top: { value: new THREE.Color(top) }, low: { value: new THREE.Color(low) } },
+      vertexShader: 'varying float h; void main() { h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `uniform vec3 top; uniform vec3 low; varying float h;
+        void main() {
+          gl_FragColor = vec4(mix(low, top, smoothstep(0., .55, h)), 1.);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  )
+  dome.renderOrder = -20
+  return dome
 }
 
 function glowTexture() {
@@ -70,80 +39,122 @@ function glowTexture() {
   const pen = canvas.getContext('2d')!
   const light = pen.createRadialGradient(64, 64, 2, 64, 64, 64)
   light.addColorStop(0, 'rgba(255,255,255,1)')
-  light.addColorStop(0.16, 'rgba(235,244,255,.8)')
-  light.addColorStop(0.4, 'rgba(190,215,255,.2)')
-  light.addColorStop(1, 'rgba(180,210,255,0)')
+  light.addColorStop(0.15, 'rgba(230,245,255,.75)')
+  light.addColorStop(0.45, 'rgba(170,215,255,.14)')
+  light.addColorStop(1, 'rgba(160,210,255,0)')
   pen.fillStyle = light
   pen.fillRect(0, 0, 128, 128)
   return new THREE.CanvasTexture(canvas)
 }
 
-export function buildField(fieldWidth: number, firstDown: number, hash: number, onLoad: () => void): THREE.Group {
+// Stadium lights, each with a soft beam.
+function lamps() {
   const all = new THREE.Group()
-  const at = (x: number, y: number) => toScene({ x, y }, fieldWidth)
-  const isFull = fieldWidth > 53
-
-  const turf = new THREE.TextureLoader().load(turfUrl, onLoad)
-  turf.wrapS = turf.wrapT = THREE.RepeatWrapping
-  turf.repeat.set(24, 24)
-  turf.colorSpace = THREE.SRGBColorSpace
-  turf.anisotropy = 8
-  const grass = new THREE.Mesh(flat(260, 260), new THREE.MeshStandardMaterial({ map: turf, color: '#d9e6cf', roughness: 1, depthWrite: false }))
-  grass.renderOrder = -10
-  grass.position.z = -15
-  all.add(grass)
-
-  const every = (step: number, from = -BACK, to = FRONT) =>
-    Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step)
-  const middle = fieldWidth / 2
-  all.add(stamp(flat(fieldWidth, 5), every(10).map((y) => at(middle, y + 2.5)), paint('#000a02', 0.2, 1)))
-  all.add(stamp(flat(fieldWidth, 0.13), every(5).map((y) => at(middle, y)), paint('#eef3ee', 0.8, 2)))
-  const columns = [0.9, ...(isFull ? [hash, fieldWidth - hash] : []), fieldWidth - 0.9]
-  const ticks = every(1).filter((y) => y % 5 !== 0).flatMap((y) => columns.map((x) => at(x, y)))
-  all.add(stamp(flat(0.67, 0.12), ticks, paint('#eef3ee', 0.75, 2)))
-  all.add(stamp(flat(1.8, BACK + FRONT), [-0.9, fieldWidth + 0.9].map((x) => at(x, (FRONT - BACK) / 2)), paint('#eef2ee', 0.85, 2)))
-
-  if (isFull) {
-    for (const yard of every(10)) {
-      const number = 50 - Math.abs(50 - (40 + yard))
-      if (number < 10) continue
-      const material = new THREE.MeshBasicMaterial({ map: numberTexture(String(number)), transparent: true, opacity: 0.72, depthWrite: false })
-      for (const [x, turn] of [[8, -Math.PI / 2], [fieldWidth - 8, Math.PI / 2]]) {
-        const mesh = new THREE.Mesh(flat(5.4, 2.7), material)
-        mesh.position.copy(at(x, yard))
-        mesh.rotation.y = turn
-        mesh.renderOrder = 2
-        all.add(mesh)
-      }
-    }
+  const glow = glowTexture()
+  const beam = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `varying vec2 at; varying vec3 n; varying vec3 eye;
+      void main() {
+        at = uv;
+        n = normalize(normalMatrix * normal);
+        vec4 place = modelViewMatrix * vec4(position, 1.);
+        eye = normalize(-place.xyz);
+        gl_Position = projectionMatrix * place;
+      }`,
+    fragmentShader: `varying vec2 at; varying vec3 n; varying vec3 eye;
+      void main() { gl_FragColor = vec4(.7, .88, 1., pow(at.y, 2.2) * pow(abs(dot(n, eye)), 1.6) * .085); }`,
+  })
+  for (let i = 0; i < 6; i++) {
+    const angle = ((i + 0.5) / 6) * Math.PI * 2
+    const from = new THREE.Vector3(Math.sin(angle) * 88, 40, Math.cos(angle) * 132 - CENTER)
+    const to = new THREE.Vector3(Math.sin(angle) * 14, 0, Math.cos(angle) * 20 - CENTER)
+    const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
+    light.position.copy(from)
+    light.scale.set(30, 18, 1)
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(15, from.distanceTo(to), 28, 1, true), beam)
+    cone.position.copy(from).lerp(to, 0.5)
+    cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), from.clone().sub(to).normalize())
+    all.add(light, cone)
   }
-  all.add(stamp(flat(fieldWidth, 0.24), [at(middle, 0)], paint('#3aa0ff', 0.95, 3)))
-  all.add(stamp(flat(fieldWidth, 0.24), [at(middle, firstDown)], paint('#ffd23f', 0.95, 3)))
+  return all
+}
 
-  // A bowl of seats in two decks, with a ribbon of lights between them.
-  const crowd = crowdTexture()
-  const deck = (near: number, far: number, low: number, high: number, look: THREE.Material) => {
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(far, near, high - low, 72, 1, true), look)
-    mesh.position.set(0, (low + high) / 2, -15)
-    mesh.scale.z = 1.45
+// Just the outline of the stands, with a ring in the team's color, so eyes stay on the play.
+function stands({ seats, edge }: Setting) {
+  const all = new THREE.Group()
+  const paint = (color: THREE.ColorRepresentation, light = 1) =>
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(light), side: THREE.BackSide, fog: false })
+  const [wall, lower, upper, ring] = [paint(seats, 0.72), paint(seats), paint(seats, 1.22), paint(edge)]
+  const deck = (near: number, far: number, low: number, high: number, material: THREE.Material) => {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(far, near, high - low, 96, 1, true), material)
+    mesh.position.set(0, (low + high) / 2, -CENTER)
+    mesh.scale.z = 1.5
     all.add(mesh)
   }
-  const inside = { side: THREE.BackSide, fog: false }
-  const seats = (color: string) => new THREE.MeshBasicMaterial({ map: crowd, color, ...inside })
-  deck(56, 56, 0, 1.6, new THREE.MeshBasicMaterial({ color: '#0b1420', ...inside }))
-  deck(56, 74, 1.6, 15, seats('#a9b4c0'))
-  deck(72, 72, 15, 17, new THREE.MeshBasicMaterial({ color: '#0d1218', ...inside }))
-  deck(71.8, 71.8, 15.6, 16.4, new THREE.MeshBasicMaterial({ color: '#f07a22', ...inside }))
-  deck(72, 90, 17, 34, seats('#76818d'))
-  deck(90, 90, 34, 35.5, new THREE.MeshBasicMaterial({ color: '#161d25', ...inside }))
+  deck(58, 58, 0, 2, wall)
+  deck(58, 76, 2, 14, lower)
+  deck(76, 76, 14, 14.7, ring)
+  deck(76, 76, 14.7, 17, wall)
+  deck(76, 96, 17, 32, upper)
+  deck(96, 96, 32, 32.35, ring)
+  return all
+}
 
-  const glow = glowTexture()
-  for (let i = 0; i < 10; i++) {
-    const angle = ((i + 0.5) / 10) * Math.PI * 2
-    const light = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }))
-    light.position.set(Math.sin(angle) * 86, 41, Math.cos(angle) * 86 * 1.45 - 15)
-    light.scale.set(26, 17, 1)
-    all.add(light)
+export function buildField(fieldWidth: number, firstDown: number, hash: number, setting: Setting): THREE.Group {
+  const all = new THREE.Group()
+  const middle = fieldWidth / 2
+  const isFull = fieldWidth > 53
+  const paint = (color: string, opacity = 1) => new THREE.MeshLambertMaterial({ color, opacity, transparent: true, depthWrite: false })
+  const lay = (geometry: THREE.BufferGeometry, material: THREE.Material, order: number, x = middle, y = 0) => {
+    const mesh = new THREE.Mesh(geometry, material)
+    mesh.position.copy(toScene({ x, y }, fieldWidth))
+    mesh.renderOrder = order
+    mesh.receiveShadow = true
+    all.add(mesh)
+    return mesh
   }
+  // Many flat pieces drawn as one.
+  const pieces = (list: [width: number, depth: number, x: number, y: number][]) =>
+    mergeGeometries(list.map(([width, depth, x, y]) => flat(width, depth).translate(x - middle, 0, -y)))
+  const every = (step: number) => Array.from({ length: (THEIR_GOAL - OWN_GOAL) / step + 1 }, (_, i) => OWN_GOAL + i * step)
+
+  lay(flat(320, 320), paint(setting.grass[0]), -9, middle, CENTER)
+  lay(pieces(every(10).slice(0, -1).map((y) => [fieldWidth, 5, middle, y + 2.5])), paint(setting.grass[1]), -8)
+  if (isFull) {
+    for (const y of [OWN_GOAL - END_ZONE / 2, THEIR_GOAL + END_ZONE / 2]) {
+      lay(flat(fieldWidth, END_ZONE), paint(setting.edge, 0.9), -7, middle, y)
+      const words = paint(setting.line, 0.9)
+      words.map = paintedTexture('TRAINED TO GO', 1024, 170, 150, 10)
+      lay(flat(44, 7.3), words, 1, middle, y)
+    }
+  }
+
+  const columns = [0.9, ...(isFull ? [hash, fieldWidth - hash] : []), fieldWidth - 0.9]
+  const length = THEIR_GOAL - OWN_GOAL + END_ZONE * 2
+  lay(
+    pieces([
+      ...every(5).map((y): [number, number, number, number] => [fieldWidth, y === OWN_GOAL || y === THEIR_GOAL ? 0.22 : 0.12, middle, y]),
+      ...every(1).filter((y) => y % 5 !== 0).flatMap((y) => columns.map((x): [number, number, number, number] => [0.67, 0.11, x, y])),
+      ...[-0.9, fieldWidth + 0.9].map((x): [number, number, number, number] => [1.8, length + 3.6, x, CENTER]),
+      ...[OWN_GOAL - END_ZONE - 0.9, THEIR_GOAL + END_ZONE + 0.9].map((y): [number, number, number, number] => [fieldWidth, 1.8, middle, y]),
+    ]),
+    paint(setting.line, 0.82), 1,
+  )
+  if (isFull) {
+    for (const y of every(10).slice(1, -1)) {
+      const number = paint(setting.line, 0.8)
+      number.map = paintedTexture(String(50 - Math.abs(y - CENTER)), 256, 128, 132, 34)
+      lay(flat(5, 2.5), number, 1, 8, y).rotation.y = -Math.PI / 2
+      lay(flat(5, 2.5), number, 1, fieldWidth - 8, y).rotation.y = Math.PI / 2
+    }
+  }
+  lay(flat(fieldWidth, 0.22), paint('#3aa0ff', 0.95), 2)
+  lay(flat(fieldWidth, 0.22), paint('#ffd23f', 0.95), 2, middle, firstDown)
+
+  all.add(skyDome(setting.sky), stands(setting))
+  if (!setting.isDay) all.add(lamps())
   return all
 }

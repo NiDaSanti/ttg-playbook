@@ -16,6 +16,15 @@
   touch-action: pan-y;
 }
 
+.turns {
+  cursor: grab;
+  touch-action: none;
+}
+
+.turns:active {
+  cursor: grabbing;
+}
+
 .map {
   position: absolute;
   top: 8px;
@@ -152,5 +161,38 @@
   .map.big {
     width: 176px;
     height: 100px;
+  }
+}
+
+.compact {
+  container-type: size;
+}
+
+.shots .down {
+  display: none;
+}
+
+/* The Play Creator on a phone. Tapping or swiping still changes who it follows, and the
+   sky views take the place of the other cameras. */
+@container (max-height: 340px) {
+  .compact .who,
+  .compact .up .shots:last-child {
+    display: none;
+  }
+
+  .compact .up .down {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+  }
+
+  .compact .bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compact .map {
+    width: 92px;
+    height: 52px;
   }
 }

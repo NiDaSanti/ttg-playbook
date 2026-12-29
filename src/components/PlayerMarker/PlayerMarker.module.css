@@ -1,89 +1,74 @@
 /* Sizes are in yards. Players are drawn about twice life size, to be seen from this high. */
 .offense {
-  --jersey: var(--color-home);
-  --letter: var(--color-home-letter);
-  --helmet: var(--color-home-helmet);
-  --stripe: var(--color-home-stripe);
+  --team: var(--color-home);
+  --limb: color-mix(in srgb, var(--color-home) 92%, #000);
 }
 
 .defense {
-  --jersey: var(--color-away);
-  --letter: var(--color-away-letter);
-  --helmet: var(--color-away-helmet);
-  --stripe: var(--color-away-stripe);
+  --team: var(--color-away);
+  --limb: color-mix(in srgb, var(--color-away) 86%, #000);
 }
 
 .shadow {
   fill: #000;
-  opacity: 0.36;
+  opacity: 0.32;
 }
 
-.shoe {
-  fill: #0c0f12;
-}
-
-.sleeve {
+/* A little darker than the head, so the O or X is what you see first. */
+.limb {
   fill: none;
-  stroke: var(--jersey);
-  stroke-width: 0.3;
+  stroke: var(--limb);
+  stroke-width: 0.29;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.outline {
+  fill: none;
+  stroke: #0a1218;
+  stroke-opacity: 0.8;
+  stroke-width: 0.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.streak {
+  fill: var(--team);
+  opacity: 0;
+}
+
+.foot {
+  fill: var(--limb);
+}
+
+/* Dark inside the O, so the letter can be read. */
+.face {
+  fill: #0a1218;
+  opacity: 0.72;
+}
+
+.head,
+.edge {
+  fill: none;
+  stroke: var(--team);
+  stroke-width: 0.32;
   stroke-linecap: round;
 }
 
-.glove {
-  fill: #14181c;
-}
-
-.jersey {
-  fill: var(--jersey);
-  stroke: rgb(0 0 0 / 55%);
-  stroke-width: 0.06;
-}
-
-.trim {
-  fill: none;
-  stroke: var(--stripe);
-  stroke-width: 0.1;
-}
-
-.shine {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 0.09;
-  stroke-linecap: round;
-  opacity: 0.4;
-}
-
-.helmet {
-  fill: var(--helmet);
-  stroke: rgb(0 0 0 / 60%);
-  stroke-width: 0.05;
-}
-
-.stripe {
-  stroke: var(--stripe);
-  stroke-width: 0.12;
-}
-
-.gleam {
-  fill: #fff;
-  opacity: 0.55;
-}
-
-.mask {
-  fill: none;
-  stroke: #cfd6dc;
-  stroke-width: 0.07;
-  stroke-linecap: round;
+/* A dark line around the head, so it stands out from the arms and anyone beside it. */
+.edge {
+  stroke: #0a1218;
+  stroke-width: 0.5;
 }
 
 .label {
-  fill: var(--letter);
+  fill: #fff;
   paint-order: stroke;
-  stroke: var(--jersey);
-  stroke-width: 0.2;
+  stroke: #0a1218;
+  stroke-width: 0.24;
   stroke-linejoin: round;
   font-family: var(--font-heading);
-  font-size: 1.16px;
+  font-size: 1.05px;
   font-weight: 800;
   text-anchor: middle;
   dominant-baseline: central;
@@ -94,11 +79,11 @@
   opacity: 0.35;
 }
 
-/* Light on the grass around him. */
+/* Light on the grass around the player. White, since orange is a team. */
 .ring {
   fill: var(--color-watch);
-  fill-opacity: 0.32;
-  stroke: var(--color-watch);
+  fill-opacity: 0.45;
+  stroke: #fff;
   stroke-width: 0.2;
 }
 

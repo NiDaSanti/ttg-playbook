@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { Taskbar } from './components/Taskbar/Taskbar'
+import { log } from './log'
 import { CallSheet } from './pages/CallSheet/CallSheet'
 import { GameDay } from './pages/GameDay/GameDay'
 import { Home } from './pages/Home/Home'
@@ -42,6 +43,14 @@ const router = createBrowserRouter([
     ],
   },
 ])
+
+// Only the page's address. What comes after it can be a whole play.
+let page = router.state.location.pathname
+router.subscribe(({ location: { pathname } }) => {
+  if (pathname === page) return
+  page = pathname
+  log('pageOpened', { page })
+})
 
 function App() {
   return <RouterProvider router={router} />

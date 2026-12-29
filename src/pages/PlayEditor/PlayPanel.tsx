@@ -53,6 +53,11 @@ type PlayPanelProps = {
   onSide: (side: Side) => void
   // What the Match up step shows.
   match: ReactNode
+  // The next challenge, for the Assign step, and all of them for Test it.
+  goal: ReactNode
+  challenges: ReactNode
+  // Changes that would score better.
+  ideas: ReactNode
   adding: Group | null
   onAdd: (group: Group | null) => void
   onLineUp: (formation: Formation) => void
@@ -74,7 +79,7 @@ type PlayPanelProps = {
 
 // The whole play, a step at a time.
 export function PlayPanel({
-  draft, play, step, onStep, section, onSection, offer, side, onSide, match, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onPlayers, notes, onGoodOn, onSurprise, running, onRun, onSelect, onDescribe, onCategory,
+  draft, play, step, onStep, section, onSection, offer, side, onSide, match, goal, challenges, ideas, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onPlayers, notes, onGoodOn, onSurprise, running, onRun, onSelect, onDescribe, onCategory,
 }: PlayPanelProps) {
   // Open on an empty field, since it comes first.
   const [isChoosing, setIsChoosing] = useState(draft.players.length === 0)
@@ -246,6 +251,7 @@ export function PlayPanel({
 
         {step === 'assign' && (
           <>
+            {goal}
             {sides}
             {sections.length > 0 && (
               <div className={styles.sections} role="group" aria-label="What to assign">
@@ -362,7 +368,8 @@ export function PlayPanel({
 
         {step === 'test' && (
           <>
-            {draft.category !== 'special-teams' && <TestPanel draft={draft} play={play} running={running} onRun={onRun} />}
+            {draft.category !== 'special-teams' && <TestPanel draft={draft} play={play} running={running} onRun={onRun} ideas={ideas} />}
+            {challenges}
         {countSide(players, play.category === 'defense' ? 'defense' : 'offense') > 0 && play.category !== 'special-teams' && (
           <div>
             <h2 className={styles.heading}>

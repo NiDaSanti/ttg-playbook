@@ -7,6 +7,7 @@ import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
+import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import ui from '../../components/ui/ui.module.css'
 import type { Sent } from '../../data/sendLink'
@@ -49,6 +50,7 @@ export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent
   const speed = useSpeed((state) => state.speed)
   const { time, isPlaying, toggle, restart, registerMarker, ballMarker } = usePlayback(play, matchup?.ball, false, {
     speed,
+    pass: matchup?.pass,
     onEnd: () => phase === 'run' && setPhase(question ? 'ask' : 'done'),
   })
 
@@ -148,6 +150,7 @@ export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent
                   </button>
                 ))}
               </div>
+              <SoundButton />
               <SpeedPicker className={styles.speed} />
             </div>
           )}

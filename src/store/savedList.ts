@@ -1,9 +1,11 @@
 import type { z } from 'zod'
+import { log } from '../log'
 
 // A list kept in this browser only, until there are accounts.
 export function savedList<T>(key: string, schema: z.ZodType<T>) {
   // Keeps items we can't read, so the next save doesn't wipe them out.
   function backUp(raw: string) {
+    log('itemsUnreadable', { list: key })
     try {
       localStorage.setItem(`${key}-backup`, raw)
     } catch {
@@ -34,8 +36,10 @@ export function savedList<T>(key: string, schema: z.ZodType<T>) {
   function write(list: T[]): boolean {
     try {
       localStorage.setItem(key, JSON.stringify(list))
+      log('listSaved', { list: key, items: list.length })
       return true
     } catch {
+      log('saveRefused', { list: key })
       return false
     }
   }

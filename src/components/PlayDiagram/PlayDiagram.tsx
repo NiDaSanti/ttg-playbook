@@ -9,7 +9,7 @@ import styles from './PlayDiagram.module.css'
 // Shorter paths, in yards, would only cover the player at this size.
 const MIN_PATH = 2.5
 
-// A play drawn small. Labels would be unreadable, so players are plain shapes.
+// A play drawn small. Labels would be unreadable, so players are plain O's and X's.
 export function PlayDiagram({ play }: { play: Play }) {
   const watched = playersToWatch(play)
   // Players to watch are drawn last, so nothing crosses over them.

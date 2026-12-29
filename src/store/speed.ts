@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { log } from '../log'
 
 // How fast plays run, next to real life. The same everywhere, so it stays as you turn pages.
 export const SPEEDS = [
@@ -14,5 +15,8 @@ type SpeedStore = { speed: number; setSpeed: (speed: number) => void }
 
 export const useSpeed = create<SpeedStore>()((set) => ({
   speed: 1,
-  setSpeed: (speed) => set({ speed }),
+  setSpeed: (speed) => {
+    log('speedChanged', { speed })
+    set({ speed })
+  },
 }))

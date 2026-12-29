@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { DEFAULT_LEAGUE } from '../engine/league'
+import { log } from '../log'
 import { leagueSchema, type League } from '../types/league'
 
 const KEY = 'ttg-league'
@@ -27,8 +28,10 @@ export const useLeague = create<LeagueStore>()((set, get) => ({
     try {
       localStorage.setItem(KEY, JSON.stringify(league))
     } catch {
+      log('saveRefused', { list: KEY })
       return false
     }
+    log('leagueChanged', { ...changes })
     set({ league })
     return true
   },

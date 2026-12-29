@@ -3,6 +3,7 @@ import { Suspense, lazy, useMemo, useState, type PointerEvent } from 'react'
 import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { Field } from '../../components/Field/Field'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
+import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
@@ -14,6 +15,7 @@ import { positionName } from '../../engine/jobs'
 import { playStart } from '../../engine/motion'
 import type { Pass } from '../../engine/matchup'
 import { zonesOf } from '../../engine/zones'
+import { log } from '../../log'
 import { useReps } from '../../store/reps'
 import type { Player } from '../../types/play'
 import { newId } from '../../utils/newId'
@@ -62,6 +64,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
     {
       until,
       speed: isSlow ? 0.5 : 1,
+      pass: pass ?? rep.pass,
       onEnd: () => {
         if (phase === 'live') settle(judgeLate(rep))
         else if (phase === 'flight') setPhase('done')
@@ -97,6 +100,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
       seconds,
       at: new Date().toISOString(),
     }
+    log('repAnswered', { drill: kind, play: offense.name, against: defense.name, isRight: verdict.isRight, seconds })
     setIsUnsaved(!add(result))
     setAnswers([...answers, { rep, verdict, result }])
     setPhase(verdict.pass ? 'flight' : 'done')
@@ -179,7 +183,9 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
         }
         title={title}
         subtitle={isDone ? `${offense.name} vs ${defense.name}` : `You’re the ${positionName(viewer, teammates).toLowerCase()} in ${known}`}
-      />
+      >
+        <SoundButton />
+      </PageHeader>
       <main className={`night ${styles.drill}`}>
         <div className={styles.field}>
           {is3D && (

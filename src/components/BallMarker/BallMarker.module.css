@@ -13,3 +13,16 @@
 .ballShadow {
   opacity: 0.4;
 }
+
+.streak {
+  fill: #fff3d0;
+  opacity: 0;
+}
+
+/* Someone just got the ball. */
+.pulse {
+  fill: none;
+  stroke: #ffe08a;
+  stroke-width: 0.28;
+  opacity: 0;
+}

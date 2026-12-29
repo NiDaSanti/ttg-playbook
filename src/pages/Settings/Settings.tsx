@@ -8,6 +8,7 @@ import { playsFor } from '../../data/book'
 import { FORMATS, WIDTHS, formatOf } from '../../engine/league'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
+import { useSound } from '../../store/sound'
 import { LOOKS, THEMES, useTheme, type Look, type Theme } from '../../store/theme'
 import type { League } from '../../types/league'
 import styles from './Settings.module.css'
@@ -28,6 +29,7 @@ export function Settings() {
   const { league, change } = useLeague()
   const drafts = useCustomPlays((state) => state.drafts)
   const { theme, choose, look, chooseLook } = useTheme()
+  const { isOn, choose: setSound } = useSound()
   const [failed, setFailed] = useState(false)
   const update = (changes: Partial<League>) => setFailed(!change(changes))
 
@@ -44,7 +46,7 @@ export function Settings() {
           </Link>
         }
         title="Settings"
-        subtitle="Your league and how it looks"
+        subtitle="Your league, looks and sound"
       />
       <main className={styles.page}>
         <div className={styles.presets} role="group" aria-label="Type of football">
@@ -115,6 +117,14 @@ export function Settings() {
                 onClick={() => setFailed(!chooseLook(option))}
               >
                 {LOOK_NAMES[option]}
+              </button>
+            ))}
+          </div>
+          <h2 id="sound" className={styles.label}>Sound</h2>
+          <div className={`${styles.widths} ${styles.looks}`} role="group" aria-labelledby="sound">
+            {[true, false].map((option) => (
+              <button key={String(option)} type="button" className={styles.choice} aria-pressed={option === isOn} onClick={() => setSound(option)}>
+                {option ? 'On' : 'Off'}
               </button>
             ))}
           </div>

@@ -1,0 +1,8 @@
+.sound {
+  flex: none;
+}
+
+/* Off, so it steps back. */
+.sound[aria-pressed='false'] svg {
+  opacity: 0.55;
+}

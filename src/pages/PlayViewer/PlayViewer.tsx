@@ -9,6 +9,7 @@ import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
+import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import { toSvg, viewAround } from '../../engine/coords'
@@ -92,7 +93,7 @@ export function PlayViewer({
     progress,
     slider,
     clock,
-  } = usePlayback(play, ball, startsPlaying, { speed })
+  } = usePlayback(play, ball, startsPlaying, { speed, pass: matchup?.pass })
   const watched = useMemo(() => playersToWatch(play), [play])
   // Only draw paths for the side being taught, so 22 players stay readable.
   const routeSide = play.category === 'defense' ? 'defense' : 'offense'
@@ -329,6 +330,7 @@ export function PlayViewer({
               onChange={(event) => seek(event.target.valueAsNumber)}
             />
           </div>
+          <SoundButton />
           <SpeedPicker />
         </div>
 

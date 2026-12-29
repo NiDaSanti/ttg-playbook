@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { log } from '../log'
 
 // Night unless a coach picks something else. index.html reads this too, so the page opens in the right colors.
 const KEY = 'ttg-theme'
@@ -64,11 +65,13 @@ export const useTheme = create<ThemeStore>()((set, get) => ({
   choose: (theme) => {
     set({ theme })
     paint(theme, get().look)
+    log('themeChanged', { theme })
     return save(KEY, theme)
   },
   chooseLook: (look) => {
     set({ look })
     paint(get().theme, look)
+    log('lookChanged', { look })
     return save(LOOK_KEY, look)
   },
 }))

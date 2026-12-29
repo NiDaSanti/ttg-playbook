@@ -1,4 +1,4 @@
-import { ArrowLeft, FlipVertical2, Play as PlayIcon, Redo2, Square, Undo2, X } from 'lucide-react'
+import { ArrowLeft, Box, FlipVertical2, Map as MapIcon, Play as PlayIcon, Redo2, Square, Undo2, X } from 'lucide-react'
 import { useEffect, useMemo, useReducer, useRef, useState, type PointerEvent } from 'react'
 import { useBlocker } from 'react-router'
 import { Field } from '../../components/Field/Field'
@@ -11,6 +11,7 @@ import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
+import { SoundButton } from '../../components/SoundButton/SoundButton'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
@@ -37,22 +38,29 @@ import {
   snapToField,
   type Target,
 } from '../../engine/draft'
-import { editorReducer, startEditing } from '../../engine/editor'
+import { editorReducer, startEditing, type EditorAction } from '../../engine/editor'
 import { runGauntlet, type Test } from '../../engine/gauntlet'
+import type { Score } from '../../engine/judge'
 import { link, pairsOf } from '../../engine/matchmaking'
+import { standingsFor } from '../../engine/challenges'
 import { bendOf, curvedPath, fitStroke } from '../../engine/curve'
 import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
 import { zonesOf } from '../../engine/zones'
+import { log } from '../../log'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import type { Group, Play, Position, Side } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
+import { useBadges } from '../../store/badges'
+import { Challenges, Ideas, NextGoal, Won } from './Goals'
 import { NotesPanel } from './NotesPanel'
-import { LiveRun } from './LiveRun'
+import { LiveRun, LiveRun3D } from './LiveRun'
 import { MatchPanel } from './MatchPanel'
 import { PlayPanel, type Section, type Step } from './PlayPanel'
 import { dropUnfinished, keepUnfinished } from '../../store/unfinished'
 import { PlayerPanel, type Tab } from './PlayerPanel'
+import { Scoreboard } from './Scoreboard'
+import { useJudge } from './useJudge'
 import styles from './PlayEditor.module.css'
 
 // How close a tap must be to grab something. In pixels, the size of a fingertip or a
@@ -94,7 +102,11 @@ type PlayEditorProps = {
 export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onResume, onForget, onSave, onSaved, onClose }: PlayEditorProps) {
   // Kept from when the editor opened, so saving doesn't change what we compare to.
   const [initial] = useState(opened)
-  const [{ draft, selectedId, past, future }, dispatch] = useReducer(editorReducer, initial, startEditing)
+  const [{ draft, selectedId, past, future }, send] = useReducer(editorReducer, initial, startEditing)
+  const dispatch = (action: EditorAction) => {
+    logEdit(action, draft)
+    send(action)
+  }
   const [adding, setAdding] = useState<Group | null>(null)
   // Taps add to the selected player's path. Otherwise a tap only selects.
   const [drawing, setDrawing] = useState(false)
@@ -109,6 +121,8 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   const [previewing, setPreviewing] = useState<'alone' | Test>()
   // Running right on the field: against who's drawn there, or against one of the tests.
   const [running, setRunning] = useState<'mine' | Play>()
+  // Kept between runs, so the next one looks the same.
+  const [is3D, setIs3D] = useState(false)
   // Which part of the Assign step is open. Kept here so it's the same after setting a player.
   const [section, setSection] = useState<Section>('players')
   // The name Surprise me gave it, so the next one can replace it.
@@ -170,6 +184,12 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     } else blocker.reset()
   }, [blocker, initial.id])
 
+  useEffect(() => {
+    if (!running) return
+    log('runStarted', { against: running === 'mine' ? 'whoever is drawn' : running.name })
+    return () => log('runStopped')
+  }, [running])
+
   const preview = useMemo(() => draftToPlay(draft), [draft])
   const zones = useMemo(() => zonesOf(preview), [preview])
   const hasBothSides = players.some((player) => player.side === 'offense') && players.some((player) => player.side === 'defense')
@@ -180,6 +200,23 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     const opponent: Play = running === 'mine' ? { ...preview, category: theirs, name: `the ${theirs}` } : running
     return runGauntlet(preview, [opponent])[0]
   }, [running, preview, hasBothSides])
+  // The score as it's drawn, and the challenges it's closing in on.
+  const { badges, earn } = useBadges()
+  const [won, setWon] = useState<string[]>([])
+  // The last idea the app came up with. Badges are for the coach's own.
+  const [idea, setIdea] = useState<DraftPlayer[]>()
+  const judged = useJudge(draft, award)
+  const { scores, settled } = judged
+  const earned = useMemo(() => new Set(badges.map(({ id }) => id)), [badges])
+  const standings = useMemo(() => (scores ? standingsFor(scores, draft) : []), [scores, draft])
+  const isOurs = draft.category !== 'special-teams'
+  function award(tests: Score[]) {
+    // Opening a play that's already good doesn't win anything.
+    if (!changed || players === idea) return
+    const met = standingsFor(tests, draft).filter(({ isMet }) => isMet).map(({ id }) => id)
+    const fresh = earn(met, draft.name.trim() || 'A play with no name')
+    if (fresh.length > 0) setWon(fresh)
+  }
   // Kept below the top of the whole field, so it can always be reached.
   const handle =
     shown && tab !== 'motion' && (tab !== 'option' || isOption) ? handleOf(shown, VIEW_FRONT - whole.y, fieldWidth) : null
@@ -464,16 +501,20 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     }
   }
 
+  function refuse(reason: string) {
+    log('playNotSaved', { reason })
+    setError(reason)
+  }
+
   function save() {
     if (!draft.name.trim()) {
       nameInput.current?.focus()
-      return setError('Give the play a name first.')
+      return refuse('Give the play a name first.')
     }
-    if (players.length === 0) return setError('Add at least one player first.')
+    if (players.length === 0) return refuse('Add at least one player first.')
     if (!onSave({ ...draft, name: draft.name.trim() }))
-      return setError(
-        "Your browser wouldn't save the play. Its storage may be full or turned off.",
-      )
+      return refuse("Your browser wouldn't save the play. Its storage may be full or turned off.")
+    log('playSaved', { play: draft.name.trim(), players: players.length })
     saved.current = true
     dropUnfinished(draft.id)
     onSaved(draft)
@@ -513,7 +554,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   const first = players.find((player) => player.id === picked)
   const pairs = isMatching || selected ? pairsOf(players) : []
   const hint = running
-    ? (live?.text ?? 'Change anything and watch it here. Tap the field to stop.')
+    ? (live?.text ?? (is3D ? 'Change anything and watch it here. Tap a player to follow.' : 'Change anything and watch it here. Tap the field to stop.'))
     : isMatching
     ? first
       ? `${first.label}: now tap who ${first.side === 'offense' ? 'to match with on defense' : 'to cover or who blocks them'}.`
@@ -637,7 +678,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             {!isMatching && draft.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
             {sketch && <polyline className={styles.sketch} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
             {!running && handle && !sketch && <Handle at={handle} on={isDrawing} />}
-            {running && <LiveRun play={preview} matchup={live?.matchup} />}
+            {running && !is3D && <LiveRun play={preview} matchup={live?.matchup} />}
             {!running && players.map((player) => (
               <PlayerMarker
                 key={player.id}
@@ -648,7 +689,28 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
               />
             ))}
           </Field>
+          {running && is3D && <LiveRun3D play={preview} matchup={live?.matchup} subject={selectedId ?? undefined} league={kind?.league} />}
+          {running && (
+            <button type="button" className={styles.dimension} aria-label={is3D ? 'View from overhead in 2D' : 'View in 3D'} onClick={() => setIs3D(!is3D)}>
+              {is3D ? <MapIcon size={18} aria-hidden /> : <Box size={18} aria-hidden />}
+              {is3D ? '2D' : '3D'}
+            </button>
+          )}
+          {won.length > 0 && <Won key={won.join()} ids={won} />}
         </div>
+
+        {isOurs && (
+          <Scoreboard
+            scores={scores}
+            settled={settled}
+            isOffense={draft.category === 'offense'}
+            running={typeof running === 'object' ? running.id : undefined}
+            onOpen={() => {
+              deselect()
+              openStep('test')
+            }}
+          />
+        )}
 
         <div className={styles.bar}>
           <button
@@ -662,6 +724,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             {running ? 'Stop' : 'Run'}
           </button>
           <SpeedPicker className={running ? '' : styles.idle} />
+          <SoundButton className={running ? '' : styles.idle} />
           <div className={styles.group}>
             <button type="button" aria-label="Undo" disabled={past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
               <Undo2 size={20} aria-hidden />
@@ -687,7 +750,8 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
               {hint}
             </p>
           )}
-          <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} className={styles.zoom} />
+          {/* 3D has its own cameras. */}
+          {!(running && is3D) && <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} className={styles.zoom} />}
         </div>
 
         {/* One panel at a time: the selected player's, or the whole play's. */}
@@ -760,6 +824,12 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
                 onLineUp={() => openStep('line')}
               />
             }
+            goal={isOurs && <NextGoal standings={standings} earned={earned} onOpen={() => openStep('test')} />}
+            ideas={<Ideas judged={judged} isOffense={draft.category === 'offense'} onTry={(next) => {
+              setIdea(next)
+              dispatch({ type: 'setPlayers', players: next })
+            }} />}
+            challenges={<Challenges standings={standings} earned={earned} />}
             adding={adding}
             onAdd={setAdding}
             onLineUp={lineUp}
@@ -785,6 +855,22 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
       </main>
     </>
   )
+}
+
+// Dragging sends a change for every move, so only the first one is worth a message.
+function logEdit(action: EditorAction, { players }: Draft) {
+  const changed = ({ label, job, pathType }: DraftPlayer) => log('playerChanged', { player: label, assignment: job ?? pathType })
+  if (action.type === 'place') log('playerPlaced', { group: action.group })
+  else if (action.type === 'select' && action.id) log('playerPicked', { player: players.find(({ id }) => id === action.id)?.label })
+  else if (action.type === 'update' && !action.sameStep) changed(action.player)
+  else if (action.type === 'setPlayers') {
+    // A new route sends the whole team, even though only one player is different.
+    const different = action.players.filter((player) => JSON.stringify(player) !== JSON.stringify(players.find(({ id }) => id === player.id)))
+    if (different.length === 1 && action.players.length === players.length) changed(different[0])
+    else log('playersChanged', { players: different.length })
+  }
+  else if (action.type === 'undo' || action.type === 'redo') log('undone', { step: action.type })
+  else if (action.type === 'flip') log('flipped')
 }
 
 // The + that adds to a path: drag it, or tap it and then tap along the path.
