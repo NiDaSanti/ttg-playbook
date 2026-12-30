@@ -16,6 +16,10 @@ const TACKLE = 1.3
 // Yards per second. Faster than this in coverage, he turns around and runs.
 const TURN_AND_RUN = 5.2
 
+// Who has it behind the line at any moment.
+export const heldBy = ({ tosses, quarterback }: Pick<Tracks, 'tosses' | 'quarterback'>, time: number) =>
+  tosses?.findLast((one) => one.how !== 'fake' && time >= one.arrives)?.to ?? quarterback
+
 export type Track = {
   player: Player
   x: Float32Array
@@ -38,15 +42,23 @@ export type Track = {
   swim: Float32Array
 }
 
+export type Toss = { from: number; to: number; how: 'hand' | 'pitch' | 'fake'; time: number; arrives: number }
+
 export type Tracks = {
   begin: number
   // When the play is over. The tail comes after.
   end: number
   list: Track[]
+  // Gets the snap.
+  quarterback?: number
+  // Throws it, if anyone does. Usually the quarterback, unless it's handed to someone who throws.
   passer?: number
   snapper?: number
+  // Every time it changes hands behind the line, or looks like it does. Left out when all that
+  // happens is a plain handoff.
+  tosses?: Toss[]
   // The throw, and who it's for.
-  pass?: { thrown: number; caught: number; to: Position; receiver: number; isMissed: boolean }
+  pass?: { thrown: number; caught: number; to: Position; receiver: number; isMissed: boolean; kick?: Pass['kick'] }
   // Who runs with it, and from when.
   runner?: { index: number; from: number }
   tackle?: { down: number; by: number }
@@ -119,16 +131,25 @@ export function tracksOf(play: Play, ball?: Ball, thrown?: Pass): Tracks {
     const index = players.findIndex(test)
     return index < 0 ? undefined : index
   }
-  const passer = find(({ group, side }) => group === 'QB' && side === 'offense')
+  const quarterback = find(({ group, side }) => group === 'QB' && side === 'offense')
+  const tosses = ball?.moves?.flatMap((move): Toss[] => {
+    const [from, to] = [find(({ id }) => id === move.from), find(({ id }) => id === move.to)]
+    return from === undefined || to === undefined ? [] : [{ ...move, from, to }]
+  })
+  const last = tosses?.findLast(({ how }) => how !== 'fake')
+  // On a kick, that's the kicker. Nobody throws anything.
+  const passer = thrown?.kick ? find(({ id }) => id === play.kick?.by) : thrown && last ? last.to : quarterback
   const line = players.filter(({ group, side }) => group === 'OL' && side === 'offense')
   const middle = [...line].sort((a, b) => Math.abs(a.start.x - fieldWidth / 2) - Math.abs(b.start.x - fieldWidth / 2)).at(0)
   const receiver = thrown && find(({ id }) => id === thrown.receiver.id || id === `vs-${thrown.receiver.id}`)
   const pass = thrown && receiver !== undefined
-    ? { thrown: thrown.time, caught: thrown.arrives, to: thrown.to, receiver, isMissed: thrown.isMissed ?? false }
+    ? { thrown: thrown.time, caught: thrown.arrives, to: thrown.to, receiver: thrown.kick && thrown.isMissed ? -1 : receiver, isMissed: thrown.isMissed ?? false, kick: thrown.kick }
     : undefined
   const runner = pass
     ? pass.isMissed ? undefined : { index: pass.receiver, from: pass.caught }
-    : ball && passer !== undefined ? runnerOf(players, ball, passer, end) : undefined
+    : last ? { index: last.to, from: last.arrives }
+    // Nothing but fakes, so the quarterback still has it.
+    : ball && passer !== undefined && !tosses?.length ? runnerOf(players, ball, passer, end) : undefined
 
   // The push and pull of a block moves both men a little.
   const techniques = techniquesOf(play, false)
@@ -167,7 +188,9 @@ export function tracksOf(play: Play, ball?: Ball, thrown?: Pass): Tracks {
     }
   })
 
-  const isCarrying = (i: number, time: number) => runner?.index === i && time > runner.from
+  // Who has it at any moment while it's changing hands.
+  const holderOf = (time: number) => heldBy({ tosses, quarterback }, time)
+  const isCarrying = (i: number, time: number) => (runner?.index === i && time > runner.from) || (tosses !== undefined && i !== quarterback && time > 0 && time < (pass?.thrown ?? Infinity) - 0.6 && holderOf(time) === i)
   list.forEach((me, i) => {
     const { player } = me
     const isOffense = player.side === 'offense'
@@ -180,15 +203,19 @@ export function tracksOf(play: Play, ball?: Ball, thrown?: Pass): Tracks {
       const heading = Math.atan2(me.vx[k], me.vy[k])
       const toward = (at: Position) => Math.atan2(at.x - me.x[k], at.y - me.y[k])
       const spotOf = (index: number) => ({ x: list[index].x[k], y: list[index].y[k] })
-      const backfield = passer === undefined ? { x: fieldWidth / 2, y: -4 } : spotOf(passer)
+      const eyes = holderOf(time)
+      const backfield = eyes === undefined ? { x: fieldWidth / 2, y: -4 } : spotOf(eyes)
+      // Whoever he's giving it to, or getting it from.
+      const trade = tosses?.find((one) => (one.from === i || (one.to === i && one.how === 'pitch')) && time > one.time - 0.25 && time < one.arrives + 0.15)
       const hold = holds[i][k]
       const isLoose = runner !== undefined && time > runner.from + 0.2
       let want: number
       if (time < 0) want = speed > 0.9 ? heading : straight
       else if (hold && me.grip[k] > 0.3 && !isCarrying(i, time)) want = (hold.angle * Math.PI) / 180
-      else if (i === passer && !isCarrying(i, time)) {
-        if (pass && time > pass.thrown - 0.6 && time < pass.thrown + 0.7) want = toward(pass.to)
-        else if (runner && !pass && Math.abs(time - runner.from) < 0.25) want = toward(spotOf(runner.index))
+      else if (trade && speed < 5) want = toward(spotOf(trade.from === i ? trade.to : trade.from))
+      else if ((i === passer || i === quarterback) && !isCarrying(i, time)) {
+        if (i === passer && pass && time > pass.thrown - 0.6 && time < pass.thrown + 0.7) want = toward(pass.to)
+        else if (runner && !tosses && !pass && Math.abs(time - runner.from) < 0.25) want = toward(spotOf(runner.index))
         // Dropping back, he looks downfield. Rolling out, he turns and runs.
         else want = speed > 3.2 && !(me.vy[k] < 0 && Math.abs(me.vx[k]) < Math.abs(me.vy[k]) * 2) ? heading * 0.75 : 0
       } else if (isOffense) {
@@ -197,7 +224,7 @@ export function tracksOf(play: Play, ball?: Ball, thrown?: Pass): Tracks {
         else if (speed > 0.9) want = heading
         else want = isLoose && runner.index !== i ? toward(spotOf(runner.index)) : yaw
       } else if (pass ? time > pass.thrown + 0.25 : isLoose) {
-        const target = pass && time < pass.caught ? pass.to : spotOf(runner?.index ?? pass!.receiver)
+        const target = pass && (time < pass.caught || !runner) ? pass.to : spotOf(runner!.index)
         want = speed > 1.5 ? heading : toward(target)
       } else if (player.group === 'DL') want = toward(backfield)
       // Coverage backs up with his eyes on the ball, and turns to run when he has to.
@@ -228,5 +255,5 @@ export function tracksOf(play: Play, ball?: Ball, thrown?: Pass): Tracks {
       tackle = { down, by }
     })
   }
-  return { begin, end, list, passer, snapper: middle && players.indexOf(middle), pass, runner, tackle }
+  return { begin, end, list, quarterback, passer, tosses: tosses?.length ? tosses : undefined, snapper: middle && players.indexOf(middle), pass, runner, tackle }
 }

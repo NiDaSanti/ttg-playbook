@@ -1,7 +1,8 @@
 import { ArrowUp, Flame, Plus, Target, X } from 'lucide-react'
 import ui from '../../components/ui/ui.module.css'
 import { shortJob } from '../../engine/assignments'
-import { isQuick, ORDINALS, passOrder, pickHot, pickTarget, quickest, setOrder, targetOf } from '../../engine/reads'
+import { endWithRun, endWithThrow, holderOf } from '../../engine/moves'
+import { isQuick, ORDINALS, passOrder, pickHot, quickest, setOrder, targetOf } from '../../engine/reads'
 import type { DraftPlayer } from '../../types/draft'
 import type { Play } from '../../types/play'
 import { Badge } from './Badge'
@@ -15,33 +16,47 @@ type PassOrderProps = {
   onSelect: (player: DraftPlayer) => void
 }
 
-// Who the pass is for. It's either one player every time, or whoever comes open: first, second and
-// so on, and someone for when the rush is fast.
+// What happens once the ball stops changing hands. Whoever has it runs, or throws it to one player
+// every time. The quarterback can also look for whoever comes open: first, second and so on, and
+// someone for when the rush is fast.
 export function PassOrder({ players, play, teamSize, onPlayers, onSelect }: PassOrderProps) {
   const { reads, rest } = passOrder(players, teamSize)
-  const everyone = [...reads, ...rest]
-  if (everyone.length === 0) return <p className={styles.about}>Give someone a route first. Then pick who the pass goes to.</p>
-
-  const target = targetOf(players, teamSize)
-  const hasQuarterback = players.some(({ group, side }) => group === 'QB' && side === 'offense')
+  const holder = holderOf(players)
+  const isQuarterback = holder?.group === 'QB'
+  const thrownTo = targetOf(players, teamSize)
+  const runs = holder?.carries === true || (holder !== undefined && !isQuarterback && !thrownTo)
+  // Nobody throws it to himself.
+  const everyone = [...reads, ...rest].filter(({ id }) => id !== holder?.id)
+  // Anyone with a route could catch it, even if it's a run right now.
+  const catchers = everyone.sort((a, b) => a.start.x - b.start.x)
+  const target = runs ? undefined : thrownTo
   const picker = (
     <div className={styles.picker}>
       <h2 className={styles.heading}>
-        Throw it to <span>Pick one</span>
+        {holder ? `What ${holder.label} does with it` : 'Throw it to'} <span>{holder ? 'Throw it to one, or run' : 'Pick one'}</span>
       </h2>
-      <div className={`${styles.segments} ${styles.throws}`} role="group" aria-label="Throw it to">
-        {[...everyone].sort((a, b) => a.start.x - b.start.x).map(({ id, label }) => (
-          <button key={id} type="button" aria-label={`Throw it to ${label}`} aria-pressed={id === target?.id} onClick={() => onPlayers(pickTarget(players, id))}>
+      <div className={`${styles.segments} ${styles.throws}`} role="group" aria-label="How it ends">
+        {catchers.map(({ id, label }) => (
+          <button key={id} type="button" aria-label={`Throw it to ${label}`} aria-pressed={id === target?.id} onClick={() => onPlayers(endWithThrow(players, id))}>
             {label}
           </button>
         ))}
-        <button type="button" className={styles.whoever} aria-pressed={!target} onClick={() => onPlayers(pickTarget(players))}>
-          Whoever’s open
-        </button>
+        {(isQuarterback || !holder) && catchers.length > 0 && (
+          <button type="button" className={styles.whoever} aria-pressed={!target && !runs} onClick={() => onPlayers(endWithThrow(players))}>
+            Whoever’s open
+          </button>
+        )}
+        {holder && (
+          <button type="button" className={styles.whoever} aria-pressed={runs} onClick={() => onPlayers(endWithRun(players))}>
+            {holder.label} runs with it
+          </button>
+        )}
       </div>
-      {!hasQuarterback && <p className={styles.about}>There’s no quarterback yet, so nobody can throw it.</p>}
+      {!holder && <p className={styles.about}>There’s no quarterback yet, so nobody can throw it.</p>}
+      {catchers.length === 0 && <p className={styles.about}>To throw it, give someone a route first.</p>}
     </div>
   )
+  if (runs || catchers.length === 0) return picker
   if (target) {
     return (
       <>
@@ -49,7 +64,7 @@ export function PassOrder({ players, play, teamSize, onPlayers, onSelect }: Pass
         <p className={`${styles.about} ${styles.hotNote}`}>
           <Target size={17} aria-hidden />
           <span>
-            The pass goes to {target.label} every time. If a defender is right there, it gets knocked down. Pick “Whoever’s open” to set a 1st, 2nd and 3rd look instead.
+            The pass goes to {target.label} every time. If a defender is right there, it gets knocked down.{isQuarterback && ' Pick “Whoever’s open” to set a 1st, 2nd and 3rd look instead.'}
           </span>
         </p>
       </>

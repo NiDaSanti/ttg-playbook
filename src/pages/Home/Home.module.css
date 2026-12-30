@@ -690,7 +690,8 @@
   }
 
   :global([data-look='future']) .hero {
-    min-height: min(68vh, 700px);
+    /* Leaves room for the apps under it, above the dock. */
+    min-height: clamp(380px, var(--room) - 206px, 700px);
     padding: calc(40px * var(--size)) calc(44px * var(--size));
   }
 

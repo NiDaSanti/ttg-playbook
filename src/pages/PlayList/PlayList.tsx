@@ -30,7 +30,9 @@ export function PlayList() {
     params.get('side') === 'mine'
       ? 'mine'
       : (categorySchema.safeParse(params.get('side')).data ?? 'offense')
-  const when = situationSchema.safeParse(params.get('when')).data
+  // A kick isn't picked by the down, so there's nothing to filter there.
+  const hasDowns = active !== 'special-teams'
+  const when = hasDowns ? situationSchema.safeParse(params.get('when')).data : undefined
 
   function change(key: 'side' | 'when', value: string) {
     setParams(
@@ -81,7 +83,7 @@ export function PlayList() {
 
   const situations = Object.entries(situationNames(firstDown))
   // A menu on phones, buttons where there's room.
-  const menu = (
+  const menu = hasDowns && (
     <select
       className={styles.menu}
       aria-label="Down"
@@ -124,7 +126,7 @@ export function PlayList() {
         <div className={styles.topTabs}>
           {tabs}
           {menu}
-          <div className={styles.downs} role="group" aria-label="Down">
+          {hasDowns && <div className={styles.downs} role="group" aria-label="Down">
             {[['', 'Every down'], ...situations].map(([value, title]) => (
               <button
                 key={value}
@@ -135,7 +137,7 @@ export function PlayList() {
                 {title}
               </button>
             ))}
-          </div>
+          </div>}
         </div>
         {groups.length === 0 ? (
           <div className={styles.empty}>

@@ -22,5 +22,5 @@ test("a coach's plays go at the back", () => {
 
 test("a coach's special teams plays get their own section", () => {
   const punt: Play = { id: 'punt', version: 1, name: 'Punt', category: 'special-teams', players: [] }
-  expect(bookOf([punt]).sections.at(-1)).toMatchObject({ title: 'Special Teams', plays: [punt] })
+  expect(bookOf([punt]).sections.at(-1)).toMatchObject({ title: 'My Special Teams', plays: [punt] })
 })

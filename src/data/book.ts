@@ -18,6 +18,7 @@ const KINDS: { kind: PlayKind; title: string; category: Category }[] = [
   { kind: 'blitz', title: 'Blitzes', category: 'defense' },
   { kind: 'front', title: 'Fronts', category: 'defense' },
   { kind: 'coverage', title: 'Coverages', category: 'defense' },
+  { kind: 'kick', title: 'Kicking Game', category: 'special-teams' },
 ]
 
 // A section of plays the coach drew.
@@ -54,7 +55,7 @@ export function bookOf(
     })),
     own('offense', 'My Offense'),
     own('defense', 'My Defense'),
-    own('special-teams', 'Special Teams'),
+    own('special-teams', 'My Special Teams'),
   ].filter((section) => section.plays.length > 0)
   const pages = sections
     .flatMap((section) => section.plays.map((play) => ({ play, section })))

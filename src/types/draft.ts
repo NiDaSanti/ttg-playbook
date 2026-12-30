@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { categorySchema, drawnPointSchema, fieldNoteSchema, groupSchema, optionWhenSchema, positionSchema, sideSchema, situationSchema, takesSchema } from './play'
+import { MOST_MOVES, areaSchema, categorySchema, decideSchema, drawnPointSchema, fieldNoteSchema, groupSchema, howSchema, kickSchema, optionWhenSchema, positionSchema, sideSchema, situationSchema, takesSchema } from './play'
 
 // A play as the editor sees it: drawn points and a speed instead of times.
 export const speedSchema = z.enum(['slow', 'normal', 'fast'])
@@ -22,6 +22,11 @@ export const draftPlayerSchema = z.object({
   job: defenderJobSchema.optional(),
   // The middle of his zone. Kept when the job changes, in case it changes back.
   zone: positionSchema.optional(),
+  // The outline a coach drew around it, and the coach's own name for it.
+  area: areaSchema.optional(),
+  zoneName: z.string().max(16).optional(),
+  // Pushes the runner from behind.
+  pushes: z.boolean().optional(),
   // Who a man defender covers, or who a blocker blocks. Only counts while that's the job.
   takes: takesSchema.optional(),
   // Where he lines up before going in motion. `start` is where he is at the snap.
@@ -42,6 +47,10 @@ export const draftPlayerSchema = z.object({
   target: z.boolean().optional(),
   // Runs with the ball.
   carries: z.boolean().optional(),
+  // When he gets the ball behind the line: 1 is first. More than once if it comes back to him.
+  gets: z.array(z.object({ order: z.number().int().min(1).max(MOST_MOVES), how: howSchema })).optional(),
+  // Only for the quarterback: who he watches, and what he does instead of handing it off.
+  decide: decideSchema.optional(),
   // Seconds to stand still after the snap before running.
   wait: z.number().min(0).max(2).optional(),
   // The assignment in the coach's words. Left out, it's read from the drawing.
@@ -60,6 +69,8 @@ export const draftSchema = z.object({
   format: z.string().optional(),
   players: z.array(draftPlayerSchema),
   notes: z.array(fieldNoteSchema).optional(),
+  // Only for special teams.
+  kick: kickSchema.optional(),
   // The downs to call it on.
   goodOn: z.array(situationSchema).optional(),
   // When it was last saved, so the newer one wins if it's ever on two devices.

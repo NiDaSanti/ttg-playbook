@@ -26,9 +26,9 @@ describe.each(kinds)('defense calls in $name', ({ kind }) => {
 
   test('every coverage gives everyone a job, with the right number deep', () => {
     for (const { players, name } of fronts) {
-      for (const call of coveragesFor(players)) {
+      for (const call of coveragesFor(players, kind.fieldWidth)) {
         const next = runCoverage(players, call, kind.fieldWidth)
-        expect(coverageCalled(next), `${name} ${call.name}`).toBe(call)
+        expect(coverageCalled(next, kind.fieldWidth), `${name} ${call.name}`).toBe(call)
         expect(next.filter(isRushing).map(({ id }) => id)).toEqual(players.filter(isRushing).map(({ id }) => id))
         const play = draftToPlay(draftOf(next, kind))
         expect(playSchema.safeParse(play).error).toBeUndefined()
@@ -39,14 +39,14 @@ describe.each(kinds)('defense calls in $name', ({ kind }) => {
 
   test('a blitz sends only who it says, and the rest keep the coverage', () => {
     for (const { players } of fronts) {
-      const call = coveragesFor(players).find(({ name }) => name === 'Cover 2')
+      const call = coveragesFor(players, kind.fieldWidth).find(({ name }) => name === 'Cover 2')
       if (!call) continue
       const covered = runCoverage(players, call, kind.fieldWidth)
       for (const pressure of pressuresFor(covered, kind.fieldWidth)) {
         const next = runPressure(covered, pressure, kind.fieldWidth)
         expect(isSent(next, pressure), pressure.name).toBe(true)
         const left = next.filter((player) => !isRushing(player)).length
-        if (left > call.deep) expect(coverageCalled(next)).toBe(call)
+        if (left > call.deep) expect(coverageCalled(next, kind.fieldWidth)).toBe(call)
         expect(isSent(runPressure(next, pressuresFor(next, kind.fieldWidth)[0], kind.fieldWidth), { name: '', about: '', ids: [] })).toBe(true)
       }
     }
@@ -62,9 +62,9 @@ test('safeties go deep before cornerbacks do', () => {
 test('every kind of football has some coverages to pick', () => {
   for (const { kind } of kinds) {
     const [first] = formationsFor('defense', kind)
-    expect(coveragesFor(lineUpIn([], first, kind.fieldWidth)).length).toBeGreaterThanOrEqual(3)
+    expect(coveragesFor(lineUpIn([], first, kind.fieldWidth), kind.fieldWidth).length).toBeGreaterThanOrEqual(3)
   }
-  expect(COVERAGES).toHaveLength(6)
+  expect(COVERAGES).toHaveLength(13)
 })
 
 const eleven = { teamSize: 11, fieldWidth: 53.3 }

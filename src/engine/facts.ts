@@ -1,4 +1,5 @@
 import { canBeHot, type Play, type Player, type Situation } from '../types/play'
+import { KICK_NAMES } from './kicks'
 import { ELEVEN, SMALL_TEAM } from './league'
 
 // What each situation is called, in a league with this many yards to a first down.
@@ -24,8 +25,9 @@ const count = (players: Player[], test: (player: Player) => boolean) =>
   players.filter(test).length
 
 // Everyone worth watching: whoever gets the pass, the ball carrier or the rushers.
-export function playersToWatch({ passTo, hotReceiver, ballCarrier, rushers = [] }: Play): Set<string> {
-  return new Set([passTo, hotReceiver, ballCarrier, ...rushers].filter((id) => id !== undefined))
+export function playersToWatch({ passTo, hotReceiver, ballCarrier, moves = [], rushers = [], kick }: Play): Set<string> {
+  if (kick) return new Set([kick.by, kick.returner].filter((id) => id !== undefined))
+  return new Set([passTo, hotReceiver, ballCarrier, ...moves.map(({ to }) => to), ...rushers].filter((id) => id !== undefined))
 }
 
 // Read from where the quarterback and running backs line up.
@@ -114,6 +116,17 @@ function defenseFacts(play: Play): Fact[] {
 
 // The numbers a coach checks first, for the side being taught.
 export function factsOf(play: Play): Fact[] {
+  if (play.category === 'special-teams') {
+    const { kick, players, rushers = [] } = play
+    const kicking = count(players, ({ side }) => side === 'offense')
+    return [
+      { label: 'Kind', value: kick ? KICK_NAMES[kick.type] : 'Fake' },
+      ...(kick && kick.type !== 'field-goal' ? [{ label: 'Kicked to', value: `${Math.round(kick.to.y)} yd` }] : []),
+      { label: 'Kicking', value: String(kicking) },
+      { label: 'Receiving', value: String(players.length - kicking) },
+      ...(rushers.length > 0 ? [{ label: 'Rushing', value: String(rushers.length) }] : []),
+    ]
+  }
   return play.category === 'defense' ? defenseFacts(play) : offenseFacts(play)
 }
 
@@ -123,7 +136,7 @@ export function summaryOf(play: Play): string {
     const high = `${highSafeties(play)} high`
     return play.rushers ? `${play.rushers.length} rush · ${high}` : high
   }
-  if (play.category === 'special-teams') return `${play.players.length} on the field`
+  if (play.category === 'special-teams') return play.kick ? KICK_NAMES[play.kick.type] : 'Fake'
   const formation = formationOf(play)
   const who = isSmall(play) ? `${play.teamSize} players` : `${personnelOf(play)} pers.`
   return [formation, who].filter(Boolean).join(' · ')

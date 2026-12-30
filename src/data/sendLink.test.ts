@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { draftToPlay, newDraft, playToDraft } from '../engine/draft'
 import { FORMATS } from '../engine/league'
-import { matchUp } from '../engine/matchup'
+import { matchUp, runSpecial } from '../engine/matchup'
 import { questionsFor } from '../engine/quiz'
 import { playsFor } from './book'
 import { plays } from './plays'
@@ -72,4 +72,14 @@ test('the questions fit the job', () => {
   const ask = (id: string, player: string) => questionsFor(find(id).players.find((other) => other.id === player)!, find(id)).map(({ text, answer }) => `${text} ${answer}`)
   expect(ask('slant', 'x')).toEqual(['What route do you run? Slant'])
   expect(ask('slant', 'qb')).toEqual(['Who do you look at first? X', 'The rush is coming fast. Who gets the ball? X'])
+})
+
+test('a kicking play gets there with both teams, whether it came with the app or not', () => {
+  const builtIn = playsFor(11, [], 'pro').find(({ name }) => name === 'Punt')!
+  const league = { playersPerSide: 11, format: 'pro' }
+  expect(openLink(packLink(builtIn, undefined, [], league))!.play).toEqual(builtIn)
+  const draft = { ...playToDraft(builtIn, 'custom-1'), name: 'Our punt' }
+  const sent = openLink(packLink(draftToPlay(draft), undefined, [draft], league))!.play
+  expect(sent.kick).toEqual(draft.kick)
+  expect(runSpecial(sent)?.outcome).toMatchObject({ type: 'kick', result: 'returned' })
 })

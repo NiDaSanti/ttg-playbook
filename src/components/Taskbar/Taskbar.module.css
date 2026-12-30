@@ -70,7 +70,7 @@
 }
 
 /* Only the icons fit until there's room for every name. */
-@media (max-width: 1099px) {
+@media (max-width: 759px) {
   .name {
     display: none;
   }
@@ -106,7 +106,7 @@
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 760px) {
   .app {
     justify-content: flex-start;
   }

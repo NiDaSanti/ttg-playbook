@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useMemo } from 'react'
 import { BallMarker } from '../../components/BallMarker/BallMarker'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
+import { taughtSide } from '../../engine/draft'
 import { playersToWatch } from '../../engine/facts'
 import { withLineWork } from '../../engine/line'
 import { isRun, type Matchup } from '../../engine/matchup'
@@ -66,7 +67,7 @@ export function LiveRun3D({ subject, league, ...props }: RunProps & { subject?: 
   const { play, watched, time } = useLoop(props, REST_3D)
   // Only the team being drawn has its paths on the grass, so they can be told apart.
   const routes = useMemo(
-    () => drawn.players.filter(({ side }) => (side === 'defense') === (drawn.category === 'defense')),
+    () => drawn.players.filter(({ side }) => side === taughtSide(drawn)),
     [drawn],
   )
   const zones = useMemo(() => zonesOf(play), [play])

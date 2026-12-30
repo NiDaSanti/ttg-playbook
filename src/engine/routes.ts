@@ -47,6 +47,9 @@ const RUNS: Preset[] = [
   { name: 'Sweep right', steps: [[10, 1], [15, 7], [15, 16]], fromPlayer: true },
 ]
 
+// Right behind the center, for a yard or two.
+const SNEAK: Preset = { name: 'Sneak', steps: [[0, 4], [0, 9]], fromPlayer: true }
+
 const DROPS: Preset[] = [
   { name: '3-step drop', steps: [[0, -2.5]], fromPlayer: true },
   { name: '5-step drop', steps: [[0, -5]], fromPlayer: true },
@@ -86,7 +89,7 @@ export function treesFor(player: DraftPlayer, fieldWidth = FIELD_WIDTH): Tree[] 
   const tree = (title: string, presets: Preset[]): Tree => ({ title, presets: presets.map(fill) })
   const blocks = tree('Block', BLOCKS)
   const trees: Partial<Record<Group, Tree[]>> = {
-    QB: [tree('Pass', DROPS), tree('Run', RUNS)],
+    QB: [tree('Pass', DROPS), tree('Run', [SNEAK, ...RUNS])],
     RB: [tree('Run', RUNS), tree('Routes', BACK_ROUTES), blocks],
     WR: [tree('Routes', ROUTES), blocks],
     TE: [tree('Routes', ROUTES), blocks],

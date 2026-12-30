@@ -89,6 +89,8 @@ const POINT: Key[] = [
   [-0.6, -0.06, 0.3, -0.2], [-0.38, -0.2, 0.42, -0.06], [-0.18, -0.3, 0.6, 0.12], [-0.02, -0.34, 0.3, -0.12],
   [0.12, -0.36, -0.02, -0.26], [0.4, -0.34, 0.02, -0.42], [0.75, -0.26, 0.12, -0.5],
 ]
+// The swing of a kicking leg, in radians from straight down.
+const LEG: Key[] = [[-0.42, -0.2, 0, 0], [-0.2, -1.1, 0, 0], [0, 0.35, 0, 0], [0.16, 1.55, 0, 0], [0.34, 1.3, 0, 0], [0.7, 0, 0, 0]]
 // How far the shoulders turn, in radians, with the right one back.
 const TWIST: Key[] = [[-0.6, 0, 0, 0], [-0.22, 1.05, 0, 0], [-0.1, 0.8, 0, 0], [0.04, -0.55, 0, 0], [0.22, -0.8, 0, 0], [0.75, 0, 0, 0]]
 
@@ -96,8 +98,10 @@ export type Frame = { people: V[][]; ball: V; aim: V; spin: number; isFlying: bo
 export type Bodies = ReturnType<typeof bodiesOf>
 
 export function bodiesOf(tracks: Tracks, fieldWidth: number) {
-  const { begin, end, list, passer, snapper, pass, runner, tackle } = tracks
+  const { begin, end, list, quarterback, passer, tosses, snapper, pass, runner, tackle } = tracks
   const at = (values: Float32Array, time: number) => read(values, begin, time)
+  // When it moves to his throwing hand. Not before he has it.
+  const loads = pass ? Math.max(pass.thrown - 0.42, tosses?.at(-1)?.arrives ?? 0) : Infinity
   const spot = ({ x, y }: Position, up = 0) => vector(x - fieldWidth / 2, up, -y)
   const place = ({ x, y }: Track, time: number, up = 0) => spot({ x: at(x, time), y: at(y, time) }, up)
   const speedOf = ({ pace }: Track, time: number) => at(pace, time)
@@ -131,9 +135,11 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
     const isOffense = side === 'offense'
     const bulk = bulkOf(me)
     const lineman = isLine(me)
-    const isPasser = index === passer
+    const isKicker = pass?.kick !== undefined && index === passer
+    const isPasser = index === passer && !isKicker
+    const isQuarterback = index === quarterback
     const isLinebacker = group === 'LB'
-    const isReceiver = isOffense && !lineman && !isPasser
+    const isReceiver = isOffense && !lineman && !isQuarterback
     const yaw = at(me.yaw, time)
     const [ahead, right] = [facing(yaw), across(yaw)]
     const speed = speedOf(me, time)
@@ -144,7 +150,7 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
     const grip = at(me.grip, time)
     const going = ramp(time, 0, 0.28)
     const down = lineman ? (1 - going) * (1 - run) : 0
-    const ready = (lineman ? 0 : isPasser ? 0.35 : isLinebacker || !isOffense ? 1 : 0.7) * (1 - run)
+    const ready = (lineman ? 0 : isQuarterback ? 0.35 : isLinebacker || !isOffense ? 1 : 0.7) * (1 - run)
     const force = at(me.force, time)
     const seed = index * 0.618
     const breath = Math.sin(time * 2.6 + seed * 9)
@@ -208,7 +214,7 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
         // From up on the toes at push-off to toes up for the landing.
         point = (mix(0.8, -0.35, share * share * (3 - 2 * share)) + Math.sin(Math.PI * share ** 0.7) ** 2 * 0.75) * run
       }
-      const width = lineman || isLinebacker ? 0.27 : isPasser ? 0.23 : isReceiver ? 0.16 : 0.23
+      const width = lineman || isLinebacker ? 0.27 : isQuarterback ? 0.23 : isReceiver ? 0.16 : 0.23
       let stagger = 0
       if (isPasser && pass) {
         // The front foot steps into the throw, and the back one comes along.
@@ -227,6 +233,14 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
       const stride = isPasser && pass && !foot ? Math.sin(Math.PI * clamp((time - pass.thrown + 0.26) / 0.2)) * 0.13 : 0
       // The back foot swings through after the ball is gone.
       const through = isPasser && pass && foot ? Math.sin(Math.PI * clamp((time - pass.thrown - 0.02) / 0.38)) * 0.2 : 0
+      // A kicking leg goes back, down through the ball, and up as high as his chest.
+      if (isKicker && foot) {
+        const since = time - pass.thrown
+        const angle = keyed(LEG, since)[0]
+        const out = sockets[foot].clone().addScaledVector(ahead, Math.sin(angle) * 0.92).addScaledVector(UP, -Math.cos(angle) * 0.92)
+        const share = ramp(since, -0.42, -0.24) * (1 - ramp(since, 0.42, 0.7))
+        if (share > 0) return { to: to.setY(0.07).lerp(out.setY(Math.max(0.09, out.y)), share), point: mix(0, -0.5, share) }
+      }
       const hop = lively * Math.max(0, Math.sin(2 * Math.PI * (patter + foot * 0.5))) * 0.085
       to.y = 0.07 + lift * (1 - still) + chop + stride + through + hop
       return { to, point: point * (1 - still) + (isReceiver && foot ? 0.5 * still * (1 - run) : 0) }
@@ -267,17 +281,20 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
         const swim = i ? at(me.swim, time) : 0
         if (swim > 0.01) hand.lerp(from(shoulder, -0.05, 0.4, 0.55), swim)
       }
-      if (isPasser) {
+      if (tosses) handle(index, i, time, hand, from, neck, shoulder)
+      if (isPasser && !tosses) {
         const until = pass ? pass.thrown - 0.62 : runner ? runner.from : end + TAIL + 1
         const waiting = ramp(time, -0.7, -0.4) * (1 - ramp(time, until, until + 0.12))
         hand.lerp(from(neck, sign * 0.07, 0.4, -0.3), waiting)
+      }
+      if (isPasser) {
         if (throwing > 0 && pass) {
           const [r, f, u] = keyed(i ? THROW : POINT, time - pass.thrown)
           // Turned with the shoulders, which is where the whip comes from.
           const turned = yaw + twist * 0.55
           hand.lerp(neck.clone().addScaledVector(across(turned), r).addScaledVector(facing(turned), f).addScaledVector(UP, u), throwing)
         }
-        if (runner && !pass) {
+        if (runner && !pass && !tosses) {
           // Puts it in the runner's belly, or tosses it if he's too far away.
           const give = ramp(time, runner.from - 0.22, runner.from) * (1 - ramp(time, runner.from + 0.1, runner.from + 0.35))
           hand.lerp(place(list[runner.index], time, 1), give * (i ? 1 : 0.4))
@@ -289,7 +306,7 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
       if (pass?.receiver === index && ballAt) {
         const reach = ramp(time, pass.caught - 0.5, pass.caught - 0.06) * (1 - (pass.isMissed ? ramp(time, pass.caught + 0.05, pass.caught + 0.35) : tuck))
         hand.lerp(ballAt.clone().addScaledVector(right, sign * 0.09), reach)
-      } else if (isRunner) {
+      } else if (isRunner && !tosses) {
         // Arms open, one over the other, for the handoff.
         const pocket = ramp(time, runner.from - 0.28, runner.from - 0.06) * (1 - tuck)
         hand.lerp(from(neck, sign * 0.1, 0.34, i ? -0.5 : -0.2), pocket)
@@ -307,9 +324,75 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
     ]
   }
 
+  // Hands while the ball is moving around behind the line: held out to give, open to take, and
+  // tucked away while he runs with it.
+  function handle(index: number, i: number, time: number, hand: V, from: (base: V, r: number, f: number, u: number) => V, neck: V, shoulder: V) {
+    const sign = i ? 1 : -1
+    const never = end + TAIL + 9
+    const starts = index === quarterback ? -0.7 : undefined
+    const gets = tosses!.filter((one) => one.to === index && one.how !== 'fake')
+    for (const since of [starts, ...gets.map(({ arrives }) => arrives)]) {
+      if (since === undefined) continue
+      const gone = Math.min(
+        tosses!.find((one) => one.from === index && one.how !== 'fake' && one.time > since)?.time ?? never,
+        pass && index === passer ? pass.thrown - 0.62 : never,
+      )
+      const has = ramp(time, since, since + 0.24) * (1 - ramp(time, gone, gone + 0.12))
+      // A run ends with it under his arm. A quarterback, or anyone about to throw, keeps it in front.
+      const isRun = runner?.index === index && !pass && gone === never
+      if (isRun) {
+        if (i) hand.lerp(from(shoulder, -0.12, 0.24, -0.27), has)
+      } else hand.lerp(from(neck, sign * 0.07, 0.4, -0.3), has)
+    }
+    for (const one of tosses!) {
+      const { time: when, arrives, how } = one
+      if (one.from === index) {
+        const give = ramp(time, when - 0.22, when) * (1 - ramp(time, when + 0.08, when + 0.32))
+        const at = place(list[one.to], when, 1)
+        hand.lerp(how === 'pitch' ? from(neck, sign * 0.1, 0.62, -0.25) : at, give * (i || how === 'pitch' ? 1 : 0.4))
+      }
+      if (one.to === index) {
+        const open = ramp(time, arrives - 0.3, arrives - 0.06) * (1 - ramp(time, arrives + 0.02, arrives + 0.24))
+        hand.lerp(how === 'pitch' ? from(neck, sign * 0.12, 0.45, -0.2) : from(neck, sign * 0.1, 0.34, i ? -0.5 : -0.2), open)
+        // After a fake he runs hunched over nothing, like he has it.
+        if (how === 'fake') hand.lerp(from(neck, sign * 0.04, 0.24, i ? -0.5 : -0.32), ramp(time, when, when + 0.2) * (1 - ramp(time, when + 0.7, when + 1.1)))
+      }
+    }
+  }
+
+  // Where the ball is while it changes hands.
+  function handled(people: V[][], inHands: (index: number) => V, time: number): { ball: V; aim: V; spin: number } {
+    const heldBy = (index: number) => {
+      const joints = people[index]
+      const got = tosses!.findLast((one) => one.how !== 'fake' && one.to === index && time >= one.arrives)
+      if (runner?.index !== index || pass || !got || got.arrives !== runner.from) return inHands(index)
+      const tucked = joints[J.handR].clone().lerp(joints[J.elbowR], 0.35).addScaledVector(UP, 0.07)
+      return inHands(index).lerp(tucked, ramp(time, got.arrives + 0.05, got.arrives + 0.35))
+    }
+    const last = tosses!.findLast((one) => one.how !== 'fake' && time >= one.time)
+    if (!last) return { ball: heldBy(quarterback!), aim: facing(at(list[quarterback!].yaw, time)), spin: 0 }
+    const long = last.how === 'pitch' ? Math.max(0.08, last.arrives - last.time) : 0.16
+    const share = clamp((time - last.time) / long)
+    const ball = heldBy(last.to)
+    if (share < 1) {
+      const start = inHands(last.from)
+      const high = last.how === 'pitch' ? 0.08 * start.distanceTo(ball) : 0
+      ball.copy(start.lerp(ball, share)).addScaledVector(UP, 4 * high * share * (1 - share))
+    }
+    return { ball, aim: facing(at(list[last.to].yaw, time)), spin: last.how === 'pitch' && share < 1 ? time * 14 : 0 }
+  }
+
   // The throw goes from where his hand lets go to where hands can reach it.
   const flight = (() => {
     if (!pass || passer === undefined) return undefined
+    if (pass.kick) {
+      const { type, isBlocked } = pass.kick
+      const receiver = list[pass.receiver]
+      const from = spot(pass.kick.from, type === 'punt' ? 0.75 : 0.16)
+      // Into his arms, through the posts, or wherever it bounced off to.
+      const to = receiver ? place(receiver, pass.caught, 1.15).addScaledVector(facing(at(receiver.yaw, pass.caught)), 0.4) : spot(pass.to, type === 'field-goal' && !isBlocked ? 6 : 0.2)
+      return { from, to, peak: isBlocked ? 1.6 : type === 'onside' ? 2.2 : type === 'field-goal' ? 6 : 13 }
+    }
     const from = posed(passer, pass.thrown)[J.handR].clone()
     const receiver = list[pass.receiver]
     const to = posed(pass.receiver, pass.caught)[J.neck].clone().addScaledVector(facing(at(receiver.yaw, pass.caught)), 0.46).addScaledVector(UP, 0.08)
@@ -354,7 +437,7 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
   function frameAt(time: number): Frame {
     const people = list.map((_, index) => soft(index, time))
     const grass = snapper === undefined ? spot({ x: fieldWidth / 2, y: 0 }, 0.14) : place(list[snapper], 0, 0.14).add(vector(0, 0, -0.5))
-    const hasIt = runner && time >= runner.from ? runner : undefined
+    const hasIt = runner && time >= runner.from && (pass || !tosses) ? runner : undefined
     const isFlying = pass !== undefined && time >= pass.thrown && time < pass.caught
     if (isFlying) {
       return { people, ball: flightAt(time), aim: flightAt(time + 0.02).sub(flightAt(time - 0.02)).normalize(), spin: (time - pass.thrown) * 46, isFlying }
@@ -382,9 +465,26 @@ export function bodiesOf(tracks: Tracks, fieldWidth: number) {
       const away = flight.to.clone().sub(flight.from).setY(0).normalize()
       return { people, ball: flight.to.clone().addScaledVector(away, 1.1 * (1 - Math.exp(-2 * since))).setY(height), aim: vector(Math.cos(since * 9), Math.sin(since * 9) * Math.exp(-2 * since), 0.4).normalize(), spin: 0, isFlying }
     }
+    if (pass?.kick) {
+      // Snapped to whoever catches it, then put down for the kick, or sitting on a tee the whole time.
+      const { from, snap, type } = pass.kick
+      const down = spot(from, type === 'punt' ? 0.75 : 0.16)
+      if (snap === undefined || quarterback === undefined) return { people, ball: down, aim: vector(0, 1, -0.2).normalize(), spin: 0, isFlying }
+      const share = clamp(time / snap)
+      const held = inHands(quarterback)
+      if (share < 1) return { people, ball: grass.lerp(held, share).addScaledVector(UP, Math.sin(Math.PI * share) * 0.5), aim: vector(0, 0.1, 1).normalize(), spin: time * 40, isFlying }
+      const lower = type === 'punt' ? ramp(time, pass.thrown - 0.22, pass.thrown) : ramp(time, snap, snap + 0.3)
+      return { people, ball: held.lerp(down, lower), aim: vector(0, type === 'punt' ? 0.1 : 1, -0.3).normalize(), spin: 0, isFlying }
+    }
     if (passer === undefined) return { people, ball: grass, aim: vector(0, 0, -1), spin: 0, isFlying }
-    const held = inHands(passer)
-    if (pass) held.lerp(people[passer][J.handR].clone().addScaledVector(UP, 0.03), ramp(time, pass.thrown - 0.42, pass.thrown - 0.28))
+    if (tosses && time > 0 && time < loads) {
+      const { ball, aim, spin } = handled(people, inHands, time)
+      const share = clamp(time / SNAP)
+      if (share < 1) ball.copy(grass.lerp(ball, share)).addScaledVector(UP, Math.sin(Math.PI * share) * 0.18)
+      return { people, ball, aim, spin: share < 1 ? time * 8 : spin, isFlying }
+    }
+    const held = inHands(time <= 0 ? (quarterback ?? passer) : passer)
+    if (pass) held.lerp(people[passer][J.handR].clone().addScaledVector(UP, 0.03), ramp(time, loads, loads + 0.14))
     const share = clamp(time / SNAP)
     const ball = time <= 0 ? grass : grass.lerp(held, share).addScaledVector(UP, Math.sin(Math.PI * share) * 0.18)
     const aim = facing(at(list[passer].yaw, time)).lerp(vector(1, 0.3, 0), 0.4 * share).normalize()

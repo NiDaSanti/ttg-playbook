@@ -2,8 +2,12 @@ import { expect, test } from 'vitest'
 import { plays } from '../../data/plays'
 import { matchUp } from '../../engine/matchup'
 import { playDuration } from '../../engine/motion'
+import { conceptsFor, runConcept } from '../../engine/concepts'
+import { draftToPlay, newDraft } from '../../engine/draft'
+import { formationsFor, lineUpIn } from '../../data/formations'
+import { looksFor } from '../../data/starters'
 import { J, JOINTS, bodiesOf } from './body'
-import { TAIL, read, tracksOf } from './tracks'
+import { TAIL, heldBy, read, tracksOf } from './tracks'
 
 const offenses = plays.filter(({ category }) => category === 'offense')
 const defenses = plays.filter(({ category }) => category === 'defense')
@@ -14,8 +18,18 @@ const show = (offense: string, defense: string) => {
 }
 const FRAME = 1 / 60
 
-test.each(offenses.map(({ id }, i) => ({ id, defense: defenses[i % defenses.length].id })))('nothing jumps or goes missing on $id against $defense', ({ id, defense }) => {
-  const { tracks, bodies } = show(id, defense)
+const eleven = { teamSize: 11, fieldWidth: 53.3 }
+const shotgun = lineUpIn([], formationsFor('offense', eleven).find(({ name }) => name === 'Shotgun')!)
+const looks = looksFor('defense', eleven)
+const trick = (name: string, look: number) => {
+  const play = draftToPlay({ ...newDraft('custom-1'), players: runConcept(shotgun, conceptsFor(shotgun).find((concept) => concept.name === name)!) })
+  const matchup = matchUp(play, looks[look])
+  const tracks = tracksOf(matchup.play, matchup.ball, matchup.pass)
+  return { matchup, tracks, bodies: bodiesOf(tracks, 53.3) }
+}
+
+// The biggest jolt anywhere on anybody, from one frame to the next.
+function worstJolt({ tracks, bodies }: Pick<ReturnType<typeof show>, 'tracks' | 'bodies'>) {
   let before = bodies.frameAt(0).people
   let last = before
   let worst = 0
@@ -33,7 +47,33 @@ test.each(offenses.map(({ id }, i) => ({ id, defense: defenses[i % defenses.leng
     before = last
     last = people
   }
-  expect(worst).toBeLessThan(0.35)
+  return worst
+}
+
+test.each(offenses.map(({ id }, i) => ({ id, defense: defenses[i % defenses.length].id })))('nothing jumps or goes missing on $id against $defense', ({ id, defense }) => {
+  expect(worstJolt(show(id, defense))).toBeLessThan(0.35)
+})
+
+test.each(['Zone Read', 'RPO Slant', 'Reverse', 'Flea Flicker', 'Halfback Pass'].flatMap((name) => [0, 6, 15].map((look) => ({ name, look }))))('$name is smooth, and the ball stays in the right hands, against look $look', ({ name, look }) => {
+  const shown = trick(name, look)
+  const { tracks, bodies } = shown
+  expect(worstJolt(shown)).toBeLessThan(0.35)
+  let last = bodies.frameAt(0.4).ball
+  for (let time = 0.4; time < Math.min(tracks.end, tracks.pass?.thrown ?? Infinity) - 0.05; time += FRAME) {
+    const { people, ball } = bodies.frameAt(time)
+    expect(ball.distanceTo(last)).toBeLessThan(0.65)
+    last = ball
+    if (!tracks.tosses || tracks.tosses.some((one) => time > one.time - 0.3 && time < one.arrives + 0.4)) continue
+    const joints = people[heldBy(tracks, time)!]
+    expect(Math.min(ball.distanceTo(joints[J.handL]), ball.distanceTo(joints[J.handR]))).toBeLessThan(0.45)
+  }
+})
+
+test('a halfback pass is thrown by the back', () => {
+  const { tracks, bodies } = trick('Halfback Pass', 0)
+  expect(tracks.list[tracks.passer!].player.group).toBe('RB')
+  const { ball, people } = bodies.frameAt(tracks.pass!.thrown - 0.01)
+  expect(ball.distanceTo(people[tracks.passer!][J.handR])).toBeLessThan(0.35)
 })
 
 test('a foot on the ground stays where it is, at a full run', () => {

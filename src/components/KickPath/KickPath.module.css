@@ -1,0 +1,22 @@
+/* Sizes are in yards. */
+.line {
+  fill: none;
+  stroke: var(--color-first-down);
+  stroke-width: 0.24;
+  stroke-dasharray: 0.9 0.6;
+  stroke-linecap: round;
+}
+
+.ring {
+  fill: rgb(0 0 0 / 28%);
+  stroke: var(--color-first-down);
+  stroke-width: 0.22;
+}
+
+.spot {
+  fill: var(--color-first-down);
+}
+
+.quiet {
+  opacity: 0.35;
+}

@@ -68,6 +68,10 @@ export function questionsFor(player: Player, play: Play): Question[] {
   if (group === 'QB') {
     const carrier = play.players.find((other) => other.id === play.ballCarrier)
     const receivers = play.players.filter((other) => other.side === 'offense' && ['WR', 'TE', 'RB'].includes(other.group))
+    if (carrier && play.decide) {
+      const { key, then } = play.decide
+      return ask(`${key === 'end' ? 'The end' : 'The linebacker'} goes after ${carrier.label}. What do you do?`, then === 'keep' ? 'Keep it' : 'Throw it', ['Keep it', 'Throw it', 'Hand it off'])
+    }
     if (carrier) return ask('Who gets the ball?', carrier.label, labels(receivers))
     const [first, ...later] = readsOf(play)
     const hot = play.players.find((other) => other.id === play.hotReceiver)

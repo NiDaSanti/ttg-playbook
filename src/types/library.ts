@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { defenderJobSchema } from './draft'
-import { drawnPointSchema, groupSchema, positionSchema, sideSchema } from './play'
+import { areaSchema, drawnPointSchema, groupSchema, positionSchema, sideSchema } from './play'
 
 // Things a coach made once and wants to use again.
 
@@ -18,6 +18,8 @@ export const myFormationSchema = z.object({
       start: positionSchema,
       job: defenderJobSchema.optional(),
       zone: positionSchema.optional(),
+      area: areaSchema.optional(),
+      zoneName: z.string().max(16).optional(),
     }),
   ).min(1),
 })

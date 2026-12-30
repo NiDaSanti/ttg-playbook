@@ -48,7 +48,7 @@ function give(player: DraftPlayer, target: DraftPlayer, players: DraftPlayer[], 
   const takes = describe(target, players, fieldWidth)
   if (player.side === 'defense') return { ...giveJob(player, 'man', fieldWidth), takes }
   // Someone who was running a route stays in to block.
-  return isBlocking(player) ? { ...player, takes } : { ...player, takes, pathType: 'block', points: [], carries: false, read: undefined }
+  return isBlocking(player) ? { ...player, takes } : { ...player, takes, pathType: 'block', points: [], carries: false, gets: undefined, read: undefined }
 }
 
 export type Linked = { players: DraftPlayer[]; text: string }

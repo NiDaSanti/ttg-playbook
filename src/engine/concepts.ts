@@ -2,6 +2,7 @@ import type { DraftPlayer } from '../types/draft'
 import type { Situation } from '../types/play'
 import { FIELD_WIDTH } from './coords'
 import { setMotion } from './draft'
+import { endWithThrow, quarterbackOf, setDecide, setSteps } from './moves'
 import { routeName } from './routeName'
 import { treesFor } from './routes'
 
@@ -24,6 +25,8 @@ export type Concept = {
   // Who runs with the ball, and where.
   run?: 'back' | 'jet' | 'quarterback'
   path?: string
+  // More than a handoff, and what kind.
+  trick?: 'zone read' | 'rpo' | 'reverse' | 'flicker' | 'back pass' | 'push'
 }
 
 export const CONCEPTS: Concept[] = [
@@ -52,6 +55,12 @@ export const CONCEPTS: Concept[] = [
   { name: 'Counter', about: 'One step the wrong way', how: 'The back steps one way to fool the defense, then cuts back the other.', goodOn: ['first', 'medium'], run: 'back', path: 'Counter right' },
   { name: 'Jet Sweep', about: 'Motion and go', how: 'A receiver goes in motion, takes the ball on the move and heads for the edge.', goodOn: ['first', 'medium'], run: 'jet' },
   { name: 'QB Keeper', about: 'He takes it himself', how: 'The quarterback keeps it and runs off the edge of the line.', goodOn: ['short', 'red-zone'], run: 'quarterback', path: 'Off tackle right' },
+  { name: 'Tush Push', about: 'Sneak it with a push', how: 'The quarterback follows the center low and straight ahead, and the backs push from behind. For when you need a yard. Some leagues, like most high schools, don’t allow the push, so check first.', goodOn: ['short', 'red-zone'], run: 'quarterback', path: 'Sneak', trick: 'push' },
+  { name: 'Zone Read', about: 'Give it or keep it', how: 'The quarterback watches the end nobody blocks. If the end goes after the back, the quarterback keeps it and runs the other way.', goodOn: ['first', 'short'], run: 'back', path: 'Dive right', trick: 'zone read' },
+  { name: 'RPO Slant', about: 'Give it or throw it', how: 'The quarterback watches a linebacker. If the linebacker steps up to stop the run, throw the slant behind them.', goodOn: ['first', 'short', 'medium'], run: 'back', path: 'Dive right', trick: 'rpo' },
+  { name: 'Reverse', about: 'One way, then the other', how: 'The back runs one way and hands it to a receiver coming back the other way.', goodOn: ['first', 'medium'], run: 'back', path: 'Dive right', trick: 'reverse' },
+  { name: 'Flea Flicker', about: 'Fake run, deep throw', how: 'The back takes the handoff, turns and pitches it back. The quarterback throws deep behind a defense that stepped up.', goodOn: ['first'], reads: ['Post', 'Go', 'Drag'], routes: ['Go', 'Post', 'Drag'], alone: 'Post', back: 'fake', trick: 'flicker' },
+  { name: 'Halfback Pass', about: 'The back throws it', how: 'It looks like a run to the outside, but the back pulls up and throws it.', goodOn: ['first'], routes: ['Go', 'Drag', 'Go'], alone: 'Go', back: 'fake', trick: 'back pass' },
 ]
 
 const isBack = ({ side, group }: DraftPlayer) => side === 'offense' && group === 'RB'
@@ -60,8 +69,12 @@ const isReceiver = ({ side, group }: DraftPlayer) => side === 'offense' && (grou
 // The concepts these players can run.
 export function conceptsFor(players: DraftPlayer[]): Concept[] {
   const receivers = players.filter(isReceiver).length
-  return CONCEPTS.filter(({ routes, back, run }) =>
-    routes ? receivers >= 2 && (!back || players.some(isBack))
+  const has = (wanted: string) => players.filter(({ side, group }) => side === 'offense' && group === wanted).length
+  return CONCEPTS.filter(({ routes, back, run, trick }) =>
+    // It takes a line to make a defender choose.
+    trick === 'push' ? has('QB') > 0 && has('RB') > 0 && has('OL') >= 3
+    : trick ? has('QB') > 0 && has('RB') > 0 && receivers >= (routes ? 2 : 1) && has('WR') > 0 && (has('OL') >= 3 || (trick !== 'zone read' && trick !== 'rpo'))
+    : routes ? receivers >= 2 && (!back || players.some(isBack))
     : run === 'back' ? players.some(isBack)
     : run === 'jet' ? players.some(({ side, group }) => side === 'offense' && group === 'WR')
     : players.some(({ side, group }) => side === 'offense' && group === 'QB'),
@@ -80,7 +93,7 @@ export function runConcept(players: DraftPlayer[], concept: Concept, fieldWidth 
   const fresh = players.map((player): DraftPlayer => {
     if (player.side !== 'offense') return player
     const still = player.motion ? setMotion(player, null, players, fieldWidth) : player
-    return { ...still, points: [], pathType: 'route', option: undefined, carries: false, hot: false, target: undefined, read: undefined, wait: undefined, note: undefined }
+    return { ...still, points: [], pathType: 'route', pushes: undefined, option: undefined, carries: false, gets: undefined, decide: undefined, hot: false, target: undefined, read: undefined, wait: undefined, note: undefined }
   })
   const receivers = fresh.filter(isReceiver).sort((a, b) => Math.abs(b.start.x - middle) - Math.abs(a.start.x - middle))
   const isLeft = ({ start }: DraftPlayer) => start.x < middle
@@ -113,7 +126,71 @@ export function runConcept(players: DraftPlayer[], concept: Concept, fieldWidth 
     // Without the ball: clear out in flag, and block everywhere else.
     return isFlag ? give(player, isReceiver(player) ? 'Go' : 'Flat left') : give(player, 'Drive')
   })
-  return withReads(running, concept, fieldWidth)
+  const read = withReads(running, concept, fieldWidth)
+  return concept.trick ? withTrick(read, concept.trick, fieldWidth) : read
+}
+
+// The part of a trick play that isn't a route or a block: who handles the ball, and the paths
+// that make them meet.
+function withTrick(players: DraftPlayer[], trick: NonNullable<Concept['trick']>, fieldWidth: number): DraftPlayer[] {
+  const middle = fieldWidth / 2
+  const quarterback = quarterbackOf(players)
+  if (trick === 'push' && quarterback) {
+    const { x } = quarterback.start
+    // The two closest backs come up behind the quarterback, one at each hip.
+    const pushers = players.filter(isBack).sort((a, b) => Math.hypot(a.start.x - x, a.start.y - quarterback.start.y) - Math.hypot(b.start.x - x, b.start.y - quarterback.start.y)).slice(0, 2)
+      .sort((a, b) => a.start.x - b.start.x).map(({ id }) => id)
+    return players.map((player): DraftPlayer => {
+      if (player.id === quarterback.id) return { ...player, speed: 'slow' }
+      const at = pushers.indexOf(player.id)
+      if (at < 0) return player
+      const side = pushers.length > 1 ? (at === 0 ? -0.8 : 0.8) : 0
+      return { ...player, pushes: true, pathType: 'route', points: [{ x: x + side, y: quarterback.start.y - 0.5 }, { x: x + side, y: 5 }] }
+    })
+  }
+  const back = players.filter(isBack).sort((a, b) => a.start.y - b.start.y)[0]
+  const [wide] = players.filter(({ side, group }) => side === 'offense' && group === 'WR').sort((a, b) => Math.abs(b.start.x - middle) - Math.abs(a.start.x - middle))
+  if (!quarterback || !back || !wide) return players
+  const side = Math.sign(wide.start.x - middle) || 1
+  // Narrow fields have less room to run around in.
+  const wider = fieldWidth / FIELD_WIDTH
+  const at = (x: number, y: number) => ({ x: Math.round(Math.min(fieldWidth - 1, Math.max(1, x)) * 100) / 100, y })
+  const change = (id: string, to: Partial<DraftPlayer>) => (list: DraftPlayer[]) => list.map((player) => (player.id === id ? { ...player, ...to } : player))
+  const named = (player: DraftPlayer, name: string) => treesFor(player, fieldWidth).flatMap(({ presets }) => presets).find((preset) => preset.name === name)
+  const [bx, qx, qy] = [back.start.x, quarterback.start.x, quarterback.start.y]
+
+  if (trick === 'zone read') {
+    const keep = change(quarterback.id, { points: named(quarterback, 'Off tackle left')?.points ?? [at(qx - 6 * wider, 0), at(qx - 8 * wider, 12)], pathType: 'route' })
+    return setDecide(keep(players), { key: 'end', then: 'keep' })
+  }
+  if (trick === 'rpo') {
+    const throwing = change(wide.id, { points: named(wide, 'Slant')?.points ?? [], pathType: 'route' })
+    return setDecide(throwing(players), { key: 'backer', then: 'throw' }, wide.id)
+  }
+  if (trick === 'reverse') {
+    // The back crosses in front of the quarterback, so the handoff is a short one. Then it goes to
+    // whoever is closest on that side, since they have the least ground to cover.
+    const receivers = players
+      .filter(({ side: team, group }) => team === 'offense' && group === 'WR')
+      .sort((a, b) => Math.abs(a.start.x - middle) - Math.abs(b.start.x - middle))
+    const across = Math.sign(qx - bx)
+    const runner = receivers.find(({ start }) => Math.sign(start.x - middle) === across) ?? receivers[0]
+    const side = Math.sign(runner.start.x - middle) || 1
+    const first = change(back.id, { points: [at(bx + side * 6 * wider, -5), at(bx + side * 11 * wider, -4)], pathType: 'route' })
+    const second = change(runner.id, {
+      points: [at(runner.start.x - side * 2 * wider, -4.5), at(middle, -6.5), at(middle - side * 10 * wider, -3), at(middle - side * 13 * wider, 3), at(middle - side * 14 * wider, 14)],
+      pathType: 'route',
+      speed: 'fast',
+    })
+    return setSteps(second(first(players)), [{ id: back.id, how: 'hand' }, { id: runner.id, how: 'hand' }])
+  }
+  if (trick === 'flicker') {
+    const turn = change(back.id, { points: [at(bx + (qx - bx) * 0.7, qy - 0.4), at(bx + (qx - bx) * 0.7, -2.2)], pathType: 'route', read: undefined })
+    return setSteps(turn(players), [{ id: back.id, how: 'hand' }, { id: quarterback.id, how: 'pitch' }])
+  }
+  const roll = change(back.id, { points: [at(bx + side * 5 * wider, qy - 1), at(bx + side * 9 * wider, qy)], pathType: 'route', read: undefined })
+  const still = change(quarterback.id, { points: [] })
+  return endWithThrow(setSteps(still(roll(players)), [{ id: back.id, how: 'pitch' }]), wide.id)
 }
 
 // Numbers the receivers in the order the concept is read, starting on the busier side.

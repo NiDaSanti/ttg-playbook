@@ -5,6 +5,7 @@ import type { Draft } from '../types/draft'
 import type { Play, Side } from '../types/play'
 import { CALLS, callToFormation } from './calls'
 import { CATALOG } from './catalog'
+import { specialDraft, specialsFor, type Special } from './specials'
 import { formationsFor, lineUpIn, type Formation } from './formations'
 
 type Kind = Pick<Draft, 'teamSize' | 'fieldWidth' | 'format'>
@@ -41,7 +42,8 @@ function build(kind: Kind, formation: Formation, conceptName?: string, isFlipped
   const concept = CONCEPTS.find(({ name }) => name === conceptName)
   const lined = lineUpIn([], formation, fieldWidth)
   const players = concept ? runConcept(lined, concept, fieldWidth, isFlag(format)) : lined
-  const name = [formation.name, isFlipped && 'Left', concept?.name].filter(Boolean).join(' ')
+  // The tush push is a formation and a play, and it only needs saying once.
+  const name = [formation.name, isFlipped && 'Left', concept?.name !== formation.name && concept?.name].filter(Boolean).join(' ')
   const play = draftToPlay({
     ...newDraft(`${format ?? 'own'}-${teamSize}-${slug(name)}`, { playersPerSide: teamSize, fieldWidth, format, firstDown: 10 }, formation.side),
     name,
@@ -50,6 +52,11 @@ function build(kind: Kind, formation: Formation, conceptName?: string, isFlipped
   return concept
     ? { ...play, kind: concept.run ? 'run' : concept.back === 'fake' || concept.back === 'boot' ? 'play-action' : 'pass', description: concept.how, goodOn: concept.goodOn }
     : { ...play, ...aboutDefense(formation) }
+}
+
+function buildSpecial(kind: Kind, special: Special): Play {
+  const draft = specialDraft(special, kind, `${kind.format ?? 'own'}-${kind.teamSize}-${slug(special.name)}`)
+  return { ...draftToPlay(draft), kind: 'kick' }
 }
 
 const PASSES = ['Slants', 'Mesh', 'Smash', 'Flood', 'Four Verts', 'Curl-Flat']
@@ -94,7 +101,7 @@ export function startersFor(teamSize: number, formatId?: string): Play[] {
     .filter(({ playId }) => !playId)
     .map((formation) => build(kind, formation))
   const calls = CALLS[key].map((call) => build(kind, callToFormation(call, teamSize, format.id)))
-  const plays = [...offense, ...defense, ...calls]
+  const plays = [...offense, ...defense, ...calls, ...specialsFor({ teamSize, format: format.id }).map((special) => buildSpecial(kind, special))]
   made.set(key, plays)
   return plays
 }

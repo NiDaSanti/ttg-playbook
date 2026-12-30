@@ -20,6 +20,13 @@ export const needsJob = (player: DraftPlayer): boolean =>
 // An assignment in a word or two, for a small button.
 export function shortJob(player: Player, play: Play): string {
   const { id, side, group, path, pathType, covers, takes } = player
+  if (play.kick) {
+    if (id === play.kick.by) return 'Kicks it'
+    if (id === play.kick.returner) return 'Returns it'
+    if (side === 'defense' && !play.rushers?.includes(id)) return 'Blocks'
+    if (side === 'offense') return group === 'QB' ? 'Holds' : pathType === 'block' || path.length === 0 ? 'Block' : 'Runs down'
+  }
+  if (player.pushes) return 'Push'
   if (side === 'defense') {
     if (play.rushers?.includes(id)) return 'Rush'
     if (covers === 'man') return takes ? `Man on ${takes.label}` : 'Man'

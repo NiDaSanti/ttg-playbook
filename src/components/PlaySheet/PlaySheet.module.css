@@ -124,6 +124,18 @@
   width: calc(34px * var(--size));
 }
 
+/* A whole line with the same job goes over its words, not beside them. */
+.jobs li:has(.badge:nth-child(6)) {
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding-bottom: 6px;
+}
+
+.badges:has(> :nth-child(6)) {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+}
+
 .job {
   min-width: 0;
   font-size: max(11px, 14px * var(--type));

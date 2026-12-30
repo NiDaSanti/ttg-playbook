@@ -51,6 +51,9 @@ const FIVE: Spot[] = [['T', 'OL', -4, -1], ...THREE, ['T', 'OL', 4, -1]]
 const GUN: Spot = ['Q', 'QB', 0, -5]
 const UNDER: Spot = ['Q', 'QB', 0, -2.5]
 const BACK: Spot = ['R', 'RB', -2.5, -5]
+// The quarterback a little back, with a back right behind.
+const PISTOL: Spot = ['Q', 'QB', 0, -4.5]
+const DEEP_BACK: Spot = ['R', 'RB', 0, -7.5]
 const X: Spot = ['X', 'WR', -18, -1]
 const Z: Spot = ['Z', 'WR', 18, -1]
 const BUNCH: Spot[] = [['Y', 'WR', 6.5, -1], ['H', 'WR', 4, -3], ['Z', 'WR', 9, -3]]
@@ -93,6 +96,14 @@ export const FORMATIONS: Formation[] = [
   offense(11, 'Pro Set', [...FIVE, UNDER, ['R', 'RB', -3.5, -6], ['F', 'RB', 3.5, -6], X, ['Y', 'TE', 6, -1], Z]),
   offense(11, 'Offset I', [...FIVE, UNDER, ['F', 'RB', 2.5, -5], ['R', 'RB', 0, -7.5], X, ['Y', 'TE', 6, -1], Z]),
   offense(11, 'Twins', [...FIVE, UNDER, ['R', 'RB', 0, -7], X, ['H', 'WR', -11, -2], ['U', 'TE', -6, -1], ['Y', 'TE', 6, -1]]),
+  offense(11, 'Pistol Trips', [...FIVE, PISTOL, DEEP_BACK, X, ['Y', 'TE', 6, -1], ['H', 'WR', 12, -2], Z]),
+  offense(11, 'Pistol Wing', [...FIVE, PISTOL, DEEP_BACK, X, ['Y', 'TE', 6, -1], ['H', 'WR', 7.6, -2.5], Z]),
+  offense(11, 'Pistol Full House', [...FIVE, PISTOL, DEEP_BACK, ['F', 'RB', -2.8, -5], ['H', 'RB', 2.8, -5], X, ['Y', 'TE', 6, -1]]),
+  offense(11, 'Ace Wing', [...FIVE, UNDER, ['R', 'RB', 0, -7], X, ['Y', 'TE', 6, -1], ['H', 'WR', 7.6, -2.5], Z]),
+  offense(11, 'Gun Wing', [...FIVE, GUN, BACK, X, ['Y', 'TE', 6, -1], ['H', 'WR', 7.6, -2.5], Z]),
+  offense(11, 'Double Wing', [...FIVE, UNDER, ['F', 'RB', 0, -5.5], ['U', 'TE', -6, -1], ['Y', 'TE', 6, -1], ['H', 'WR', -7.6, -2.5], ['Z', 'WR', 7.6, -2.5]]),
+  offense(11, 'Flexbone', [...FIVE, UNDER, ['F', 'RB', 0, -6], X, ['H', 'WR', -5.6, -2.5], ['W', 'WR', 5.6, -2.5], Z]),
+  offense(11, 'Tush Push', [...FIVE, UNDER, ['F', 'RB', -1.4, -4.4], ['R', 'RB', 1.4, -4.4], ['U', 'TE', -6, -1], ['Y', 'TE', 6, -1], ['Z', 'WR', 7.6, -2.5]]),
   fromPlay('4-3 Cover 2', 'cover-2'),
   fromPlay('4-3 Cover 3', 'cover-3'),
   fromPlay('4-3 Cover 4', 'cover-4'),
@@ -172,6 +183,8 @@ export const FORMATIONS: Formation[] = [
   offense(9, 'I-Form', [...THREE, UNDER, ['U', 'TE', -4, -1], ['Y', 'TE', 4, -1], ['F', 'RB', 0, -5], ['R', 'RB', 0, -7.5], X]),
   offense(9, 'Empty', [...THREE, GUN, X, ['H', 'WR', -9, -2], ['Y', 'WR', 6, -2], ['F', 'WR', 11, -1], Z]),
   offense(9, 'Bunch', [...THREE, GUN, BACK, X, ...BUNCH]),
+  offense(9, 'Pistol', [...THREE, PISTOL, DEEP_BACK, X, ['Y', 'TE', 4, -1], ['H', 'WR', 10, -2], Z]),
+  offense(9, 'Wing', [...THREE, UNDER, ['R', 'RB', 0, -7], X, ['Y', 'TE', 4, -1], ['H', 'WR', 5.6, -2.5], Z]),
   defense(9, '3-3 Cover 3', [
     ['E', 'DL', -3.5, 1, 'rush'], ['T', 'DL', 0, 1, 'rush'], ['E', 'DL', 3.5, 1, 'rush'],
     ['W', 'LB', -6, 4.5, [-13, 6]], ['M', 'LB', 0, 4.5, [0, 7]], ['S', 'LB', 6, 4.5, [13, 6]],
@@ -204,6 +217,8 @@ export const FORMATIONS: Formation[] = [
   offense(8, 'I-Form', [...THREE, UNDER, ['U', 'TE', -4, -1], ['Y', 'TE', 4, -1], ['F', 'RB', 0, -5], ['R', 'RB', 0, -7.5]]),
   offense(8, 'Empty', [...THREE, GUN, X, ['H', 'WR', -9, -2], ['Y', 'WR', 9, -2], Z]),
   offense(8, 'Bunch', [...THREE, GUN, BACK, ...BUNCH]),
+  offense(8, 'Pistol', [...THREE, PISTOL, DEEP_BACK, X, ['Y', 'TE', 4, -1], Z]),
+  offense(8, 'Wing', [...THREE, UNDER, ['R', 'RB', 0, -7], X, ['Y', 'TE', 4, -1], ['H', 'WR', 5.6, -2.5]]),
   defense(8, '3-2 Cover 3', [
     ['E', 'DL', -3.5, 1, 'rush'], ['T', 'DL', 0, 1, 'rush'], ['E', 'DL', 3.5, 1, 'rush'],
     ['W', 'LB', -4, 4.5, [-9, 6]], ['M', 'LB', 4, 4.5, [9, 6]],
@@ -248,6 +263,7 @@ export const FORMATIONS: Formation[] = [
   offense(7, 'Trips', [...CENTER, GUN, BACK, X, ['H', 'WR', 6, -2], ['Y', 'WR', 11, -1], Z]),
   offense(7, 'Bunch', [...CENTER, GUN, BACK, X, ...BUNCH]),
   offense(7, 'Empty', [...CENTER, GUN, X, ['H', 'WR', -9, -2], ['Y', 'WR', 6, -2], ['F', 'WR', 11, -1], Z]),
+  offense(7, 'Pistol', [...CENTER, PISTOL, DEEP_BACK, X, ['H', 'WR', -9, -2], ['Y', 'WR', 9, -2], Z]),
   offense(7, 'Stack', [...CENTER, GUN, BACK, ['X', 'WR', -13, -1], ['H', 'WR', -13, -3.5], ['Z', 'WR', 13, -1], ['Y', 'WR', 13, -3.5]]),
   defense(7, 'Cover 2', [
     ['R', 'DL', 0, 7, 'rush'], ['W', 'LB', -5, 5, [-5, 7]], ['M', 'LB', 5, 5, [5, 7]],
@@ -302,6 +318,7 @@ export const FORMATIONS: Formation[] = [
   offense(6, 'Tight', [...CENTER, GUN, ['U', 'TE', -2.5, -1], ['Y', 'TE', 2.5, -1], ['R', 'RB', -3, -5], ['H', 'RB', 3, -5]]),
   offense(6, 'Empty', [...CENTER, GUN, X, ['H', 'WR', -8, -2], ['Y', 'WR', 8, -2], Z]),
   offense(6, 'Trips', [...CENTER, GUN, X, ['H', 'WR', 5, -2], ['Y', 'WR', 10, -1], Z]),
+  offense(6, 'Pistol', [...CENTER, PISTOL, DEEP_BACK, X, ['H', 'WR', 8, -2], Z]),
   offense(6, 'Bunch', [...CENTER, GUN, X, ...BUNCH]),
   defense(6, '3-2 Zone', [
     ['E', 'DL', -4, 1, 'rush'], ['T', 'DL', 0, 1, 'rush'], ['E', 'DL', 4, 1, 'rush'],

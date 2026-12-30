@@ -1,15 +1,19 @@
-import { ArrowRight, Check, Flame, FlipHorizontal2, Pencil, Swords, Target, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowRight, Check, Flame, FlipHorizontal2, Lasso, Pencil, Swords, Target, Trash2, Undo2, X } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 import ui from '../../components/ui/ui.module.css'
 import { toSvg } from '../../engine/coords'
+import { resize } from '../../engine/areas'
 import { inOrder, needsJob } from '../../engine/assignments'
 import { curvedPath, setRound, straighten } from '../../engine/curve'
 import { asOption, fromOption, giveJob, isBlocking, mirrorMate, mirrorTo, setMotion, setRead, takesOf, type MotionKind } from '../../engine/draft'
+import { LANDMARKS, hasLandmark, sendTo } from '../../engine/landmarks'
 import { routeFor, toRoute } from '../../engine/library'
 import { link } from '../../engine/matchmaking'
+import { holderOf, isInvolved } from '../../engine/moves'
 import { jobOf, positionName } from '../../engine/jobs'
 import { ORDINALS, canGetPass, pickTarget, targetOf } from '../../engine/reads'
 import { isAssigned, treesFor, type Assignment } from '../../engine/routes'
+import { zonesOf } from '../../engine/zones'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import { canBeHot, type DrawnPoint, type OptionWhen, type Play, type Position } from '../../types/play'
 import { useLibrary } from '../../store/library'
@@ -46,6 +50,9 @@ type PlayerPanelProps = {
   onTab: (tab: Tab) => void
   drawing: boolean
   onDraw: () => void
+  // Tracing the edge of the zone.
+  outlining: boolean
+  onOutline: () => void
   // `sameStep` keeps typing a word to one undo.
   onChange: (player: DraftPlayer, sameStep?: boolean) => void
   onChangeAll: (players: DraftPlayer[]) => void
@@ -61,7 +68,7 @@ type PlayerPanelProps = {
 
 // Everything one player does: his assignment, motion before the snap, and an option.
 export function PlayerPanel({
-  player, draft, play, tab, onTab, drawing, onDraw, onChange, onChangeAll, onHot, onCarries, onMatch, onDelete, onDone, onNext,
+  player, draft, play, tab, onTab, drawing, onDraw, outlining, onOutline, onChange, onChangeAll, onHot, onCarries, onMatch, onDelete, onDone, onNext,
 }: PlayerPanelProps) {
   const { players, fieldWidth, teamSize } = draft
   const { side, group, motion, option } = player
@@ -125,6 +132,58 @@ export function PlayerPanel({
     )
   }
 
+  const zone = drawn && zonesOf(play).find(({ playerId }) => playerId === player.id)
+
+  // Where the zone is: one with a name, or any shape drawn by hand.
+  function renderZone() {
+    const isDrawn = player.area !== undefined
+    const size = (wide: number, tall: number) => zone && onChange(resize(player, zone, wide, tall, fieldWidth))
+    return (
+      <>
+        <div>
+          <h3 className={styles.heading}>
+            Zone <span>{zone?.name}</span>
+          </h3>
+          <div className={styles.row}>
+            <button type="button" className={`${ui.button} ${styles.toggle}`} aria-pressed={outlining} onClick={onOutline}>
+              <Lasso size={17} aria-hidden /> {isDrawn ? 'Draw it again' : 'Draw my own'}
+            </button>
+            {isDrawn && (
+              <button type="button" className={ui.button} onClick={() => onChange({ ...player, area: undefined, zoneName: undefined })}>
+                Back to an oval
+              </button>
+            )}
+          </div>
+        </div>
+        <div role="group" aria-label="Zone size">
+          <h3 className={styles.heading}>Size</h3>
+          <div className={styles.sizes}>
+            <button type="button" className={ui.button} onClick={() => size(1.15, 1.15)}>Bigger</button>
+            <button type="button" className={ui.button} onClick={() => size(1 / 1.15, 1 / 1.15)}>Smaller</button>
+            <button type="button" className={ui.button} onClick={() => size(1.15, 1)}>Wider</button>
+            <button type="button" className={ui.button} onClick={() => size(1, 1.15)}>Taller</button>
+          </div>
+        </div>
+        {(['Underneath', 'Deep'] as const).map((row) => (
+          <div key={row} role="group" aria-label={row}>
+            <h3 className={styles.heading}>{row}</h3>
+            <div className={styles.places}>
+              {LANDMARKS.filter((landmark) => landmark.row === row).map((landmark) => (
+                <button key={landmark.id} type="button" className={styles.placeTile} aria-pressed={hasLandmark(player, landmark, fieldWidth)} onClick={() => onChange(sendTo(player, landmark, fieldWidth))}>
+                  {landmark.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <label className={styles.field}>
+          Zone name
+          <input className={styles.input} maxLength={16} placeholder={zone?.name} value={player.zoneName ?? ''} onFocus={startTyping} onChange={(event) => type({ zoneName: event.target.value || undefined })} />
+        </label>
+      </>
+    )
+  }
+
   const others = players.filter((other) => other.motion && other.id !== player.id)
 
   // A run gives him the ball, and takes it from whoever had it.
@@ -132,10 +191,12 @@ export function PlayerPanel({
     // Rounded cuts stay rounded on the next route picked.
     const points = isRound(tab === 'option' ? asOption(player) : player) ? setRound(preset, true) : preset
     if (tab === 'option') return onChange(fromOption(player, { ...player, points, pathType }))
+    const handles = isInvolved(players, player.id)
     onChangeAll(
       players.map((other) =>
-        other.id === player.id ? { ...player, points, pathType, carries: isRun }
-        : isRun && other.carries ? { ...other, carries: false }
+        // Already part of how the ball gets around, a new path doesn't change that.
+        other.id === player.id ? { ...player, points, pathType, carries: isRun && !handles ? true : handles ? player.carries : false }
+        : isRun && !handles ? { ...other, carries: false, gets: undefined, decide: undefined }
         : other,
       ),
     )
@@ -309,19 +370,20 @@ export function PlayerPanel({
               <>
                 <Setting name="Job">
                   {(['rush', 'man', 'zone'] as const).map((job) => (
-                    <button key={job} type="button" aria-pressed={player.job === job} onClick={() => onChange(giveJob(player, job, fieldWidth))}>
+                    <button key={job} type="button" className={styles.side} aria-pressed={player.job === job} onClick={() => onChange(giveJob(player, job, fieldWidth))}>
                       {job}
                     </button>
                   ))}
                 </Setting>
                 {renderMatch()}
+                {player.job === 'zone' && renderZone()}
                 {renderDraw(player)}
                 {renderCurves(player)}
               </>
             )}
             {isOffense && renderMatch()}
             {isOffense && renderPicker(player)}
-            {isOffense && canGetPass(player, teamSize) && !players.some(({ carries }) => carries) && (
+            {isOffense && canGetPass(player, teamSize) && !players.some(({ carries }) => carries) && holderOf(players)?.id !== player.id && (
               <div>
                 <button
                   type="button"
@@ -377,7 +439,7 @@ export function PlayerPanel({
             )}
             <Setting name="Speed">
               {(['slow', 'normal', 'fast'] as const).map((speed) => (
-                <button key={speed} type="button" aria-pressed={player.speed === speed} onClick={() => onChange({ ...player, speed })}>
+                <button key={speed} type="button" className={styles.side} aria-pressed={player.speed === speed} onClick={() => onChange({ ...player, speed })}>
                   {speed}
                 </button>
               ))}

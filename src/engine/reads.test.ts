@@ -7,7 +7,7 @@ import { playSchema } from '../types/play'
 import { conceptsFor, runConcept } from './concepts'
 import { draftToPlay, newDraft, playToDraft } from './draft'
 import { explain } from './explain'
-import { describeOutcome, FAST_RUSH, matchUp, rehearse, throwAlone } from './matchup'
+import { describeOutcome, FAST_RUSH, matchUp, rehearse, runAlone } from './matchup'
 import { canGetPass, isQuick, passOrder, pickHot, pickTarget, quickest, setOrder, targetOf } from './reads'
 
 const eleven = { teamSize: 11, fieldWidth: 53.3 }
@@ -155,17 +155,17 @@ test('a pass meant for the back is a pass, even when nobody else runs a route', 
   const back = called.find(({ group }) => group === 'RB')!
   const route = { ...back, pathType: 'route' as const, points: [{ x: back.start.x + 6, y: back.start.y + 1 }, { x: back.start.x + 10, y: 3 }] }
   const alone = called.map((player) => (player.id === back.id ? route : ['WR', 'TE'].includes(player.group) ? { ...player, points: [] } : player))
-  expect(throwAlone(playOf(pickTarget(alone, back.id)))?.pass?.receiver.id).toBe(back.id)
+  expect(runAlone(playOf(pickTarget(alone, back.id)))?.pass?.receiver.id).toBe(back.id)
 })
 
 test('the ball flies with nobody on defense, but only when someone is picked', () => {
   for (const { id } of receivers) {
-    const run = throwAlone(playOf(pickTarget(called, id)))
+    const run = runAlone(playOf(pickTarget(called, id)))
     expect(run?.pass?.receiver.id).toBe(id)
     expect(run?.pass?.isMissed).toBeUndefined()
     expect(run?.ball).toBeDefined()
   }
-  expect(throwAlone(playOf(called))).toBeUndefined()
+  expect(runAlone(playOf(called))).toBeUndefined()
 })
 
 test('the words tell the quarterback who it goes to', () => {

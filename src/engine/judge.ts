@@ -59,7 +59,7 @@ function changesTo(draft: Draft): Change[] {
   const { players, fieldWidth } = draft
   if (draft.category === 'defense') {
     return [
-      ...coveragesFor(players).map((call) => ({ who: 'coverage', title: `Play ${call.name}`, about: call.about, players: runCoverage(players, call, fieldWidth) })),
+      ...coveragesFor(players, fieldWidth).map((call) => ({ who: 'coverage', title: `Play ${call.name}`, about: call.about, players: runCoverage(players, call, fieldWidth) })),
       ...pressuresFor(players, fieldWidth).map((call) => ({ who: 'blitz', title: call.name, about: call.about, players: runPressure(players, call, fieldWidth) })),
     ]
   }

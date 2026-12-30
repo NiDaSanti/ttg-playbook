@@ -10,7 +10,7 @@ import { SectionTabs } from '../../components/SectionTabs/SectionTabs'
 import ui from '../../components/ui/ui.module.css'
 import { bookOf, playsFor } from '../../data/book'
 import { draftToPlay } from '../../engine/draft'
-import { describeOutcome, matchUp, type Outcome } from '../../engine/matchup'
+import { describeOutcome, matchUp, runSpecial, type Outcome } from '../../engine/matchup'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import type { Play, Player } from '../../types/play'
@@ -44,7 +44,8 @@ export function PlayPage() {
   }, [current, ownPlays, teamSize, format])
   const opponent = opponents.find((option) => option.id === params.get('vs'))
   const matchup = useMemo(
-    () => (current && opponent ? matchUp(current, opponent) : undefined),
+    // Special teams plays come with the other team already on the field.
+    () => (current?.category === 'special-teams' ? runSpecial(current) : current && opponent ? matchUp(current, opponent) : undefined),
     [current, opponent],
   )
 
@@ -164,7 +165,7 @@ export function PlayPage() {
               key={opponent?.id}
               play={play}
               matchup={matchup}
-              result={matchup?.outcome && opponent && <Result play={play} opponent={opponent} outcome={matchup.outcome} optioned={matchup.optioned} />}
+              result={matchup?.outcome && (opponent || play.category === 'special-teams') && <Result play={play} opponent={opponent ?? play} outcome={matchup.outcome} optioned={matchup.optioned} />}
               startsPlaying={picked === true && opponent !== undefined}
               picker={
                 opponents.length > 0 && (

@@ -1,11 +1,14 @@
 import type { DefenderJob, Draft, DraftPlayer, Speed } from '../types/draft'
 import type { Category, DrawnPoint, Group, PathPoint, Play, Player, Position, Side, Takes } from '../types/play'
 import type { League } from '../types/league'
+import { isInside } from './areas'
+import { clamp } from './blend'
 import { FIELD_WIDTH } from './coords'
 import { bendOf, curvedPath, isCurved, setBend } from './curve'
 import { DEFAULT_LEAGUE, SMALL_TEAM } from './league'
 import { rushesByPath } from './matchup'
 import { motionPath, pathLength, waitOf } from './motion'
+import { decideOf, holderOf, stepsOf } from './moves'
 import { targetOf } from './reads'
 import { describe } from './pairs'
 import type { Zone } from './zones'
@@ -188,6 +191,7 @@ export function flipPlayers(players: DraftPlayer[], fieldWidth = FIELD_WIDTH): D
     start: flip(player.start),
     points: mapPoints(player.points, turn),
     zone: player.zone && flip(player.zone),
+    area: player.area?.map(turn),
     motion: player.motion && flip(player.motion),
     takes: player.takes && { ...player.takes, across: 1 - player.takes.across },
     option: player.option && { ...player.option, points: mapPoints(player.option.points, turn) },
@@ -223,9 +227,19 @@ export function mirrorTo(player: DraftPlayer, mate: DraftPlayer, fieldWidth = FI
 }
 
 // The middle of a zone stays past the line, on the field.
-export function moveZone(player: DraftPlayer, to: Position): DraftPlayer {
-  return { ...player, zone: { x: to.x, y: Math.max(1, to.y) } }
+export function moveZone(player: DraftPlayer, to: Position, fieldWidth = FIELD_WIDTH): DraftPlayer {
+  const zone = { x: to.x, y: Math.max(1, to.y) }
+  if (!player.area) return { ...player, zone }
+  // A drawn outline comes along whole, so it stops when any edge gets to the end of the field.
+  const from = player.zone ?? player.start
+  const [xs, ys] = [player.area.map(({ x }) => x), player.area.map(({ y }) => y)]
+  const dx = clamp(zone.x - from.x, -Math.min(...xs), fieldWidth - Math.max(...xs))
+  const dy = clamp(zone.y - from.y, -Math.min(...ys), FRONT_LIMIT - Math.max(...ys))
+  const move = ({ x, y }: Position) => ({ x: round(x + dx), y: round(y + dy) })
+  return { ...player, zone: move(from), area: player.area.map(move) }
 }
+
+const round = (value: number) => Math.round(value * 100) / 100
 
 // Gives a defender a job. A new zone starts just in front of where he lines up.
 export function giveJob(player: DraftPlayer, job: DefenderJob, fieldWidth = FIELD_WIDTH): DraftPlayer {
@@ -333,7 +347,7 @@ export function findZone(
   at: Position,
 ): Target | null {
   const hit = zones
-    .filter(({ center, rx, ry }) => Math.hypot((at.x - center.x) / rx, (at.y - center.y) / ry) <= 1)
+    .filter(({ center, rx, ry, outline }) => outline ? isInside(outline, at) : Math.hypot((at.x - center.x) / rx, (at.y - center.y) / ry) <= 1)
     .sort(
       (a, b) =>
         Number(b.playerId === selectedId) - Number(a.playerId === selectedId) ||
@@ -419,6 +433,13 @@ export function draftToPlay(draft: Draft): Play {
   // Read again each time, since the other player can be moved or given another letter.
   // With the throw picked, there's nothing left to read. The order is kept in the draft.
   const target = targetOf(players, teamSize)
+  const steps = stepsOf(players)
+  const holder = holderOf(players)
+  // Whoever ends up with it runs, if there's nobody to throw to.
+  const carrier = players.find((player) => player.carries && player.side === 'offense') ?? (holder?.group === 'QB' || target ? undefined : holder)
+  const decide = decideOf(players)
+  // A plain handoff needs nothing more said.
+  const isPlain = steps.length === 1 && steps[0].how === 'hand' && steps[0].player === carrier
   const matched = (player: DraftPlayer): Takes | undefined => {
     const takes = takesOf(player)
     const target = players.find((other) => other.id === takes?.id)
@@ -437,7 +458,10 @@ export function draftToPlay(draft: Draft): Play {
     hotReceiver: target ? undefined : players.find((player) => player.hot)?.id,
     passTo: target?.id,
     reads: target ? [target.id] : readsFrom(players),
-    ballCarrier: players.find((player) => player.carries && player.side === 'offense')?.id,
+    ballCarrier: carrier?.id,
+    moves: steps.length > 0 && !isPlain ? steps.map(({ player, how }) => ({ to: player.id, how })) : undefined,
+    decide: decide?.then === 'throw' && !target ? undefined : decide,
+    ...(draft.kick && { kick: draft.kick }),
     rushers: hasJobs ? players.filter(rushes).map((player) => player.id) : undefined,
     players: players.map((player) => ({
       id: player.id,
@@ -447,6 +471,9 @@ export function draftToPlay(draft: Draft): Play {
       pathType: player.pathType,
       covers: player.job === 'man' ? 'man' : player.job === 'zone' ? player.zone : undefined,
       job: player.note?.trim() || undefined,
+      ...(player.job === 'zone' && player.area && { area: player.area }),
+      ...(player.job === 'zone' && player.zoneName?.trim() && { zoneName: player.zoneName.trim() }),
+      ...(player.pushes && { pushes: true }),
       takes: matched(player),
       start: player.start,
       motion: timedMotion(player),
@@ -491,11 +518,11 @@ function timedMotion({ motion, start }: DraftPlayer): Player['motion'] {
 }
 
 // A defender's job in the editor's terms.
-export function defenderJob(player: Player, play: Play): Pick<DraftPlayer, 'job' | 'zone'> {
+export function defenderJob(player: Player, play: Play): Pick<DraftPlayer, 'job' | 'zone' | 'area' | 'zoneName'> {
   if (player.side !== 'defense') return {}
   if (play.rushers?.includes(player.id)) return { job: 'rush' }
   if (player.covers === 'man') return { job: 'man' }
-  return player.covers ? { job: 'zone', zone: player.covers } : {}
+  return player.covers ? { job: 'zone', zone: player.covers, ...(player.area && { area: player.area }), ...(player.zoneName && { zoneName: player.zoneName }) } : {}
 }
 
 function speedOf({ path }: Player): Speed {
@@ -514,9 +541,20 @@ function motionOf({ motion, start }: Player): DraftPlayer['motion'] {
   return { x, y, fast: pace > (MOTION_SPEED.jog + MOTION_SPEED.fast) / 2 }
 }
 
-// A drawing that starts as a copy of a play. Only the side being taught comes along.
+// The team a play is for. On special teams that can be the one getting the kick.
+export const taughtSide = ({ category, kick }: Pick<Play, 'category' | 'kick'>): Side => (category === 'special-teams' ? (kick?.side ?? 'offense') : category)
+
+// A drawing that starts as a copy of a play. Only the side being taught comes along, except on
+// special teams, where both do.
 export function playToDraft(play: Play, id: string): Draft {
-  const side: Side = play.category === 'defense' ? 'defense' : 'offense'
+  const isSpecial = play.category === 'special-teams'
+  const side = taughtSide(play)
+  const copied = play.players.filter((player) => isSpecial || player.side === side)
+  // Everyone gets a new id, in the same order.
+  const idNow = (old?: string) => {
+    const at = copied.findIndex((player) => player.id === old)
+    return at < 0 ? undefined : `p${at + 1}`
+  }
   return {
     ...newDraft(id, undefined, play.category),
     teamSize: play.teamSize ?? DEFAULT_LEAGUE.playersPerSide,
@@ -525,10 +563,10 @@ export function playToDraft(play: Play, id: string): Draft {
     description: (play.description ?? '').slice(0, 240),
     ...(play.goodOn && { goodOn: play.goodOn }),
     ...(play.notes && { notes: play.notes }),
+    ...(play.kick && { kick: { ...play.kick, by: idNow(play.kick.by), returner: idNow(play.kick.returner) } }),
     players: addLineUp(
       [],
-      play.players
-        .filter((player) => player.side === side)
+      copied
         .map((player) => ({
           label: player.label,
           group: player.group,
@@ -539,12 +577,15 @@ export function playToDraft(play: Play, id: string): Draft {
           speed: speedOf(player),
           ...(waitOf(player) > 0 && player.drawn && { wait: waitOf(player) }),
           hot: player.id === play.hotReceiver,
+          ...(player.pushes && { pushes: true }),
           ...(player.id === play.passTo && { target: true }),
           ...(play.reads?.includes(player.id) && { read: play.reads.indexOf(player.id) + 1 }),
           ...(player.motion && { motion: motionOf(player) }),
           // Only one side comes along, so it's who they were like that's kept.
-          ...(player.takes && { takes: { ...player.takes, id: undefined } }),
+          ...(player.takes && { takes: { ...player.takes, id: isSpecial ? idNow(player.takes.id) : undefined } }),
           ...(player.id === play.ballCarrier && { carries: true }),
+          ...(play.moves?.some(({ to }) => to === player.id) && { gets: play.moves.flatMap(({ to, how }, i) => (to === player.id ? [{ order: i + 1, how }] : [])) }),
+          ...(player.group === 'QB' && play.decide && { decide: play.decide }),
           ...defenderJob(player, play),
         })),
     ),

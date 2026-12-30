@@ -1,7 +1,11 @@
 import { coverCost, describe, findMatches, pairUp } from './pairs'
-import { canBeHot, type Play, type Player, type Position } from '../types/play'
+import { canBeHot, type Kick, type Play, type Player, type Position } from '../types/play'
+import { holdInside, isInside } from './areas'
 import { FIELD_WIDTH } from './coords'
+import { runDecision, whyOf, type Decision } from './decide'
+import { exchangesOf, handoffTime, holderAt, type Exchange } from './handling'
 import { jobOf } from './jobs'
+import { describeKick, runKick } from './kicks'
 import { passSet } from './line'
 import { pathLength, playDuration, positionAt, stopPlayersAt } from './motion'
 import { runOptions } from './options'
@@ -11,18 +15,29 @@ import { ORDINALS } from './reads'
 // The defense lines up to it, covers, rushes, gets blocked and chases the ball.
 // It's a picture of how the two fit together, not a prediction.
 
-export type Outcome =
+// `why` is what the quarterback saw, when the play has him decide.
+export type Outcome = { why?: string } & (
   // `isHot` when the rush forced it. `read` is 1 for the first one the quarterback looks at.
   | { type: 'open'; receiver: Player; yards: number; space: number; isHot?: boolean; read?: number; isPicked?: boolean }
   // `hot` was thrown to because of the rush, with a defender right there.
   // `picked` was thrown to because the coach said so.
   | { type: 'covered'; hot?: Player; picked?: Player }
-  | { type: 'sack'; time: number }
-  | { type: 'run'; carrier: Player; yards: number; tackled: boolean }
+  // `holder` is who had it, if it wasn't the quarterback.
+  | { type: 'sack'; time: number; holder?: Player }
+  // `isPush` when teammates push from behind, which only has to get a yard or two.
+  | { type: 'run'; carrier: Player; yards: number; tackled: boolean; isPush?: boolean }
+  // Special teams. `back` is how far it's run back, and `who` is whoever ends up with it, or blocks it.
+  | { type: 'kick'; kick: Kick['type']; yards: number; result: 'returned' | 'caught' | 'blocked' | 'good' | 'loose'; who?: Player; back?: number; isStopped?: boolean; seconds?: number }
   // The defense was drawn to stop exactly this play.
   | { type: 'stopped' }
+)
 
-export type Ball = { start: Position; path: Player['path'] }
+// `moves` is every time it changes hands, or looks like it does, by player id.
+export type Ball = {
+  start: Position
+  path: Player['path']
+  moves?: { from: string; to: string; how: Exchange['how']; time: number; arrives: number }[]
+}
 
 export type Matchup = {
   // Both teams on one field. The opponent's ids are changed so none are shared.
@@ -37,7 +52,19 @@ export type Matchup = {
 
 // `to` is where it's caught, and `space` how far the nearest defender is from it.
 // `isMissed` when a defender is close enough to knock it down.
-export type Pass = { time: number; arrives: number; receiver: Player; space: number; to: Position; isHot?: boolean; read?: number; isMissed?: boolean; isPicked?: boolean }
+// `kick` is set when it's kicked, not thrown, and says where from. If nobody gets it, that's `isMissed`, and the receiver is the kicker.
+export type Pass = {
+  time: number
+  arrives: number
+  receiver: Player
+  space: number
+  to: Position
+  isHot?: boolean
+  read?: number
+  isMissed?: boolean
+  isPicked?: boolean
+  kick?: { from: Position; snap?: number; type: Kick['type']; isBlocked: boolean }
+}
 
 // A play run with nobody throwing, so any throw can be tried and judged.
 export type Rehearsal = {
@@ -70,6 +97,11 @@ const FIRST_STEPS = 0.6
 // A play-action fake holds linebackers for this long.
 const FAKE = 0.8
 const CONTACT = 1.25
+// A shove from behind keeps the pile moving this much longer for each one pushing, in seconds.
+const SHOVE = 0.25
+// How close behind the runner they have to be, and how far past the line it still works.
+const PUSH_REACH = 3.2
+const PUSH_DEPTH = 3
 // How close two linemen stand.
 const SHOULDERS = 1.6
 const TACKLE = 1
@@ -118,7 +150,7 @@ function steer(mover: Mover, goal: Position, speed: number) {
 // one back has a path and everyone else blocks, that's a run.
 function carrierOf(play: Play, offense: Player[]): Player | undefined {
   if (play.ballCarrier) return offense.find(({ id }) => id === play.ballCarrier)
-  if (play.kind || play.passTo) return undefined
+  if (play.kind || play.passTo || play.moves) return undefined
   const running = offense.filter(
     ({ group, pathType, path }) => group !== 'QB' && pathType !== 'block' && path.length > 0,
   )
@@ -191,6 +223,10 @@ type Scene = {
   marks: Map<Player, Player>
   carrier?: Player
   quarterback?: Player
+  // Who throws it, if anyone does. Not always the quarterback.
+  passer?: Player
+  exchanges: Exchange[]
+  decision?: Decision
 }
 
 type Frame = { time: number; defense: Position[] }
@@ -201,31 +237,33 @@ type Take = {
   // When a defender got to the quarterback or the runner.
   sack?: number
   tackle?: number
+  // Who had it when he was tackled on a run.
+  down?: Player
   end: number
-}
-
-// When the runner gets the ball: when he and the quarterback are closest.
-function handoffTime(carrier: Player, quarterback: Player | undefined): number {
-  if (!quarterback) return 0
-  let best = { time: 0, d: Infinity }
-  for (let time = 0; time <= 1.5; time += STEP) {
-    const d = gap(positionAt(carrier, time), positionAt(quarterback, time))
-    if (d < best.d - 0.01) best = { time, d }
-  }
-  return best.time
 }
 
 // Everyone plays it out. A rehearsal keeps going after a sack, so a throw in the air at
 // the time can still be judged.
 function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
-  const { offense, defenders, offensePlay, defensePlay, receivers, targets, marks, carrier, quarterback } = scene
-  const isFake = offensePlay.kind === 'play-action'
+  const { offense, defenders, offensePlay, defensePlay, receivers, targets, marks, carrier, quarterback, exchanges, decision } = scene
+  const isTricky = exchanges.length > 0
+  const isFake = offensePlay.kind === 'play-action' || (isTricky && !carrier)
+  // It looks like a run until the last time it changes hands.
+  const fooled = isTricky ? Math.max(FAKE, exchanges.at(-1)!.arrives + 0.35) : FAKE
+  const hasIt = (time: number) => (isTricky ? holderAt(exchanges, quarterback, time) : (carrier ?? quarterback))
+  // Who a defender thinks has it. He sees things a moment late, and falls for a fake.
+  const seems = (time: number, late: number, belief: number) => {
+    const fake = exchanges.findLast((one) => one.how === 'fake' && time - late >= one.time && time < one.time + belief)
+    return fake?.to ?? hasIt(time - late)
+  }
   const middle = (offensePlay.fieldWidth ?? FIELD_WIDTH) / 2
   const movers = new Map<Player, Mover>([...offense, ...defenders].map((player) => [player, moverOf(player)]))
   const mover = (player: Player) => movers.get(player)!
   const defense = defenders.map(mover)
   const rushers = new Set(defenders.filter((player) => isRusher(player, defensePlay)))
-  const handoff = carrier ? handoffTime(carrier, quarterback) : Infinity
+  const handoff = isTricky ? exchanges[0].time : carrier ? handoffTime(carrier, quarterback) : Infinity
+  // The one being watched is left alone on purpose.
+  const key = decision && defenders.find(({ id }) => id === decision.key.id)
 
   // Linemen block, and so does anyone drawn blocking.
   const line = offense.filter(({ group }) => group === 'OL')
@@ -239,7 +277,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
     ),
   )
   const post = (player: Player) => (carrier ? (player.path.at(-1) ?? player.start) : player.start)
-  const blockable = carrier ? defenders : defenders.filter((player) => rushers.has(player))
+  const blockable = (carrier ? defenders : defenders.filter((player) => rushers.has(player))).filter((player) => player !== key || decision?.does === 'throw')
   // What the coach picked comes first. In pass protection it only counts if they rush.
   const picked = [...marks].filter(([blocker, defender]) => blockers.includes(blocker) && blockable.includes(defender))
   const isPicked = new Set(picked.flat())
@@ -259,6 +297,9 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
   for (const [blocker, defender] of picked) blocks.set(blocker, defender)
   const blockersOf = (defender: Player) => [...blocks].flatMap(([blocker, other]) => (other === defender ? [blocker] : []))
   const holdOf = (defender: Player) => HOLD * (blockersOf(defender).length > 1 ? DOUBLE : 1)
+  // When a run turns around, everyone is leaning the wrong way: blocks last until it does, and
+  // it takes longer to see.
+  const turned = carrier && exchanges.filter(({ how }) => how !== 'fake').length > 1 ? exchanges.at(-1)!.arrives : 0
   const contact = new Map<Player, number>()
 
   // A rehearsal goes on long enough for a late throw to come down.
@@ -267,7 +308,11 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
   const frames: Frame[] = [{ time: 0, defense: defense.map(({ at }) => at) }]
   let sack: number | undefined
   let tackle: number | undefined
+  let down: Player | undefined
   let end = last
+  // When a runner being pushed was first grabbed.
+  let grabbed: number | undefined
+  const pushers = carrier ? offense.filter(({ pushes }) => pushes) : []
 
   for (let step = 1; step * STEP <= last + 0.001; step++) {
     const time = step * STEP
@@ -279,7 +324,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       if (carrier && blockers.includes(player) && pulls(player) && !(defender && contact.has(defender))) {
         // A lead blocker takes the first free defender in his way.
         const free = defenders
-          .filter((other) => blockersOf(other).length === 0 && gap(spot(other), me.at) < 3.2)
+          .filter((other) => other !== key && blockersOf(other).length === 0 && gap(spot(other), me.at) < 3.2)
           .sort((a, b) => gap(spot(a), me.at) - gap(spot(b), me.at))[0]
         if (free) {
           defender = free
@@ -291,18 +336,19 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       const done = time >= (player.path.at(-1)?.time ?? 0.15)
       if (defender && (contact.has(defender) || done || (carrier && (isNear || !pulls(player))))) {
         // Stay between the defender and whoever has the ball.
-        const guard = carrier ?? quarterback
+        const guard = isTricky ? hasIt(time) : (carrier ?? quarterback)
         const goal = guard ? toward(spot(defender), spot(guard), 0.95) : spot(defender)
         const held = contact.get(defender)
         // Pass blockers give ground, but never chase upfield.
         const lowest = carrier ? goal : { x: goal.x, y: Math.min(goal.y, Math.max(player.start.y, -0.2)) }
-        if (held === undefined || time - held < holdOf(defender) || !carrier) steer(me, lowest, BLOCKER_SPEED)
+        if (held === undefined || time - Math.max(held, turned) < holdOf(defender) || !carrier) steer(me, lowest, BLOCKER_SPEED)
       } else me.at = me.track.length > 1 && gap(me.at, drawn) > 0.6 ? toward(me.at, drawn, 8 * STEP) : drawn
     }
 
     spread(blockers.filter(({ group }) => group === 'OL').map(mover))
 
-    const hasBall = carrier && time >= handoff ? carrier : undefined
+    const hasBall = carrier && time >= handoff ? hasIt(time) : undefined
+    const passing = carrier ? undefined : hasIt(time)
     const isThrown = thrown && time >= thrown.time + READ_THROW
 
     for (const player of defenders) {
@@ -313,26 +359,33 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       let goal = me.at
       let speed = top
 
-      if (carrier && (time > handoff + READ_RUN[group] - 0.3 || rushes) && time > READ_RUN[group] * (rushes ? 0.4 : 1)) {
+      const prey = isTricky ? (seems(time, (rushes ? 0.15 : READ_RUN[group] * 0.8) + (time > turned && turned > 0 ? 0.35 : 0), player === key ? 1.2 : group === 'DL' ? 0.55 : FAKE) ?? carrier) : carrier
+      if (player === key && !decision?.goes && time < handoff + 0.9) {
+        // He stays put to stop the quarterback, and that's what lets the back go.
+        goal = { x: me.at.x, y: rushes ? Math.max(0.3, me.at.y - 1) : player.start.y }
+        speed = top * 0.4
+      } else if (player === key && !carrier && !rushes && time > 0.25 && time < fooled) {
+        goal = spot(exchanges[0].to)
+      } else if (carrier && prey && (time > handoff + READ_RUN[group] - 0.3 || rushes) && time > READ_RUN[group] * (rushes ? 0.4 : 1)) {
         // Run: get to where the runner is going.
-        const lead = Math.min(0.7, gap(me.at, spot(carrier)) / 14)
-        const heading = velocityOf(carrier, time)
-        const ahead = { x: spot(carrier).x + heading.x * lead, y: spot(carrier).y + heading.y * lead }
+        const lead = Math.min(0.7, gap(me.at, spot(prey)) / 14)
+        const heading = velocityOf(prey, time)
+        const ahead = { x: spot(prey).x + heading.x * lead, y: spot(prey).y + heading.y * lead }
         // The last man stays in front instead of running past.
         const isLast = !rushes && player.start.y >= DEEP
-        goal = isLast && spot(carrier).y < me.at.y - 4 ? { x: ahead.x, y: Math.max(6, me.at.y - 3) } : ahead
+        goal = isLast && spot(prey).y < me.at.y - 4 ? { x: ahead.x, y: Math.max(6, me.at.y - 3) } : ahead
         if (isLast) speed = top * 0.8
         // Linebackers wait to see where it's going.
-        else if (!rushes && spot(carrier).y < -1) speed = top * 0.65
+        else if (!rushes && spot(prey).y < -1) speed = top * 0.65
       } else if (isThrown && !rushes) {
         goal = gap(me.at, thrown.to) < 14 ? (time < thrown.arrives ? thrown.to : spot(thrown.receiver)) : me.at
       } else if (rushes) {
         // A slant or a twist comes first, then everyone goes for the quarterback.
         if (time < FIRST_STEPS && !defensePlay.beats && player.group === 'DL' && pathLength(player.path) > 1) goal = positionAt(player, time + 0.25)
-        else if (time > 0.15 && quarterback) goal = spot(quarterback)
+        else if (time > 0.15 && quarterback) goal = spot((isTricky && seems(time, 0.15, 0.4)) || quarterback)
       } else {
         const target = targets.get(player)
-        const bites = isFake && time < FAKE && (group === 'LB' || (player.start.y < 12 && Math.abs(player.start.x - middle) < 12))
+        const bites = isFake && time < fooled && (group === 'LB' || (player.start.y < 12 && Math.abs(player.start.x - middle) < 12))
         if (bites && (!target || target.group === 'RB')) {
           goal = { x: me.at.x + (middle - me.at.x) * 0.2, y: Math.max(1.5, player.start.y - 2.5) }
           speed = 3.5
@@ -344,7 +397,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
 
       if (!contact.has(player) && blockersOf(player).some((blocker) => gap(me.at, spot(blocker)) < CONTACT)) contact.set(player, time)
       const since = contact.get(player)
-      const isHeld = since !== undefined && (!carrier || time - since < holdOf(player))
+      const isHeld = since !== undefined && (!carrier || time - Math.max(since, turned) < holdOf(player))
       if (isHeld) {
         me.velocity = { x: me.velocity.x * 0.7, y: me.velocity.y * 0.7 }
         speed = 0.7
@@ -352,8 +405,12 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       steer(me, goal, speed)
 
       if (!isHeld) {
-        if (hasBall && tackle === undefined && gap(me.at, spot(hasBall)) < TACKLE) tackle = time
-        if (rushes && !carrier && quarterback && sack === undefined && gap(me.at, spot(quarterback)) < TACKLE + 0.2) sack = time
+        if (hasBall && tackle === undefined && gap(me.at, spot(hasBall)) < TACKLE) {
+          const helping = spot(hasBall).y < PUSH_DEPTH ? pushers.filter((other) => other !== hasBall && gap(spot(other), spot(hasBall)) < PUSH_REACH).length : 0
+          grabbed ??= time
+          if (time - grabbed >= helping * SHOVE) [tackle, down] = [time, hasBall]
+        }
+        if (rushes && passing && sack === undefined && gap(me.at, spot(passing)) < TACKLE + 0.2) [sack, down] = [time, passing]
         if (thrown && !thrown.isMissed && time > thrown.arrives + 0.1 && tackle === undefined && gap(me.at, spot(thrown.receiver)) < TACKLE) tackle = time
       }
     }
@@ -375,7 +432,7 @@ function act(scene: Scene, thrown?: Pass, isRehearsal = false): Take {
       break
     }
   }
-  return { movers, frames, sack, tackle, end }
+  return { movers, frames, sack, tackle, down, end }
 }
 
 // Linemen stand side by side, not on top of each other.
@@ -397,6 +454,12 @@ function shadow(me: Mover, target: Player, time: number): Position {
   const at = positionAt(target, time)
   const heading = velocityOf(target, time - 0.15)
   const cushion = me.at.y - at.y
+  // A back starts behind the line. Come up and meet him where he's headed, and stay on top of
+  // him once he turns upfield.
+  if (at.y < 1 && target.group === 'RB') {
+    const side = { x: at.x + heading.x * 0.45, y: Math.max(at.y + 1.5, Math.min(me.at.y, 1.5)) }
+    return heading.y > 4 ? { x: at.x + heading.x * 0.3, y: Math.max(side.y, 3) } : side
+  }
   if (heading.y > 3 && cushion > 2.5) {
     return { x: at.x, y: cushion > 4.5 ? me.at.y : me.at.y + 0.7 }
   }
@@ -408,16 +471,23 @@ function zoneSpot(player: Player, me: Mover, receivers: Player[], time: number):
   const middle =
     typeof player.covers === 'object' ? player.covers : (player.path.at(-1) ?? player.start)
   const isDeep = middle.y >= DEEP
+  const { area } = player
   const reach = isDeep ? 9 : 6
   const near = receivers
     .map((receiver) => {
       const heading = velocityOf(receiver, time - 0.15)
       const at = positionAt(receiver, time)
-      return { at: { x: at.x + heading.x * 0.3, y: at.y + heading.y * 0.3 } }
+      return { at: { x: at.x + heading.x * 0.3, y: at.y + heading.y * 0.3 }, isBack: receiver.group === 'RB' && Math.hypot(heading.x, heading.y) > 2 }
     })
-    .filter(({ at }) => (isDeep ? Math.abs(at.x - middle.x) < reach && at.y > 7 : gap(at, middle) < reach && at.y > -1))
+    // A back coming out is somebody's to pick up, even before he's past the line.
+    .filter(({ at, isBack }) => (area ? isInside(area, at) || gap(holdInside(area, at), at) < 1.5 : isDeep ? Math.abs(at.x - middle.x) < reach && at.y > 7 : isBack && at.y < 1 ? Math.abs(at.x - middle.x) < reach && middle.y < 9 : gap(at, middle) < reach && at.y > -1))
     .sort((a, b) => (isDeep ? b.at.y - a.at.y : gap(a.at, me.at) - gap(b.at, me.at)))[0]
   if (!near) return middle
+  if (area) {
+    // A drawn zone is his to cover, all the way to its edges and no farther.
+    const goal = holdInside(area, { x: middle.x + (near.at.x - middle.x) * 0.85, y: middle.y + (near.at.y - middle.y) * 0.85 })
+    return isDeep ? { x: goal.x, y: Math.max(goal.y, near.at.y + 1.5) } : goal
+  }
   if (isDeep) {
     return { x: middle.x + (near.at.x - middle.x) * 0.75, y: Math.max(middle.y, near.at.y + 2) }
   }
@@ -442,24 +512,32 @@ function spaceFor(from: Position, to: Position, defense: Position[]): number {
 
 // The quarterback's best throw before the rush gets there.
 function findThrow(scene: Scene, take: Take, from = scene.receivers, isHot = false, room = OPEN): Pass | undefined {
-  const { quarterback, offensePlay } = scene
-  if (!quarterback) return undefined
-  const setAt = quarterback.path.at(-1)?.time ?? 0
+  const { passer, offensePlay } = scene
+  if (!passer) return undefined
   // A hot throw doesn't wait for the full drop.
-  const earliest = isHot ? 0.6 : Math.max(0.9, setAt * 0.8)
+  const earliest = isHot ? 0.6 : readyAt(scene, passer)
   const latest = Math.min(take.sack ?? Infinity, playDuration(offensePlay)) - 0.15
   let best: (Pass & { score: number }) | undefined
   for (const receiver of from) {
     if (receiver.path.length === 0) continue
     const done = receiver.path.at(-1)!.time
     for (let time = earliest; time <= latest; time += 0.1) {
-      const { isCatchable, ...pass } = throwTo(scene, take, quarterback, receiver, time)
+      const { isCatchable, ...pass } = throwTo(scene, take, passer, receiver, time)
       if (!isCatchable || pass.arrives > done + 0.4) continue
       const score = pass.score - (time - earliest) * (isHot ? 2 : 0.35)
       if (pass.space >= room && (!best || score > best.score)) best = { ...pass, score }
     }
   }
   return best
+}
+
+// When he can throw: after most of his drop, or once he has the ball and looks up.
+function readyAt({ exchanges, quarterback, decision }: Scene, passer: Player): number {
+  const last = exchanges.at(-1)
+  // A fake he can throw off of right away.
+  if (last && decision) return last.arrives + 0.25
+  const drop = passer === quarterback ? Math.max(0.9, (passer.path.at(-1)?.time ?? 0) * 0.8) : 0
+  return Math.max(drop, last ? last.arrives + 0.4 : 0)
 }
 
 // The first of his reads to come open. If none do, it's whoever else is.
@@ -485,20 +563,24 @@ function throwHot(scene: Scene, take: Take, room = OPEN): Pass | undefined {
 // The throw the coach picked. It goes to him when he's open, or when he's closest to it. Only a
 // sack stops it.
 function throwPicked(scene: Scene, take: Take): Pass | undefined {
-  const { quarterback, offensePlay } = scene
+  const { passer, offensePlay } = scene
   const receiver = scene.receivers.find(({ id }) => id === offensePlay.passTo)
-  if (!quarterback || !receiver || receiver.path.length === 0) return undefined
+  if (!passer || !receiver || receiver.path.length === 0) return undefined
   const latest = Math.min(take.sack ?? Infinity, Math.max(playDuration(offensePlay), 2.5)) - 0.15
   // After his drop, unless the rush won't allow it.
-  const earliest = Math.min(Math.max(0.9, (quarterback.path.at(-1)?.time ?? 0) * 0.8), latest)
+  const ready = readyAt(scene, passer)
+  // Someone else has to have the ball first.
+  if (scene.exchanges.length > 0 && ready > latest) return undefined
+  const earliest = Math.min(ready, latest)
   if (earliest < 0.4) return undefined
   let best: (Pass & { score: number }) | undefined
   for (let time = earliest; time <= latest + 0.001; time += 0.1) {
-    const { isCatchable, ...pass } = throwTo(scene, take, quarterback, receiver, time)
-    if (!isCatchable) continue
+    const { isCatchable, ...pass } = throwTo(scene, take, passer, receiver, time)
+    // Past the line, it's too late to throw.
+    if (!isCatchable || (passer !== scene.quarterback && positionAt(passer, time).y > 0)) continue
     // Open always beats covered. Then a good throw soon, or the most room there is. A back gets
     // time to come out from behind the line.
-    const score = pass.space >= OPEN ? 100 + pass.score + Math.min(0, pass.to.y) * 0.3 - (time - earliest) * 0.35 : pass.space
+    const score = pass.space >= OPEN ? 100 + pass.score - (time - earliest) * 0.35 : pass.space
     if (!best || score > best.score) best = { ...pass, score }
   }
   return best && { ...best, isPicked: true, isMissed: best.space < OPEN || undefined }
@@ -506,19 +588,24 @@ function throwPicked(scene: Scene, take: Take): Pass | undefined {
 
 // One throw, and how good it is. Only the hot receiver is thrown to behind the line, or whoever
 // the coach picked, and that one can be as far back as a running back stands.
-function throwTo({ offensePlay }: Scene, take: Take, quarterback: Player, receiver: Player, time: number) {
+function throwTo({ offensePlay }: Scene, take: Take, passer: Player, receiver: Player, time: number) {
   const deepest = receiver.id === offensePlay.passTo ? -Infinity : receiver.id === offensePlay.hotReceiver ? -4.5 : 0
-  const from = positionAt(quarterback, time)
+  const from = positionAt(passer, time)
   const arrives = time + gap(from, positionAt(receiver, time)) / BALL_SPEED
   const to = positionAt(receiver, arrives)
   const frame = take.frames[Math.min(take.frames.length - 1, Math.round(arrives / STEP))]
   const space = spaceFor(from, to, frame.defense)
-  const score = Math.min(space, 5) + Math.min(12, Math.max(0, to.y)) * 0.12
+  // Room is worth more past the line. Behind it, he still has to get back.
+  const score = Math.min(space, 5) + Math.min(12, to.y) * (to.y < 0 ? 1 : 0.12)
   return { time, arrives, receiver, space, to, score, isCatchable: to.y >= deepest }
 }
 
+const between = (from: Position, to: Position, share: number): Position => ({ x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share })
+// Seconds a fake holds the ball out, each way.
+const SHOW = 0.2
+
 function ballOf(
-  { quarterback, carrier }: Pick<Scene, 'quarterback' | 'carrier'>,
+  { quarterback, carrier, exchanges, passer = quarterback }: Pick<Scene, 'quarterback' | 'carrier' | 'passer' | 'exchanges'>,
   end: number,
   thrown?: Pass,
 ): Ball | undefined {
@@ -529,18 +616,31 @@ function ballOf(
   for (let step = 0; step * STEP <= end + 0.001; step++) {
     const time = step * STEP
     const holder =
-      carrier && time >= handoff ? carrier : thrown && time >= thrown.arrives ? thrown.receiver : quarterback
+      thrown && time >= thrown.arrives ? thrown.receiver
+      : exchanges.length > 0 ? holderAt(exchanges, quarterback, time)!
+      : carrier && time >= handoff ? carrier : quarterback
     // A missed one stays where it came down.
     let at = beside(thrown?.isMissed && time >= thrown.arrives ? thrown.to : positionAt(holder, time))
+    const tossed = exchanges.find((one) => time > one.time && time < one.arrives)
+    const faked = exchanges.find((one) => one.how === 'fake' && Math.abs(time - one.time) < SHOW)
+    if (tossed) {
+      at = between(beside(positionAt(tossed.from, tossed.time)), beside(positionAt(tossed.to, tossed.arrives)), (time - tossed.time) / (tossed.arrives - tossed.time))
+    } else if (faked) {
+      // Out toward him, and back.
+      at = between(at, beside(positionAt(faked.to, time)), 0.6 * (1 - Math.abs(time - faked.time) / SHOW))
+    }
     if (thrown && time > thrown.time && time < thrown.arrives) {
-      const from = beside(positionAt(quarterback, thrown.time))
+      const from = beside(positionAt(passer!, thrown.time))
       const to = beside(thrown.to)
-      const share = (time - thrown.time) / (thrown.arrives - thrown.time)
-      at = { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
+      at = between(from, to, (time - thrown.time) / (thrown.arrives - thrown.time))
     }
     track.push({ ...at, time })
   }
-  return { start: { x: track[0].x, y: track[0].y }, path: simplify(track) }
+  return {
+    start: { x: track[0].x, y: track[0].y },
+    path: simplify(track),
+    ...(exchanges.length > 0 && { moves: exchanges.filter(({ time }) => time < end).map(({ from, to, ...rest }) => ({ ...rest, from: from.id, to: to.id })) }),
+  }
 }
 
 const rename = (player: Player): Player => ({ ...player, id: `vs-${player.id}` })
@@ -549,7 +649,8 @@ const rename = (player: Player): Player => ({ ...player, id: `vs-${player.id}` }
 export function matchUp(taught: Play, opponent: Play): Matchup {
   const isOffense = taught.category === 'offense'
   const [drawnOffense, defensePlay] = isOffense ? [taught, opponent] : [opponent, taught]
-  const { play: offensePlay, taken: optioned } = runOptions(drawnOffense, defensePlay)
+  const { play: chosen, taken: optioned } = runOptions(drawnOffense, defensePlay)
+  const { play: offensePlay, decision } = runDecision(chosen, defensePlay)
   const build = (offensive: Player[], defensive: Player[]): Play => ({
     ...taught,
     fieldWidth: offensePlay.fieldWidth,
@@ -565,32 +666,49 @@ export function matchUp(taught: Play, opponent: Play): Matchup {
     const quarterback = offense.find(({ group }) => group === 'QB')
     const carrier = carrierOf(offensePlay, offense)
     const play = build(stopPlayersAt(offense, defensePlay.stopsAt), drawn)
-    return { play, ball: ballOf({ quarterback, carrier }, playDuration(play)), outcome: { type: 'stopped' } }
+    return { play, ball: ballOf({ quarterback, carrier, exchanges: [] }, playDuration(play)), outcome: { type: 'stopped' } }
   }
 
-  const scene = sceneOf(offensePlay, defensePlay)
+  const scene: Scene = { ...sceneOf(offensePlay, defensePlay), decision }
   const rehearsal = act(scene, undefined, true)
   const thrown = scene.carrier ? undefined
     : offensePlay.passTo ? throwPicked(scene, rehearsal)
     : (followReads(scene, rehearsal) ?? throwHot(scene, rehearsal, 0))
   const take = act(scene, thrown)
   const { offense, defenders } = asPlayed(scene, take)
+  const ball = ballOf(scene, take.end, thrown)
+  // Their ids are changed when they're the other team.
+  const idOf = (id: string) => (isOffense ? id : `vs-${id}`)
+  const outcome = outcomeOf(scene, take, thrown)
+  const back = chosen.players.find(({ id }) => id === chosen.ballCarrier)
+  const why = decision && back && whyOf(decision, scene.quarterback?.label ?? 'Q', back.label)
   return {
     play: build(offense, defenders),
-    ball: ballOf(scene, take.end, thrown),
+    ball: ball?.moves ? { ...ball, moves: ball.moves.map((move) => ({ ...move, from: idOf(move.from), to: idOf(move.to) })) } : ball,
     pass: thrown,
-    outcome: outcomeOf(scene, take, thrown),
+    outcome: outcome && why ? { ...outcome, why } : outcome,
     optioned,
   }
 }
 
-// The throw with nobody on defense, so it can be watched while it's being drawn. Only when the
-// coach has said who it goes to.
-export function throwAlone(play: Play): Matchup | undefined {
-  if (!play.passTo || play.category !== 'offense') return undefined
+// The ball with nobody on defense, so it can be watched while it's being drawn. Only when the
+// coach has said where it goes.
+export function runAlone(play: Play): Matchup | undefined {
+  if (play.category === 'special-teams') return runSpecial(play)
+  if (!(play.passTo || play.moves || play.decide) || play.category !== 'offense') return undefined
   const nobody: Play = { id: 'nobody', version: 1, name: 'Nobody', category: 'defense', players: [], teamSize: play.teamSize, fieldWidth: play.fieldWidth }
   const { play: run, ball, pass } = matchUp({ ...play, players: play.players.filter(({ side }) => side === 'offense') }, nobody)
-  return pass && { play: run, ball, pass }
+  return ball && { play: run, ball, pass }
+}
+
+// A kick, or a fake, against the other team drawn on the same play.
+export function runSpecial(play: Play): Matchup | undefined {
+  if (play.kick) return runKick(play)
+  if (!(['offense', 'defense'] as const).every((side) => play.players.some((player) => player.side === side))) return undefined
+  const { play: run, ...rest } = matchUp({ ...play, category: 'offense' }, { ...play, category: 'defense' })
+  // They're both our own drawing, so everyone keeps the id they were drawn with.
+  const own = (id: string) => id.replace(/^vs-/, '')
+  return { ...rest, play: { ...run, category: 'special-teams', players: run.players.map((player) => ({ ...player, id: own(player.id) })) } }
 }
 
 // Whether this is a run, for the players it's meant to fool.
@@ -599,11 +717,11 @@ export function isRun(play: Play): boolean {
 }
 
 export function rehearse(drawnOffense: Play, defensePlay: Play): Rehearsal {
-  const { play: offensePlay } = runOptions(drawnOffense, defensePlay)
-  const scene = sceneOf(offensePlay, defensePlay)
+  const { play: offensePlay, decision } = runDecision(runOptions(drawnOffense, defensePlay).play, defensePlay)
+  const scene: Scene = { ...sceneOf(offensePlay, defensePlay), decision }
   const take = act(scene, undefined, true)
   const { offense, defenders } = asPlayed(scene, take)
-  const { quarterback, receivers } = scene
+  const { passer, receivers } = scene
   const over = Math.min(take.end, playDuration(offensePlay))
   return {
     play: { ...offensePlay, players: [...offense, ...defenders.map(rename)] },
@@ -612,7 +730,7 @@ export function rehearse(drawnOffense: Play, defensePlay: Play): Rehearsal {
     isSack: take.sack !== undefined && take.sack <= over,
     tryThrow: (receiverId, time) => {
       const receiver = receivers.find(({ id }) => id === receiverId)
-      return quarterback && receiver && throwTo(scene, take, quarterback, receiver, time)
+      return passer && receiver && throwTo(scene, take, passer, receiver, time)
     },
     best: followReads(scene, take),
     ballFor: (pass) => ballOf(scene, take.end, pass),
@@ -674,16 +792,21 @@ function sceneOf(offensePlay: Play, defensePlay: Play): Scene {
       return target ? [[player, target] as const] : []
     }),
   )
+  const quarterback = offense.find(({ group }) => group === 'QB')
+  const exchanges = exchangesOf(offensePlay, offense)
+  const passer = holderAt(exchanges, quarterback, Infinity)
   return {
     offense,
     defenders: placed,
     offensePlay,
     defensePlay,
-    receivers: receivers.filter(({ pathType }) => pathType !== 'block'),
+    exchanges,
+    passer,
+    receivers: receivers.filter((player) => player.pathType !== 'block' && player !== passer),
     targets,
     marks: new Map([...blocked].map(([blocker, defender]) => [blocker, placed[scaled.indexOf(defender)]])),
     carrier: carrierOf(offensePlay, offense),
-    quarterback: offense.find(({ group }) => group === 'QB'),
+    quarterback,
   }
 }
 
@@ -707,10 +830,11 @@ function asPlayed({ offense, defenders, targets, marks, offensePlay, defensePlay
   return { offense: offense.map(moved), defenders: defenders.map(moved) }
 }
 
-function outcomeOf({ carrier, quarterback, receivers }: Scene, take: Take, thrown?: Pass): Outcome | undefined {
+function outcomeOf({ carrier, quarterback, passer, receivers, offense }: Scene, take: Take, thrown?: Pass): Outcome | undefined {
   if (carrier) {
-    const { y } = positionAt(carrier, take.end)
-    return { type: 'run', carrier, yards: Math.round(y), tackled: take.tackle !== undefined }
+    const runner = take.down ?? carrier
+    const { y } = positionAt(runner, take.end)
+    return { type: 'run', carrier: runner, yards: Math.round(y), tackled: take.tackle !== undefined, ...(carrier.group === 'QB' && offense.some(({ pushes }) => pushes) && { isPush: true }) }
   }
   if (!quarterback || receivers.every(({ path }) => path.length === 0)) return undefined
   if (thrown?.isMissed && thrown.isPicked) return { type: 'covered', picked: thrown.receiver }
@@ -719,35 +843,48 @@ function outcomeOf({ carrier, quarterback, receivers }: Scene, take: Take, throw
     const { receiver, to, space, isHot, read, isPicked } = thrown
     return { type: 'open', receiver, yards: Math.round(to.y), space: Math.round(space), isHot, read, isPicked }
   }
-  return take.sack !== undefined ? { type: 'sack', time: take.sack } : { type: 'covered' }
+  return take.sack !== undefined ? { type: 'sack', time: take.sack, ...((take.down ?? passer) !== quarterback && { holder: take.down ?? passer }) } : { type: 'covered' }
 }
 
 const yards = (n: number) => `${n} yard${n === 1 ? '' : 's'}`
 
 // Yards a run needs to count as a good one.
 const GOOD_RUN = 4
+// A push is for when it's third or fourth and one.
+const GOOD_PUSH = 2
+// About how far a catch goes: where it's caught, and most of the room he has to run.
+const gainOf = ({ yards, space }: { yards: number; space: number }) => yards + Math.min(space, 8) * 0.9
 export const offenseWins = (outcome: Outcome): boolean =>
-  outcome.type === 'open' || (outcome.type === 'run' && outcome.yards >= GOOD_RUN)
+  (outcome.type === 'open' && gainOf(outcome) >= GOOD_RUN) || (outcome.type === 'run' && outcome.yards >= (outcome.isPush ? GOOD_PUSH : GOOD_RUN)) || (outcome.type === 'kick' && outcome.result !== 'blocked')
 
 // What happened, in a sentence. `offense` and `defense` are the names of the plays.
 export function describeOutcome(outcome: Outcome, offense: string, defense: string): string {
+  const what = describeEnd(outcome, offense, defense)
+  return outcome.why ? `${outcome.why} ${what}` : what
+}
+
+function describeEnd(outcome: Outcome, offense: string, defense: string): string {
   switch (outcome.type) {
+    case 'kick':
+      return describeKick(outcome)
     case 'stopped':
       return `${defense} is built to stop ${offense}.`
     case 'covered':
       if (outcome.picked) return `The pass goes to ${outcome.picked.label}, but a defender is right there to knock it down.`
       return outcome.hot ? `The rush is fast, so the ball goes to ${outcome.hot.label} on the hot route, but a defender is right there.` : 'Nobody gets open.'
     case 'sack':
-      return `The rush gets to the quarterback in ${outcome.time.toFixed(1)} seconds, before anyone is open.`
+      return `The rush gets to ${outcome.holder?.label ?? 'the quarterback'} in ${outcome.time.toFixed(1)} seconds, before anyone is open.`
     case 'open': {
       const { receiver, yards: depth, space, isHot, read, isPicked } = outcome
+      const short = offenseWins(outcome) ? '' : ', but it doesn’t go far'
       const where = depth < 0 ? 'behind the line' : depth < 1 ? 'at the line' : `${yards(depth)} deep`
       const who = isHot ? `The rush is fast, so the ball goes to the hot route. ${receiver.label}` : read ? `${receiver.label}, the ${ORDINALS[read - 1] ?? 'last'} look,` : receiver.label
-      if (isPicked) return `The pass goes to ${receiver.label}, ${where}, with ${space > 5 ? 'nobody within 5 yards' : `${yards(space)} of room`}.`
-      return `${who} is open ${where}, with ${space > 5 ? 'nobody within 5 yards' : `${yards(space)} of room`}.`
+      if (isPicked) return `The pass goes to ${receiver.label}, ${where}, with ${space > 5 ? 'nobody within 5 yards' : `${yards(space)} of room`}${short}.`
+      return `${who} is open ${where}, with ${space > 5 ? 'nobody within 5 yards' : `${yards(space)} of room`}${short}.`
     }
     case 'run': {
-      const { carrier, yards: gain, tackled } = outcome
+      const { carrier, yards: gain, tackled, isPush } = outcome
+      if (isPush && tackled && gain > 0) return `${carrier.label} gets ${yards(gain)} with a push from behind.`
       if (!tackled) return `${carrier.label} runs ${yards(gain)} and nobody gets there in time.`
       if (gain < 0) return `${carrier.label} is caught ${yards(-gain)} behind the line.`
       return gain === 0 ? `${carrier.label} is stopped at the line.` : `${carrier.label} gets ${yards(gain)} before the first tackle.`

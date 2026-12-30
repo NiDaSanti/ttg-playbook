@@ -104,7 +104,7 @@ test('results read well', () => {
   const [x] = find('slant').players.filter(({ id }) => id === 'x')
   const say = (outcome: Parameters<typeof describeOutcome>[0]) => describeOutcome(outcome, 'Slant', 'Cover 3')
   expect(say({ type: 'open', receiver: x, yards: 8, space: 1 })).toBe('X is open 8 yards deep, with 1 yard of room.')
-  expect(say({ type: 'open', receiver: x, yards: -4, space: 9 })).toBe('X is open behind the line, with nobody within 5 yards.')
+  expect(say({ type: 'open', receiver: x, yards: -4, space: 9 })).toBe('X is open behind the line, with nobody within 5 yards, but it doesn’t go far.')
   expect(say({ type: 'run', carrier: x, yards: -1, tackled: true })).toBe('X is caught 1 yard behind the line.')
   expect(say({ type: 'stopped' })).toBe('Cover 3 is built to stop Slant.')
 })

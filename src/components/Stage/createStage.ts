@@ -9,7 +9,7 @@ import { buildField } from './field'
 import { paintMarks, type Show } from './marks'
 import { disposeOf, settingNow, toScene } from './scene'
 import { clamp, ramp } from '../../engine/blend'
-import { TAIL, tracksOf, type Tracks } from './tracks'
+import { TAIL, heldBy, tracksOf, type Tracks } from './tracks'
 
 export type Look = { shot: Shot; subject: string }
 
@@ -250,7 +250,7 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     football.position.copy(ball)
     football.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), aim).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), spin))
     football.scale.setScalar(1.15 * reach)
-    football.visible = !(isInHisEyes && (runner && now >= runner.from ? runner.index === index : !pass || now < pass.thrown) && (runner && now >= runner.from ? true : tracks.passer === index))
+    football.visible = !(isInHisEyes && (runner && now >= runner.from ? runner.index === index : !pass || now < pass.thrown) && (runner && now >= runner.from ? true : heldBy(tracks, now) === index))
     ballTrail.mesh.visible = pass !== undefined && now > pass.thrown && now < pass.caught + 0.3
     if (pass && ballTrail.mesh.visible) {
       const head = Math.min(now, pass.caught)

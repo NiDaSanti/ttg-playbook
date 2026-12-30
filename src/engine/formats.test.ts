@@ -9,7 +9,7 @@ import { playsForDrill } from './drill'
 import { editorReducer, startEditing } from './editor'
 import { gradeOf, runGauntlet } from './gauntlet'
 import { FORMATS, formatOf } from './league'
-import { isRun, matchUp } from './matchup'
+import { isRun, matchUp, runSpecial } from './matchup'
 
 const kindOf = ({ league, id }: (typeof FORMATS)[number]) => ({ teamSize: league.playersPerSide, fieldWidth: league.fieldWidth, format: id })
 
@@ -97,24 +97,26 @@ test('grades go from the drawing board to unstoppable', () => {
 
 const builtIn = FORMATS.map(({ id, league }) => ({ id, league, plays: startersFor(league.playersPerSide, id) }))
 
-test('there are 400 built-in plays, and no two are the same', () => {
+test('there are 488 built-in plays, and no two are the same', () => {
   const all = new Map([...plays, ...builtIn.flatMap((kind) => kind.plays)].map((play) => [play.id, play]))
-  expect(all.size).toBe(400)
+  expect(all.size).toBe(488)
   // Two names for one play would be cheating, so this looks at what everyone does.
   const seen = new Map<string, string>()
-  for (const { id, category, teamSize, fieldWidth, ballCarrier, rushers = [], players } of all.values()) {
+  for (const { id, category, teamSize, fieldWidth, ballCarrier, rushers = [], kick, players: everyone } of all.values()) {
+    const players = category === 'special-teams' ? everyone : everyone.filter(({ side }) => side === category)
     const jobs = players
-      .filter(({ side }) => side === category)
       .map((player) => JSON.stringify([player.start, player.motion, player.path, player.covers, player.id === ballCarrier, rushers.includes(player.id)]))
       .sort()
-    const key = JSON.stringify([teamSize, fieldWidth, jobs])
+    const key = JSON.stringify([teamSize, fieldWidth, kick?.type, kick?.to, jobs])
     expect([id, seen.get(key)]).toEqual([id, undefined])
     seen.set(key, id)
   }
 })
 
-test.each(builtIn)('$id has its own 25 extra plays', ({ league, plays: ours }) => {
-  expect(ours).toHaveLength((league.playersPerSide === 11 ? 32 : 14) + 25)
+test('every kind of football has plenty of plays, and only the ones that kick have kicks', () => {
+  const kicks = Object.fromEntries(builtIn.map(({ id, plays: ours }) => [id, ours.filter(({ kind }) => kind === 'kick').length]))
+  expect(kicks).toEqual({ 'flag-5': 0, 'flag-7': 0, passing: 0, six: 14, eight: 14, nine: 14, arena: 8, school: 14, college: 14, pro: 14 })
+  for (const { plays: ours } of builtIn) expect(ours.filter(({ kind }) => kind !== 'kick').length).toBeGreaterThanOrEqual(39)
 })
 
 test.each(builtIn)('the $id plays are ready to use', ({ id, league, plays: ours }) => {
@@ -128,6 +130,11 @@ test.each(builtIn)('the $id plays are ready to use', ({ id, league, plays: ours 
   const [offense, defense] = [ours.filter(({ category }) => category === 'offense'), ours.filter(({ category }) => category === 'defense')]
   for (const play of ours) {
     playSchema.parse(play)
+    if (play.category === 'special-teams') {
+      expect([play.name, play.players.length]).toEqual([play.name, league.playersPerSide * 2])
+      expect([play.name, runSpecial(play)?.outcome !== undefined]).toEqual([play.name, true])
+      continue
+    }
     expect([play.name, play.players.length, play.goodOn!.length > 0]).toEqual([play.name, league.playersPerSide, true])
     expect(play.description).not.toContain('undefined')
     const opponent = play.category === 'offense' ? defense[0] : offense[0]

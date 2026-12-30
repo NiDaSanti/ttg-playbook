@@ -39,7 +39,8 @@ const has = (play: Play, group: Player['group'], side: Player['side']) =>
 
 // The plays a drill can use.
 export function playsForDrill(kind: DrillKind, plays: Play[]): { offense: Play[]; defense: Play[] } {
-  const offense = plays.filter((play) => play.category === 'offense' && has(play, 'QB', 'offense'))
+  // Is it a run or a pass? With a trick play, or when the quarterback decides, there's no one answer.
+  const offense = plays.filter((play) => play.category === 'offense' && has(play, 'QB', 'offense') && !play.moves && !play.decide)
   const defense = plays.filter((play) => play.category === 'defense')
   if (kind === 'run-pass') {
     // With no runs, the answer would always be pass.

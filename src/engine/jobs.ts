@@ -1,6 +1,7 @@
 import type { Group, Play, Player, Position } from '../types/play'
 import { FIELD_WIDTH } from './coords'
 import { shapeOf } from './curve'
+import { kickJob } from './kicks'
 import { ELEVEN, SMALL_TEAM } from './league'
 import { HOW, techniquesOf } from './line'
 import { pathLength, waitOf } from './motion'
@@ -14,14 +15,14 @@ function middleOf({ fieldWidth = FIELD_WIDTH }: Play): Middle {
 }
 
 const NAMES: Record<Group, { any: string; byLabel?: Record<string, string> }> = {
-  QB: { any: 'Quarterback' },
-  RB: { any: 'Running back', byLabel: { F: 'Fullback' } },
-  WR: { any: 'Receiver' },
+  QB: { any: 'Quarterback', byLabel: { P: 'Punter' } },
+  RB: { any: 'Running back', byLabel: { F: 'Fullback', K: 'Kicker', PP: 'Personal protector' } },
+  WR: { any: 'Receiver', byLabel: { GN: 'Gunner', ...Object.fromEntries(['L1', 'L2', 'L3', 'L4', 'L5', 'R1', 'R2', 'R3', 'R4', 'R5'].map((label) => [label, `Coverage, ${label}`])) } },
   TE: { any: 'Tight end' },
-  OL: { any: 'Lineman', byLabel: { T: 'tackle', G: 'guard', C: 'Center' } },
+  OL: { any: 'Lineman', byLabel: { T: 'tackle', G: 'guard', C: 'Center', LS: 'Long snapper' } },
   DL: { any: 'Lineman', byLabel: { E: 'end', T: 'tackle', R: 'Rusher' } },
   LB: { any: 'Linebacker', byLabel: { S: 'Sam', M: 'Mike', W: 'Will' } },
-  DB: { any: 'Defensive back', byLabel: { C: 'cornerback', SS: 'Strong safety', FS: 'Free safety' } },
+  DB: { any: 'Defensive back', byLabel: { C: 'cornerback', SS: 'Strong safety', FS: 'Free safety', KR: 'Kick returner', PR: 'Punt returner', J: 'Jammer' } },
 }
 
 // "Left tackle", "Mike", "Receiver". Left and right are as you see the field.
@@ -115,9 +116,31 @@ export function readName({ when, read }: Pick<NonNullable<Player['option']>, 'wh
   return read?.trim() ? `If ${read.trim()}` : 'Option'
 }
 
+// What he does with the ball when it changes hands more than once.
+function ballJob({ id, group }: Player, { moves = [], players, passTo }: Play): string {
+  const label = (other?: string) => players.find((player) => player.id === other)?.label ?? '?'
+  const gets = moves.findIndex(({ to }) => to === id)
+  if (gets < 0 && group !== 'QB') return ''
+  if (moves[gets]?.how === 'fake') return 'Fake taking the ball and run hard, like you have it.'
+  if (moves.length === 0) return ''
+  const isHis = (i: number) => (moves.slice(0, i).findLast(({ how }) => how !== 'fake')?.to ?? players.find((player) => player.group === 'QB')?.id) === id
+  const gives = moves.flatMap(({ to, how }, i) => (isHis(i) ? [`${how === 'fake' ? 'fake it to' : how === 'pitch' ? 'pitch it to' : 'hand it to'} ${label(to)}`] : []))
+  const isLast = moves.findLast(({ how }) => how !== 'fake')?.to === id
+  const said = [
+    group !== 'QB' && (moves[gets].how === 'pitch' ? 'catch the pitch' : 'take the handoff'),
+    ...gives,
+    isLast && gives.length > 0 && 'get it back',
+    isLast && passTo && `throw it to ${label(passTo)}`,
+  ].filter(Boolean).join(', then ')
+  return said && `${said[0].toUpperCase()}${said.slice(1)}.`
+}
+
 function mainJob(player: Player, play: Play): string {
   const { id, group, side, pathType, start, path, job, covers, takes } = player
   if (job) return job
+  const onKick = kickJob(player, play)
+  if (onKick) return onKick
+  if (player.pushes) return 'Get right behind the quarterback, stay low and push.'
   if (side === 'defense' && play.rushers?.includes(id)) {
     const technique = techniquesOf(play, false).get(id)
     return technique ? `${technique}. ${HOW[technique]}` : 'Rush the quarterback.'
@@ -135,6 +158,12 @@ function mainJob(player: Player, play: Play): string {
   }
   if (pathType === 'block' && (group !== 'OL' || path.length > 0)) return blockJob(player)
   const moves = pathLength(path) < 1 ? '' : describePath(player.drawn ? shapeOf(start, player.drawn) : path, middleOf(play))
+  if (play.decide && group === 'QB') {
+    const back = play.players.find((other) => other.id === play.ballCarrier)?.label
+    return `Watch ${play.decide.key === 'end' ? 'the unblocked end' : 'the linebacker'}. If they go after ${back}, ${play.decide.then === 'keep' ? 'keep it' : 'throw it'}. If not, hand it off.`
+  }
+  const handled = ballJob(player, play)
+  if (handled) return `${handled}${moves && ` ${sentence(moves)}`}`
   if (id === play.ballCarrier) return `Take the ball${moves && `, ${moves}`}.`
   const route = routeName(player, play.fieldWidth)
   if (moves && !route && play.kind === 'play-action' && (group === 'RB' || group === 'QB')) {
@@ -152,7 +181,7 @@ export type Job = { players: Player[]; text: string }
 // Everyone on the side being taught, with neighbors who share a job together.
 // The people with the ball come first, the line last.
 export function jobsOf(play: Play): Job[] {
-  const side = play.category === 'defense' ? 'defense' : 'offense'
+  const side = play.category === 'special-teams' ? (play.kick?.side ?? 'offense') : play.category
   const order: Group[] = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB']
   const taught = play.players
     .filter((player) => player.side === side)

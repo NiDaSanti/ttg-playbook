@@ -25,6 +25,14 @@ export const groupSchema = z.enum(['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB
 // in the coach's own words, so the app can't tell when it happens.
 export const optionWhenSchema = z.enum(['man', 'zone', 'blitz', 'press', 'off', 'other'])
 
+// How the ball gets to the next player. A fake looks like a handoff, and nobody gets it.
+export const howSchema = z.enum(['hand', 'pitch', 'fake'])
+// The most times the ball can change hands before it's run or thrown.
+export const MOST_MOVES = 4
+// The quarterback watches one defender. If he goes after the back, the quarterback keeps the
+// ball or throws it. If he doesn't, the back gets it.
+export const decideSchema = z.object({ key: z.enum(['end', 'backer']), then: z.enum(['keep', 'throw']) })
+
 // One on one with someone on the other side: who to cover, or who to block. Described, so
 // it still works against a team that lines up differently.
 export const takesSchema = z.object({
@@ -38,6 +46,9 @@ export const takesSchema = z.object({
   name: z.string().min(1),
 })
 
+// An outline drawn on the field. The last spot joins the first.
+export const areaSchema = z.array(positionSchema).min(3).max(24)
+
 export const playerSchema = z
   .object({
     id: z.string().min(1),
@@ -49,6 +60,11 @@ export const playerSchema = z
     // For a defender who doesn't rush: 'man' follows a receiver, a spot is the middle
     // of a zone. Lets the defense react to any play.
     covers: z.union([z.literal('man'), positionSchema]).optional(),
+    // The outline of his zone, when a coach drew one, and what it's called.
+    area: areaSchema.optional(),
+    zoneName: z.string().max(16).optional(),
+    // Gets behind the runner and pushes.
+    pushes: z.boolean().optional(),
     takes: takesSchema.optional(),
     start: positionSchema,
     // Field motion: how long it takes to reach the start position.
@@ -93,8 +109,19 @@ export function canBeHot(group: Group, teamSize = 11): boolean {
 // The three parts of a playbook.
 export const categorySchema = z.enum(['offense', 'defense', 'special-teams'])
 
-// How plays are grouped on the dashboard. The first three are offense.
-export const kindSchema = z.enum(['run', 'play-action', 'pass', 'blitz', 'front', 'coverage'])
+// How plays are grouped on the dashboard. The first three are offense, and the last is special teams.
+export const kindSchema = z.enum(['run', 'play-action', 'pass', 'blitz', 'front', 'coverage', 'kick'])
+
+// A kick: who kicks it, where it comes down, and who gets it there.
+export const kickSchema = z.object({
+  type: z.enum(['kickoff', 'onside', 'punt', 'field-goal']),
+  // The team this play is for. The kicking team is the offense.
+  side: sideSchema,
+  by: z.string().min(1).optional(),
+  // Nobody has to field it: a field goal just goes through.
+  returner: z.string().min(1).optional(),
+  to: positionSchema,
+})
 
 // The downs a play suits.
 export const situationSchema = z.enum(['first', 'short', 'medium', 'long', 'red-zone'])
@@ -133,11 +160,16 @@ export const playSchema = z
     reads: z.array(z.string().min(1)).optional(),
     // Id of the player who runs the ball.
     ballCarrier: z.string().min(1).optional(),
+    // Everyone the ball goes to behind the line, in order, starting from the quarterback. Left
+    // out when he just hands it to the ball carrier.
+    moves: z.array(z.object({ to: z.string().min(1), how: howSchema })).min(1).max(MOST_MOVES).optional(),
+    decide: decideSchema.optional(),
     // Ids of the defenders who go after the ball instead of covering.
     rushers: z.array(z.string().min(1)).optional(),
     // When to call it.
     goodOn: z.array(situationSchema).optional(),
     notes: z.array(fieldNoteSchema).optional(),
+    kick: kickSchema.optional(),
   })
   .refine(
     ({ hotReceiver, players, teamSize }) =>
@@ -157,6 +189,10 @@ export const playSchema = z
     { path: ['ballCarrier'], message: 'Ball carrier must be on offense in the play' },
   )
   .refine(
+    ({ moves = [], players }) => moves.every(({ to }) => players.some((player) => player.id === to && player.side === 'offense')),
+    { path: ['moves'], message: 'The ball can only go to someone on offense in the play' },
+  )
+  .refine(
     ({ rushers = [], players }) =>
       rushers.every((id) => players.some((player) => player.id === id && player.side === 'defense')),
     { path: ['rushers'], message: 'Rushers must be defenders in the play' },
@@ -169,9 +205,12 @@ export type Side = z.infer<typeof sideSchema>
 export type Group = z.infer<typeof groupSchema>
 export type Takes = z.infer<typeof takesSchema>
 export type Player = z.infer<typeof playerSchema>
+export type How = z.infer<typeof howSchema>
+export type Decide = z.infer<typeof decideSchema>
 export type OptionWhen = z.infer<typeof optionWhenSchema>
 export type Category = z.infer<typeof categorySchema>
 export type PlayKind = z.infer<typeof kindSchema>
 export type Situation = z.infer<typeof situationSchema>
 export type FieldNote = z.infer<typeof fieldNoteSchema>
+export type Kick = z.infer<typeof kickSchema>
 export type Play = z.infer<typeof playSchema>

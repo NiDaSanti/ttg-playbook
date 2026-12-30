@@ -1,8 +1,24 @@
 /* The field stays on screen. Only the panel scrolls. */
 .editor {
   display: grid;
-  grid-template: 'canvas' auto 'score' auto 'bar' auto 'panel' minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: 'canvas' auto 'score' auto 'bar' auto 'steps' auto 'panel' minmax(0, 1fr) / minmax(0, 1fr);
   height: var(--room);
+}
+
+/* How round the cards are. */
+:global([data-look='future']) .editor {
+  --card: 20px;
+}
+
+:global([data-look='classic']) .editor {
+  --card: 3px;
+}
+
+/* A phone needs the room for the player it's setting. */
+@media (max-width: 699px), (max-height: 500px) {
+  .editor[data-player] > :has(nav) {
+    display: none;
+  }
 }
 
 /* Looks like the title until it's tapped. */
@@ -199,6 +215,11 @@
   stroke-linejoin: round;
 }
 
+/* The edge of a zone, filled in as it goes. */
+.outline {
+  fill: color-mix(in srgb, var(--color-first-down) 22%, transparent);
+}
+
 .plus circle {
   fill: var(--color-first-down);
 }
@@ -216,18 +237,102 @@
 /* A tablet held upright: more field, with the panel below it. */
 @media (min-width: 700px) and (min-height: 501px) {
   .editor {
-    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 400px);
+    --sheet: 33dvh;
+    grid-template-rows: minmax(0, 1fr) auto auto auto minmax(0, var(--sheet));
+    background: var(--color-bg);
+  }
+
+  /* Pulled up. */
+  .editor[data-tall] {
+    --sheet: 56dvh;
   }
 
   .canvas {
     aspect-ratio: auto;
+    overflow: clip;
+    margin: 10px 10px 0;
+    border-radius: var(--card);
+    box-shadow: 0 0 0 1px var(--color-border);
+  }
+
+  /* The score and the buttons are strips of their own, not stuck to the field. */
+  .editor > [data-scoreboard] {
+    width: auto;
+    height: calc(42px * var(--size));
+    margin: 8px 10px 0;
+    padding: 0 calc(16px * var(--size));
+    border-radius: var(--card);
+  }
+
+  .bar {
+    margin: 8px 10px 12px;
+    min-height: calc(58px * var(--size));
+    padding: 7px;
+    border-radius: var(--card);
+    background: var(--color-surface);
+    box-shadow: var(--raised), 0 0 0 1px var(--rim);
+  }
+
+  .bar button {
+    border-radius: max(var(--radius), var(--card) - 7px);
+  }
+
+  .run {
+    min-width: calc(104px * var(--size));
+  }
+
+  /* The one to press, until it's running. */
+  .run:not([aria-pressed='true'], :disabled) {
+    color: var(--color-on-accent);
+    background: var(--action);
+    box-shadow: var(--action-edge);
+  }
+
+  .bar .group {
+    gap: 0;
+  }
+
+  .bar .group button {
+    width: calc(44px * var(--size));
+    background: none;
+    box-shadow: none;
+  }
+
+  .bar .group button:hover:not(:disabled) {
+    background: var(--face);
+  }
+
+  .bar .zoom {
+    color: inherit;
+    background: none;
+    box-shadow: none;
+  }
+
+  .bar .zoom button {
+    border: 0;
+  }
+}
+
+@media (min-width: 700px) and (min-height: 501px) and (prefers-reduced-motion: no-preference) {
+  .editor {
+    transition: grid-template-rows 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
 /* Computers and tablets on their side: the panel stands beside the field. */
 @media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) {
   .editor {
-    grid-template: 'canvas panel' minmax(0, 1fr) 'score panel' auto 'bar panel' auto / minmax(0, 1fr) 384px;
+    grid-template:
+      'steps canvas panel' minmax(0, 1fr) 'steps score panel' auto 'steps bar panel' auto /
+      calc(72px + 14px * var(--size)) minmax(0, 1fr) clamp(350px, 31vw, 430px);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .canvas,
+  .editor > [data-scoreboard],
+  .bar {
+    margin: 0;
   }
 }
 
@@ -236,7 +341,7 @@
   .editor {
     --field-height: calc(var(--room) - 76px);
     grid-template:
-      'canvas panel' minmax(0, 1fr) 'score panel' auto 'bar panel' auto /
+      'canvas steps' auto 'canvas panel' minmax(0, 1fr) 'score panel' auto 'bar panel' auto /
       minmax(0, calc(var(--field-height) * 53.3 / 35)) minmax(280px, 1fr);
   }
 

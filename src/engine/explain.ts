@@ -2,6 +2,7 @@ import type { Play, Player, Side } from '../types/play'
 import { shapeOf } from './curve'
 import { coveringOf } from './coverage'
 import { readName } from './jobs'
+import { isOffTee, KICK_NAMES } from './kicks'
 import { describeLine, listOf, techniquesOf } from './line'
 import { isRun } from './matchup'
 import { routeName, type RouteName } from './routeName'
@@ -31,15 +32,40 @@ function onRoute(player: Player, play: Play): string {
   return name ? ` on the ${NOUNS[name] ?? name.toLowerCase()}` : ''
 }
 
+const NAMES = { end: 'the end nobody blocks', backer: 'the linebacker nearest the throw' }
+
+// Everyone who handles it behind the line. "Q hands it to R, and R pitches it to Z."
+export function ballText({ moves = [], players }: Play): string {
+  let from = players.find(({ group, side }) => group === 'QB' && side === 'offense')?.label ?? 'Q'
+  const said = moves.map(({ to: id, how }) => {
+    const to = players.find((player) => player.id === id)?.label ?? '?'
+    const text = `${from} ${how === 'fake' ? `fakes it to ${to}` : how === 'pitch' ? `pitches it to ${to}` : `hands it to ${to}`}`
+    if (how !== 'fake') from = to
+    return text
+  })
+  return said.length > 0 ? `${said.length > 1 ? `${said.slice(0, -1).join(', ')}, and ${said.at(-1)}` : said[0]}.` : ''
+}
+
+function decideText({ decide, players, ballCarrier, passTo }: Play): string {
+  const label = (id?: string) => players.find((player) => player.id === id)?.label ?? '?'
+  const back = label(ballCarrier)
+  return `Watch ${NAMES[decide!.key]}. If that defender goes after ${back}, ${decide!.then === 'keep' ? 'keep it and run' : `throw it to ${label(passTo)}`}. If not, let ${back} have it. Don’t decide early.`
+}
+
 function readText(play: Play): string {
+  // Fakes drawn by the coach count the same as a play that's called play action.
+  const isFaked = play.kind === 'play-action' || (play.moves !== undefined && play.moves.every(({ how }) => how === 'fake'))
   const [first, second, third, ...rest] = readsOf(play)
   if (!first) return 'Nobody has a route yet.'
   if (play.passTo) {
-    return `${play.kind === 'play-action' ? 'Finish the fake, then throw' : 'Throw'} it to ${first.label}${onRoute(first, play)}. This one is made for ${first.label}, so watch the defenders around that route and throw it when there’s room.`
+    const thrower = play.moves?.findLast(({ how }) => how !== 'fake')
+    const by = play.players.find(({ id }) => id === thrower?.to)
+    if (by && by.group !== 'QB') return `${ballText(play)} Then ${by.label} throws it to ${first.label}${onRoute(first, play)}. ${by.label} has to throw from behind the line, and should make it look like a run first.`
+    return `${isFaked ? 'Finish the fake, then throw' : 'Throw'} it to ${first.label}${onRoute(first, play)}. This one is made for ${first.label}, so watch the defenders around that route and throw it when there’s room.`
   }
   const hot = play.players.find(({ id }) => id === play.hotReceiver)
   const said = [
-    `${play.kind === 'play-action' ? 'Finish the fake, then look' : 'Look'} for ${first.label}${onRoute(first, play)} first.`,
+    `${isFaked ? 'Finish the fake, then look' : 'Look'} for ${first.label}${onRoute(first, play)} first.`,
     second && `If ${first.label} is covered, go to ${second.label}${onRoute(second, play)}${third ? `, then ${third.label}${onRoute(third, play)}` : ''}.`,
     rest.length > 0 && `${listOf(rest)} ${rest.length > 1 ? 'are' : 'is'} next.`,
     hot && `If the rush comes fast, don’t wait. Throw the hot route to ${hot.label}${hot === first ? '' : onRoute(hot, play)} right away.`,
@@ -154,16 +180,58 @@ function explainDefense(play: Play): Part[] {
   ]
 }
 
+// The kicking game, one part for each team.
+function explainKick(play: Play): Part[] {
+  const { kick, players, rushers = [] } = play
+  if (!kick) {
+    const [fake] = explain({ ...play, category: 'offense', moves: undefined, players: players.filter(({ side }) => side === 'offense') })
+    return [
+      { title: 'The fake', text: 'Line up exactly like you do for the real kick, and take the same first step. It only works if it looks the same.' },
+      ...(fake ? [{ title: isRun(play) ? 'The runner' : 'The throw', text: fake.text }] : []),
+      { title: 'Key to it', text: 'Look at how they line up first. If they’re not rushing or they leave somebody open, it’s there. If not, just kick it.' },
+    ]
+  }
+  const by = players.find(({ id }) => id === kick.by)
+  const returner = players.find(({ id }) => id === kick.returner)
+  const { x, y } = kick.to
+  const width = play.fieldWidth ?? 53.3
+  const where = x < width * 0.3 ? 'toward the left sideline' : x > width * 0.7 ? 'toward the right sideline' : 'down the middle'
+  const rushing = players.filter(({ id }) => rushers.includes(id)).length
+  const kicking =
+    kick.type === 'field-goal' ? `${by?.label ?? 'K'} kicks it as soon as the ball is down. Everyone else holds the inside gap and doesn’t chase anybody outside.`
+    : `${by?.label ?? 'K'} kicks it ${where}, about ${Math.round(y)} yards. ${kick.type === 'onside' ? 'The first ones there block, and the next ones go for the ball. It has to go 10 yards first.' : `${isOffTee(kick) ? 'Everyone' : 'Block first, then everyone'} runs down in their own lane, so there’s no hole to run through.`}`
+  const receiving = [
+    !isOffTee(kick) && `${rushing} rush${rushing === 1 ? 'es' : ''}.`,
+    kick.type === 'field-goal' ? 'Aim for a spot in front of the ball, with your hands up. The rest watch for a fake.'
+    : kick.type === 'onside' ? 'Go to the ball and fall on it. Don’t try to run with it.'
+    : returner ? `${returner.label} catches it, and the rest run back and block for ${returner.label}.` : 'Nobody is back, so get out of the way of the ball if it isn’t blocked.',
+  ].filter(Boolean).join(' ')
+  const key =
+    kick.type === 'field-goal' ? 'Snap, hold and kick should take about 1.3 seconds. Practice it with a watch.'
+    : kick.type === 'onside' ? 'Nobody can be past the ball when it’s kicked, and it has to go 10 yards or be touched by the other team.'
+    : kick.type === 'punt' ? 'Get it away in about 2 seconds. High is better than long, since it gives everyone time to get there.'
+    : 'High is better than long. The longer it’s in the air, the closer everyone is when it’s caught.'
+  const sides = [{ title: 'Kicking team', text: kicking }, { title: kick.type === 'field-goal' ? 'Rushing team' : 'Receiving team', text: receiving }]
+  return [
+    ...(kick.side === 'defense' ? sides.reverse() : sides),
+    { title: 'Key to it', text: kick.side === 'defense' && kick.type !== 'field-goal' && returner ? 'Catch it first, every time. Look at who’s coming after you have it.' : `${KICK_NAMES[kick.type]}: ${key[0].toLowerCase()}${key.slice(1)}` },
+  ]
+}
+
 // How the play works, for someone who's never run it. Read from the drawing, so it's
 // right for a coach's own plays too, and changes when they do.
 export function explain(play: Play): Part[] {
-  if (play.category === 'special-teams' || play.players.length === 0) return []
+  if (play.players.length === 0) return []
+  if (play.category === 'special-teams') return explainKick(play)
   if (play.category === 'defense') return explainDefense(play)
   const isRunning = isRun(play)
   const line = describeLine(play, isRunning)
   const choice = optionText(play)
+  const ball = play.moves && !(play.passTo && play.moves.some(({ how }) => how !== 'fake')) ? ballText(play) : ''
   const matchups = matchupText(play, 'offense')
   return [
+    ...(play.decide ? [{ title: 'Quarterback', text: decideText(play) }] : []),
+    ...(ball ? [{ title: 'The ball', text: ball }] : []),
     isRunning ? { title: 'The runner', text: runPath(play) } : { title: 'Quarterback', text: readText(play) },
     ...(line ? [{ title: 'The line', text: line }] : []),
     ...(matchups ? [{ title: 'Blocks', text: matchups }] : []),

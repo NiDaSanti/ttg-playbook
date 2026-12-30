@@ -14,7 +14,7 @@ export function toFormation(players: DraftPlayer[], side: Side, { teamSize, fiel
     id, name, side, teamSize, fieldWidth,
     players: players
       .filter((player) => player.side === side)
-      .map(({ label, group, start, job, zone }) => ({ label: label.trim() || '?', group, start, job, zone: job === 'zone' ? zone : undefined })),
+      .map(({ label, group, start, job, zone, area, zoneName }) => ({ label: label.trim() || '?', group, start, job, ...(job === 'zone' && { zone, area, zoneName }) })),
   }
 }
 

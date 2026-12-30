@@ -1,6 +1,11 @@
 /* Upright phones: the field first, then the sheet below it, with its top edge
    showing so you know it's there. */
+:global([data-look='future']) .spread {
+  --card: 20px;
+}
+
 .spread {
+  --card: 3px;
   --page-height: var(--room);
   --viewer-height: max(380px, calc(var(--page-height) - 92px));
   display: grid;
@@ -155,8 +160,21 @@
 @media (min-width: 900px) and (min-height: 501px) and (orientation: landscape) {
   .spread {
     grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: minmax(0, 1fr) calc(372px * var(--type)) calc(52px * var(--size));
+    grid-template-columns: minmax(0, 1fr) calc(380px * var(--type)) calc(48px * var(--size));
+    gap: 10px;
     min-height: 0;
+    padding: 10px 6px 10px 10px;
+  }
+
+  /* The field and the sheet are cards on a desk, like in the creator. */
+  .viewer,
+  .sheet {
+    border-radius: var(--card);
+    box-shadow: 0 0 0 1px var(--color-border);
+  }
+
+  .viewer {
+    overflow: clip;
   }
 
   .sheet {
@@ -173,6 +191,7 @@
 :global([data-full]) .spread {
   --viewer-height: var(--page-height);
   display: block;
+  padding: 0;
   height: var(--page-height);
   min-height: 0;
 }

@@ -5,6 +5,7 @@ import { Field } from '../../components/Field/Field'
 import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
 import { FieldNote } from '../../components/FieldNote/FieldNote'
+import { KickPath } from '../../components/KickPath/KickPath'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { nearestMarker } from '../../components/PlayerMarker/nearestMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
@@ -12,10 +13,12 @@ import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import { toSvg, viewAround } from '../../engine/coords'
+import { taughtSide } from '../../engine/draft'
 import { playersToWatch } from '../../engine/facts'
 import { jobOf, positionName } from '../../engine/jobs'
+import { isOffTee } from '../../engine/kicks'
 import { isRushing, techniquesOf, withLineWork } from '../../engine/line'
-import { isRun, throwAlone, type Matchup } from '../../engine/matchup'
+import { isRun, runAlone, type Matchup } from '../../engine/matchup'
 import { withOptions } from '../../engine/options'
 import { zonesOf } from '../../engine/zones'
 import { useMyPosition } from '../../store/myPosition'
@@ -67,7 +70,7 @@ export function PlayViewer({
   // On his own, a lineman gets something to do. Against an opponent, he has someone to block.
   const isRunning = useMemo(() => (matchup ? matchup.outcome?.type === 'run' || isRun(matchup.play) : isRun(alone)), [matchup, alone])
   // With nobody to play against, a pass still goes to whoever the coach picked.
-  const shown = useMemo(() => matchup ?? throwAlone(alone), [matchup, alone])
+  const shown = useMemo(() => matchup ?? runAlone(alone), [matchup, alone])
   const play = useMemo(() => shown?.play ?? withLineWork(alone, isRunning), [shown, alone, isRunning])
   const [isLine, setIsLine] = useState(false)
   const techniques = useMemo(() => {
@@ -96,8 +99,9 @@ export function PlayViewer({
     clock,
   } = usePlayback(play, ball, startsPlaying, { speed })
   const watched = useMemo(() => playersToWatch(play), [play])
+  const kicker = drawn.players.find(({ id }) => id === drawn.kick?.by)
   // Only draw paths for the side being taught, so 22 players stay readable.
-  const routeSide = play.category === 'defense' ? 'defense' : 'offense'
+  const routeSide = taughtSide(play)
   const opponentSide = routeSide === 'defense' ? 'offense' : 'defense'
   const taught = play.players.filter((player) => player.side === routeSide)
   // Players to watch are drawn last, so nothing crosses over them.
@@ -131,7 +135,7 @@ export function PlayViewer({
 
   // A blitz needs an offense to rush. An offensive play starts on its own.
   const [showOpponents, setShowOpponents] = useState(
-    showBothSides || matchup !== undefined || routeSide === 'defense',
+    showBothSides || matchup !== undefined || play.category === 'special-teams' || routeSide === 'defense',
   )
 
   // Fits both sides, so the view doesn't jump when one is hidden.
@@ -287,6 +291,7 @@ export function PlayViewer({
           <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>
             {opponents.map(renderMarker)}
           </g>
+          {drawn.kick && !isLine && kicker && <KickPath from={kicker.start} kick={drawn.kick} quiet={me !== undefined} />}
           {taught.map(renderMarker)}
           {ball && (
             <BallMarker ref={ballMarker} start={ball.start} />
@@ -300,7 +305,8 @@ export function PlayViewer({
           <Split size={18} aria-hidden /> {isOption ? 'Secondary' : 'Primary'}
         </button>
       )}
-      {!is3D && (
+      {/* Nobody blocks at the line on a kickoff. */}
+      {!is3D && !(play.kick && isOffTee(play.kick)) && (
         <button type="button" className={styles.lineView} aria-pressed={isLine} onClick={watchLine}>
           <Crosshair size={18} aria-hidden /> {isLine ? 'Whole field' : 'Watch the line'}
         </button>

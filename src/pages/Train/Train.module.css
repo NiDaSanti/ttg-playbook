@@ -128,6 +128,7 @@
     grid-template-columns: repeat(auto-fit, minmax(calc(260px * var(--type)), 1fr));
   }
 
+
   .drill {
     grid-template-rows: auto 1fr auto auto;
   }
@@ -138,5 +139,12 @@
     padding: calc(22px * var(--size));
     border-top: 0;
     border-radius: 22px;
+  }
+}
+
+/* Two fit side by side on an upright tablet, so the third goes all the way across. */
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 501px) {
+  .drills > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }

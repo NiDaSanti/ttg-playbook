@@ -1,0 +1,45 @@
+.ball {
+  pointer-events: none;
+}
+
+.ball path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.under {
+  stroke: rgb(0 0 0 / 55%);
+  stroke-width: 0.62;
+}
+
+.line,
+.tip {
+  stroke: #ffc53d;
+  stroke-width: 0.32;
+}
+
+.line {
+  stroke-dasharray: 0.7 0.6;
+}
+
+/* Dark, so it isn't taken for a number in the pass order. */
+.ball circle {
+  fill: #1b1200;
+  stroke: #ffc53d;
+  stroke-width: 0.2;
+}
+
+.ball text {
+  fill: #ffc53d;
+  font-family: var(--font-heading);
+  font-size: 1.15px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* He keeps it, so it's only a hint of a ball. */
+.ball[data-fake] {
+  opacity: 0.6;
+}

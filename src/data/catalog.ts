@@ -19,6 +19,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Trips', 'Hitches'], ['Trips Left', 'Stick'], ['Bunch Left', 'Snag'], ['Empty', 'Quick Outs'],
     ['Stack', 'Scissors'], ['Spread', 'Comebacks'], ['Stack', 'Mesh'], ['Empty', 'Levels'],
     ['Stack', 'Wheel'],
+    ['Pistol', 'Play-Action Shot'],
   ],
   passing: [
     ['Spread', 'Slants'], ['Spread', 'Curl-Flat'], ['Trips', 'Flood'], ['Trips Left', 'Smash'],
@@ -28,6 +29,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Trips', 'Drive'], ['Trips Left', 'Scissors'], ['Bunch', 'Comebacks'], ['Bunch Left', 'Dagger'],
     ['Empty', 'Mills'], ['Spread', 'Four Verts'], ['Trips', 'Slants'], ['Trips Left', 'Mesh'],
     ['Bunch Left', 'Smash'],
+    ['Pistol', 'Curl-Flat'],
   ],
   six: [
     ['Spread', 'Sweep'], ['Tight', 'Dive'], ['Tight', 'Curl-Flat'], ['Empty', 'Four Verts'],
@@ -37,6 +39,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Trips Left', 'Hitches'], ['Bunch Left', 'Slants'], ['Empty', 'Stick'], ['Trips', 'Quick Outs'],
     ['Trips Left', 'Snag'], ['Bunch', 'Drive'], ['Bunch Left', 'Dagger'], ['Empty', 'Mills'],
     ['Trips', 'Scissors'],
+    ['Pistol', 'Dive'], ['Pistol', 'Play-Action Shot'],
   ],
   eight: [
     ['Spread', 'Sweep'], ['Spread', 'Slants'], ['Trips', 'Flood'], ['Trips Left', 'QB Keeper'],
@@ -46,6 +49,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Trips Left', 'Dagger'], ['Bunch', 'Quick Outs'], ['Bunch Left', 'Drive'], ['Empty', 'Four Verts'],
     ['Trips', 'Mills'], ['I-Form', 'Hitches'], ['Spread', 'Stick'], ['Trips Left', 'Snag'],
     ['Empty', 'Curl-Flat'],
+    ['Pistol', 'Dive'], ['Pistol', 'Bootleg'], ['Wing', 'Sweep'], ['Wing', 'Play-Action Shot'],
   ],
   nine: [
     ['Spread', 'Slants'], ['Trips', 'Four Verts'], ['Trips Left', 'Sweep'], ['I-Form', 'Dive'],
@@ -55,6 +59,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Bunch', 'Drive'], ['Bunch Left', 'Dagger'], ['Trips', 'Levels'], ['Trips Left', 'Hitches'],
     ['Spread', 'Wheel'], ['Empty', 'Mills'], ['I-Form', 'Quick Outs'], ['Trips', 'Stick'],
     ['Trips Left', 'Snag'],
+    ['Pistol', 'Off Tackle'], ['Pistol', 'Play-Action Shot'], ['Wing', 'Sweep'], ['Wing', 'Bootleg'],
   ],
   arena: [
     ['Spread', 'Jet Sweep'], ['Spread', 'Levels'], ['Trips', 'Hitches'], ['Trips Left', 'QB Keeper'],
@@ -64,6 +69,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Trips Left', 'Mills'], ['Bunch', 'Wheel'], ['Spread', 'Stick'], ['Bunch Left', 'Quick Outs'],
     ['Empty', 'Curl-Flat'], ['I-Form', 'Flood'], ['Trips', 'Snag'], ['Trips Left', 'Drive'],
     ['Empty', 'Scissors'],
+    ['Pistol', 'Dive'], ['Pistol', 'Slants'], ['Wing', 'Off Tackle'], ['Wing', 'Bootleg'],
   ],
   school: [
     ['Wing-T', 'Counter'], ['Wishbone', 'Off Tackle'], ['Goal Line', 'Counter'], ['Pro Set', 'Off Tackle'],
@@ -93,5 +99,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
     ['Bunch', 'Smash'], ['Bunch Left', 'Jet Sweep'], ['Wishbone', 'Dive'], ['Wing-T', 'Jet Sweep'],
     ['Wing-T Left', 'Flood'], ['Goal Line', 'QB Keeper'], ['Pro Set', 'Curl-Flat'], ['Offset I', 'Dive'],
     ['Offset I Left', 'Mesh'], ['Twins', 'Smash'],
+    ['Tush Push', 'Tush Push'], ['Pistol Trips', 'Play-Action Shot'], ['Pistol Wing', 'Counter'], ['Pistol Full House', 'Dive'],
+    ['Ace Wing', 'Bootleg'], ['Gun Wing', 'Zone Read'], ['Double Wing', 'Off Tackle'], ['Flexbone', 'Jet Sweep'],
   ],
 }

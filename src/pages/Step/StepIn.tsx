@@ -12,10 +12,11 @@ import ui from '../../components/ui/ui.module.css'
 import type { Sent } from '../../data/sendLink'
 import { inOrder } from '../../engine/assignments'
 import { viewAround } from '../../engine/coords'
+import { taughtSide } from '../../engine/draft'
 import { jobOf, positionName } from '../../engine/jobs'
 import { formatOf } from '../../engine/league'
 import { withLineWork } from '../../engine/line'
-import { isRun, matchUp } from '../../engine/matchup'
+import { isRun, matchUp, runSpecial } from '../../engine/matchup'
 import { questionsFor } from '../../engine/quiz'
 import { findMySpot, keepMySpot } from '../../store/mySpot'
 import { useSpeed } from '../../store/speed'
@@ -35,9 +36,9 @@ const VIEWS = [
 export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent }) {
   const [phase, setPhase] = useState<'pick' | 'ready' | 'run' | 'ask' | 'done'>('pick')
   const [view, setView] = useState<(typeof VIEWS)[number]['value']>('eyes')
-  const matchup = useMemo(() => (opponent ? matchUp(drawn, opponent) : undefined), [drawn, opponent])
+  const matchup = useMemo(() => (opponent ? matchUp(drawn, opponent) : drawn.category === 'special-teams' ? runSpecial(drawn) : undefined), [drawn, opponent])
   const play = useMemo(() => matchup?.play ?? withLineWork(drawn, isRun(drawn)), [matchup, drawn])
-  const side = drawn.category === 'defense' ? 'defense' : 'offense'
+  const side = taughtSide(drawn)
   const team = useMemo(() => inOrder(drawn.players.filter((player) => player.side === side)), [drawn, side])
   const [me, setMe] = useState(() => findMySpot(team) ?? team.find(({ id }) => id === (drawn.passTo ?? drawn.hotReceiver) || id === drawn.ballCarrier) ?? team[0])
   const [answer, setAnswer] = useState<string>()

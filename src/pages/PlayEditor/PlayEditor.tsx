@@ -5,6 +5,8 @@ import { Field } from '../../components/Field/Field'
 import { FieldNote } from '../../components/FieldNote/FieldNote'
 import { useZoom } from '../../components/Field/useZoom'
 import { ZoomButtons } from '../../components/Field/ZoomButtons'
+import { BallPath } from '../../components/BallPath/BallPath'
+import { KickPath } from '../../components/KickPath/KickPath'
 import { MatchupLine } from '../../components/MatchupLine/MatchupLine'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
@@ -15,7 +17,9 @@ import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
 import { formationsFor, lineUpIn, type Formation } from '../../data/formations'
+import { setUp, specialsFor, type Special } from '../../data/specials'
 import { isFlag } from '../../data/starters'
+import { areaFrom, giveArea } from '../../engine/areas'
 import { conceptsFor, runConcept } from '../../engine/concepts'
 import { VIEW_FRONT, screenToField, standardView, toSvg } from '../../engine/coords'
 import {
@@ -35,6 +39,7 @@ import {
   positionOf,
   setMotion,
   snapToField,
+  taughtSide,
   type Target,
 } from '../../engine/draft'
 import { editorReducer, startEditing, type EditorAction } from '../../engine/editor'
@@ -43,20 +48,24 @@ import type { Score } from '../../engine/judge'
 import { link, pairsOf } from '../../engine/matchmaking'
 import { standingsFor } from '../../engine/challenges'
 import { bendOf, curvedPath, fitStroke } from '../../engine/curve'
+import { LANDMARKS } from '../../engine/landmarks'
 import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
-import { throwAlone } from '../../engine/matchup'
+import { describeOutcome, runAlone } from '../../engine/matchup'
+import { quarterbackOf, stepsOf } from '../../engine/moves'
 import { zonesOf } from '../../engine/zones'
 import { log } from '../../log'
 import type { Draft, DraftPlayer } from '../../types/draft'
-import type { Group, Play, Position, Side } from '../../types/play'
+import type { Group, Kick, Play, Position, Side } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
 import { useBadges } from '../../store/badges'
 import { Challenges, Ideas, NextGoal, Won } from './Goals'
 import { NotesPanel } from './NotesPanel'
 import { LiveRun, LiveRun3D } from './LiveRun'
 import { MatchPanel } from './MatchPanel'
-import { PlayPanel, type Section, type Step } from './PlayPanel'
+import { PlayPanel, type Section } from './PlayPanel'
+import { StepRail } from './StepRail'
+import type { Step } from './steps'
 import { dropUnfinished, keepUnfinished } from '../../store/unfinished'
 import { PlayerPanel, type Tab } from './PlayerPanel'
 import { Scoreboard } from './Scoreboard'
@@ -110,8 +119,12 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   const [adding, setAdding] = useState<Group | null>(null)
   // Taps add to the selected player's path. Otherwise a tap only selects.
   const [drawing, setDrawing] = useState(false)
+  // Tracing the edge of a defender's zone.
+  const [outlining, setOutlining] = useState(false)
   const [step, setStep] = useState<Step>('line')
-  const [side, setSide] = useState<Side>(initial.category === 'defense' ? 'defense' : 'offense')
+  // On an upright tablet, the panel can be pulled up over the field.
+  const [isTall, setIsTall] = useState(false)
+  const [side, setSide] = useState<Side>(taughtSide(initial))
   // On the Match up step: who was picked, where the line is being dragged to, and what just happened.
   const [picked, setPicked] = useState<string>()
   const [lead, setLead] = useState<Position>()
@@ -128,15 +141,14 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   // The name Surprise me gave it, so the next one can replace it.
   const [madeUp, setMadeUp] = useState('')
   const [error, setError] = useState('')
-  // The same until the field changes, so it doesn't zoom while a player is being dragged.
+  // The spots that have to be in view. The same until the field changes or a kicking play is lined
+  // up, so it doesn't zoom while a player is being dragged.
+  const [framed, setFramed] = useState(() => spotsIn(initial.players, initial.kick))
   const { players, fieldWidth } = draft
   const whole = useMemo(
     () =>
-      standardView(
-        initial.players.flatMap(({ start, points, option }) => [start, ...points, ...(option?.points ?? [])]),
-        fieldWidth,
-      ),
-    [initial, fieldWidth],
+      standardView(framed, fieldWidth),
+    [framed, fieldWidth],
   )
   const kind = formatOf({ playersPerSide: draft.teamSize, fieldWidth, format: draft.format })
   const drag = useRef<Drag | null>(null)
@@ -146,9 +158,12 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   const stroke = useRef<{ line: Position[]; isAgain: boolean; pressed: { x: number; y: number }; moved: boolean } | null>(null)
   // A note being dragged, and where on it the finger is.
   const noteDrag = useRef<{ id: string; dx: number; dy: number; moved: boolean } | null>(null)
+  // The spot a kick comes down, being dragged.
+  const kickDrag = useRef<{ moved: boolean } | null>(null)
   const [sketch, setSketch] = useState<Position[]>()
   const isMatching = step === 'match' && selectedId === null
-  const isDrawing = drawing && selectedId !== null
+  const isOutlining = outlining && selectedId !== null
+  const isDrawing = drawing && selectedId !== null && !isOutlining
   const { area, view, isZoomed, canZoomIn, zoomBy } = useZoom(whole, { onTakeOver: dropTouch })
   const saved = useRef(false)
   const nameInput = useRef<HTMLInputElement>(null)
@@ -192,6 +207,13 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
 
   const preview = useMemo(() => draftToPlay(draft), [draft])
   const zones = useMemo(() => zonesOf(preview), [preview])
+  // Shown while the coach is working on where the ball goes.
+  const isOnBall = step === 'assign' && section === 'order' && !selected
+  const steps = isOnBall ? stepsOf(players) : []
+  const balls = steps.flatMap(({ player: to, how }, i) => {
+    const from = steps.slice(0, i).findLast((one) => one.how !== 'fake')?.player ?? quarterbackOf(players)
+    return from ? [{ from, to, how }] : []
+  })
   const isWatched = ({ id, hot, carries }: DraftPlayer) => carries || (preview.passTo ? id === preview.passTo : hot)
   const hasBothSides = players.some((player) => player.side === 'offense') && players.some((player) => player.side === 'defense')
   // What's running, worked out again with each change.
@@ -202,7 +224,8 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     return runGauntlet(preview, [opponent])[0]
   }, [running, preview, hasBothSides])
   // Nobody on defense yet, so it's just the throw.
-  const shownRun = useMemo(() => live?.matchup ?? (running ? throwAlone(preview) : undefined), [live, running, preview])
+  const kicker = players.find(({ id }) => id === draft.kick?.by)
+  const shownRun = useMemo(() => live?.matchup ?? (running ? runAlone(preview) : undefined), [live, running, preview])
   // The score as it's drawn, and the challenges it's closing in on.
   const { badges, earn } = useBadges()
   const [won, setWon] = useState<string[]>([])
@@ -255,6 +278,11 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
       } else press.current = at
       return
     }
+    if (isOutlining) {
+      stroke.current = { line: [at], isAgain: true, pressed: { x: event.clientX, y: event.clientY }, moved: false }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
     const placing = adding !== null || isDrawing
     const reach = placing ? PLACING_REACH : scale * (event.pointerType === 'mouse' ? REACH.mouse : REACH.touch)
     // A path can go right past a teammate, so only the player being drawn can be grabbed.
@@ -268,6 +296,15 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
         handle,
       ) ??
       (placing || isOnNote ? null : findZone(players, zones, selectedId, at))
+
+    // The returner stands right on the target, so it only wins over a player while the kick is
+    // what's being set.
+    const { kick } = draft
+    if (kick && kick.type !== 'field-goal' && !placing && (!target || target.part === 'zone' || (step === 'assign' && section === 'kick' && !selected)) && Math.hypot(kick.to.x - at.x, kick.to.y - at.y) < Math.max(2, reach)) {
+      kickDrag.current = { moved: false }
+      event.currentTarget.setPointerCapture(event.pointerId)
+      return
+    }
 
     // In Draw, a finger that slides traces the route: on from its end, or again from the player.
     if (isDrawing && shown && (!target || target.part === 'start' || target.part === 'handle')) {
@@ -301,6 +338,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     setAdding(null)
     if (player.id !== selectedId) {
       setDrawing(false)
+      setOutlining(false)
       setTab('assignment')
     }
     dispatch({ type: 'select', id: player.id })
@@ -308,6 +346,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
 
   function deselect() {
     setDrawing(false)
+    setOutlining(false)
     dispatch({ type: 'select', id: null })
   }
 
@@ -318,10 +357,19 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
       const { at, visible } = pointerPosition(event)
       const inside = {
         x: Math.min(fieldWidth - 1, Math.max(1, at.x)),
-        y: Math.min(visible.front - 1, Math.max(visible.back + 1, at.y)),
+        // A zone is on the defense's side of the line.
+        y: Math.min(visible.front - 1, Math.max(isOutlining ? 0 : visible.back + 1, at.y)),
       }
       stroke.current = { ...traced, line: [...traced.line, inside], moved: true }
       setSketch(stroke.current.line)
+      return
+    }
+    if (kickDrag.current && event.isPrimary && draft.kick) {
+      const { at, visible } = pointerPosition(event)
+      const to = snapToField({ x: at.x, y: Math.max(1, at.y) }, visible, fieldWidth)
+      if (isSamePosition(to, draft.kick.to)) return
+      dispatch({ type: 'setKick', kick: { ...draft.kick, to }, sameStep: kickDrag.current.moved })
+      kickDrag.current = { moved: true }
       return
     }
     const held = noteDrag.current
@@ -358,7 +406,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
       type: 'update',
       player:
         part === 'start' ? movePlayer(real, to, fieldWidth)
-        : part === 'zone' ? moveZone(real, to)
+        : part === 'zone' ? moveZone(real, to, fieldWidth)
         : part === 'motion' ? { ...real, motion: real.motion && { ...real.motion, ...to } }
         : redraw(real, part === 'handle' ? { ...player, points: [...player.points, to] } : typeof part === 'object' ? bendLeg(player, part.leg, to) : movePoint(player, part, to)),
       sameStep: current.moved,
@@ -372,13 +420,22 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   function handlePointerUp(event: PointerEvent<SVGSVGElement>) {
     if (!event.isPrimary) return
     if (isMatching) return finishMatch(event)
-    if (noteDrag.current) {
+    if (noteDrag.current || kickDrag.current) {
       noteDrag.current = null
+      kickDrag.current = null
       return
     }
     const traced = stroke.current
     stroke.current = null
     setSketch(undefined)
+    if (traced && isOutlining) {
+      const drawnArea = traced.moved && selected ? areaFrom(traced.line, fieldWidth) : undefined
+      if (!drawnArea || !selected) return setError('Draw all the way around the area, a little bigger.')
+      // It isn't the hook or the flat anymore, but a name the coach typed stays.
+      dispatch({ type: 'update', player: { ...giveArea(selected, drawnArea), zoneName: LANDMARKS.some(({ name }) => name === selected.zoneName) ? undefined : selected.zoneName } })
+      setOutlining(false)
+      return
+    }
     if (traced?.moved && selected && shown) {
       press.current = null
       const points = fitStroke(traced.line, (spot) => snapToField(spot, undefined, fieldWidth))
@@ -444,11 +501,12 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   // A second finger landed, so the first one wasn't drawing. Puts back anything it moved.
   function dropTouch() {
     // A line being dragged hasn't changed anything yet.
-    if ((drag.current?.moved || noteDrag.current?.moved) && !isMatching) dispatch({ type: 'undo' })
+    if ((drag.current?.moved || noteDrag.current?.moved || kickDrag.current?.moved) && !isMatching) dispatch({ type: 'undo' })
     setLead(undefined)
     setPicked(undefined)
     stroke.current = null
     noteDrag.current = null
+    kickDrag.current = null
     setSketch(undefined)
     drag.current = null
     press.current = null
@@ -469,12 +527,33 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     const next = { teamSize: league.playersPerSide, fieldWidth: league.fieldWidth, format: id }
     // Only the hash marks differ, so everyone stays.
     const isSameTeam = next.teamSize === draft.teamSize && next.fieldWidth === fieldWidth && id !== 'passing' && draft.format !== 'passing'
+    if (draft.category === 'special-teams' && !isSameTeam) {
+      const options = specialsFor(next)
+      const same = players.length > 0 ? (options.find(({ name }) => name === draft.name) ?? options[0]) : undefined
+      return dispatch({ type: 'setFormat', ...next, ...(same ? setUp(same, next) : { players: [] }) })
+    }
     const [formation] = formationsFor(draft.category === 'defense' ? 'defense' : 'offense', next)
     dispatch({
       type: 'setFormat',
       ...next,
+      kick: draft.kick,
       players: isSameTeam ? players : players.length > 0 ? lineUpIn([], formation, next.fieldWidth) : [],
     })
+  }
+
+  // Both teams at once. The name comes along, unless the coach already gave it one.
+  function lineUpSpecial(special: Special) {
+    setAdding(null)
+    setError('')
+    const { kick, players: next } = setUp(special, draft)
+    dispatch({ type: 'setKick', kick, players: next })
+    setFramed(spotsIn(next, kick))
+    setSide(special.side)
+    if (!draft.name.trim() || draft.name === madeUp) {
+      dispatch({ type: 'rename', name: special.name })
+      setMadeUp(special.name)
+      dispatch({ type: 'describe', description: special.how })
+    }
   }
 
   // A formation, a concept and a name nobody asked for.
@@ -557,13 +636,15 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   const first = players.find((player) => player.id === picked)
   const pairs = isMatching || selected ? pairsOf(players) : []
   const hint = running
-    ? (live?.text ?? (is3D ? 'Change anything and watch it here. Tap a player to follow.' : 'Change anything and watch it here. Tap the field to stop.'))
+    ? (live?.text ?? (shownRun?.outcome && describeOutcome(shownRun.outcome, preview.name, preview.name)) ?? (is3D ? 'Change anything and watch it here. Tap a player to follow.' : 'Change anything and watch it here. Tap the field to stop.'))
     : isMatching
     ? first
       ? `${first.label}: now tap who ${first.side === 'offense' ? 'to match with on defense' : 'to cover or who blocks them'}.`
       : said || (hasBothSides ? 'Drag from one player to another to match them up.' : 'Bring in the other team to start matching.')
     : adding
     ? `Tap the field to place a ${adding}.`
+    : isOutlining
+    ? `Trace around the area ${selected?.label} covers.`
     : isDrawing
       ? selected?.points.length
         ? 'Trace from the player to draw it over, or tap to add points.'
@@ -579,7 +660,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
           : tab === 'option' && !isOption
             ? 'Pick when to switch, then pick or draw the second route.'
             : selected.job === 'zone'
-              ? 'Drag the bubble to the area to cover.'
+              ? 'Drag the bubble to move the zone, or draw your own shape.'
               : selected.points.length > 0
                 ? 'Drag a diamond to curve the route, or a dot to move it.'
                 : 'Pick an assignment, or drag the + to draw one.'
@@ -624,7 +705,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
         </button>
       </PageHeader>
 
-      <main className={styles.editor} data-studio>
+      <main className={styles.editor} data-studio data-tall={isTall || undefined} data-player={selected ? true : undefined}>
         <div ref={area} className={`${styles.canvas} ${fieldWidth < 45 ? styles.narrow : ''}`}>
           <Field
             view={view}
@@ -658,7 +739,8 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
                 quiet={isMatching || running !== undefined}
               />
             ))}
-            {!running && players.map(({ id, read, hot, start, points, pathType, carries }) =>
+            {/* On a run there's nobody to look for. */}
+            {!running && (preview.passTo || !preview.ballCarrier) && players.map(({ id, read, hot, start, points, pathType, carries }) =>
               (preview.passTo ? id === preview.passTo : read || hot) && points.length > 0 && pathType === 'route' && !carries
                 ? <ReadBadge key={id} start={start} path={curvedPath(start, points)} number={read} hot={hot} target={id === preview.passTo} quiet={isMatching} />
                 : null,
@@ -676,10 +758,14 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
                   />
                 )),
             )}
+            {!running && isOnBall && balls.map(({ from, to, how }, i) => (
+              <BallPath key={i} from={from.start} to={to.start} number={i + 1} isFake={how === 'fake'} />
+            ))}
+            {!running && draft.kick && kicker && <KickPath from={kicker.start} kick={draft.kick} quiet={isMatching || selected !== undefined} />}
             {isMatching && first && lead && <MatchupLine from={first.start} to={lead} kind="cover" isLoose />}
             {!running && shown && <Selection player={shown} />}
             {!isMatching && draft.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
-            {sketch && <polyline className={styles.sketch} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
+            {sketch && <polyline className={`${styles.sketch} ${isOutlining ? styles.outline : ''}`} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
             {!running && handle && !sketch && <Handle at={handle} on={isDrawing} />}
             {running && !is3D && <LiveRun play={preview} matchup={shownRun} />}
             {!running && players.map((player) => (
@@ -756,6 +842,17 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
           {!(running && is3D) && <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} className={styles.zoom} />}
         </div>
 
+        <StepRail
+          draft={draft}
+          step={step}
+          onStep={(next) => {
+            deselect()
+            openStep(next)
+          }}
+          isTall={isTall}
+          onTall={setIsTall}
+        />
+
         {/* One panel at a time: the selected player's, or the whole play's. */}
         {selected ? (
           <PlayerPanel
@@ -767,9 +864,18 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             onTab={(next) => {
               setTab(next)
               setDrawing(false)
+              setOutlining(false)
             }}
             drawing={drawing}
-            onDraw={() => setDrawing(!drawing)}
+            onDraw={() => {
+              setOutlining(false)
+              setDrawing(!drawing)
+            }}
+            outlining={outlining}
+            onOutline={() => {
+              setDrawing(false)
+              setOutlining(!outlining)
+            }}
             onChange={(player, sameStep) => dispatch({ type: 'update', player, sameStep })}
             onChangeAll={(next) => dispatch({ type: 'setPlayers', players: next })}
             onHot={() => dispatch({ type: 'toggleHot' })}
@@ -847,9 +953,16 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             running={running === 'mine' ? undefined : running?.id}
             onRun={(test) => setRunning(running === test.opponent ? undefined : test.opponent)}
             onSelect={select}
+            onSpecial={lineUpSpecial}
+            onKick={(kick) => dispatch({ type: 'setKick', kick })}
+            onDrawZone={(player) => {
+              select(player)
+              setOutlining(true)
+            }}
             onDescribe={(description) => dispatch({ type: 'describe', description })}
             onCategory={(category) => {
               setSide(category === 'defense' ? 'defense' : 'offense')
+              setAdding(null)
               dispatch({ type: 'setCategory', category })
             }}
           />
@@ -858,6 +971,12 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     </>
   )
 }
+
+// Everywhere the players go. A kick lands far behind them.
+const spotsIn = (players: DraftPlayer[], kick?: Kick): Position[] => [
+  ...players.flatMap(({ start, points, option }) => [start, ...points, ...(option?.points ?? [])]),
+  ...(kick && kick.type !== 'field-goal' ? [kick.to] : []),
+]
 
 // Dragging sends a change for every move, so only the first one is worth a message.
 function logEdit(action: EditorAction, { players }: Draft) {
