@@ -176,7 +176,7 @@ export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent
                 <strong>Your job</strong>
                 {job}
               </p>
-              <button type="button" className={`${ui.button} ${ui.primary} ${styles.go}`} disabled={phase === 'run'} onClick={run}>
+              <button type="button" data-sound="whistle" className={`${ui.button} ${ui.primary} ${styles.go}`} disabled={phase === 'run'} onClick={run}>
                 Snap the ball
               </button>
             </>
@@ -216,7 +216,7 @@ export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent
                       <strong className={isRight ? styles.good : styles.bad}>{isRight ? 'You know it.' : 'Not quite.'}</strong> {question.why}
                     </p>
                   )}
-                  <button type="button" className={`${ui.button} ${ui.primary} ${styles.go}`} onClick={run}>
+                  <button type="button" data-sound="whistle" className={`${ui.button} ${ui.primary} ${styles.go}`} onClick={run}>
                     Run it again
                   </button>
                   <Link className={styles.more} to="/">

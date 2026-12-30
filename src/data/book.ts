@@ -1,5 +1,6 @@
 import type { Category, Play, PlayKind } from '../types/play'
 import { ELEVEN } from '../engine/league'
+import { byFamily } from './families'
 import { plays } from './plays'
 import { startersFor } from './starters'
 
@@ -51,7 +52,7 @@ export function bookOf(
       id: kind,
       title,
       category,
-      plays: all.filter((play) => play.kind === kind),
+      plays: all.filter((play) => play.kind === kind).sort(byFamily),
     })),
     own('offense', 'My Offense'),
     own('defense', 'My Defense'),

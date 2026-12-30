@@ -10,6 +10,7 @@ const WORK = {
   reps: 'ttg-reps',
   badges: 'ttg-badges',
   league: 'ttg-league',
+  starred: 'ttg-starred',
 }
 
 // Only about this device, so it stays here.

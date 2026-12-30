@@ -122,8 +122,8 @@
 
   --radius: 2px;
 
-  /* How big everything is: controls and the space around them, and words. Windows 2000 turns
-     both down. */
+  /* How big everything is: controls and the space around them, and words. Each look
+     turns both down, further with a mouse than for fingers. */
   --size: 1;
   --type: 1;
 
@@ -243,7 +243,17 @@
   /* Wide letters, for small labels and the biggest words. */
   --font-label: 'Michroma', 'Saira Semi Condensed', sans-serif;
   --radius: 11px;
-  --taskbar-height: 70px;
+  /* The dock, and the space around it. */
+  --taskbar-height: calc(54px * var(--size) + 16px);
+  --size: 0.88;
+  --type: 0.93;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-look='future'] {
+    --size: 0.74;
+    --type: 0.87;
+  }
 }
 
 /* Future by day: white glass and ink. */

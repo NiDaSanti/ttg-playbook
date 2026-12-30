@@ -1,0 +1,8 @@
+.star {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.star[aria-pressed='true'] svg {
+  fill: currentcolor;
+}

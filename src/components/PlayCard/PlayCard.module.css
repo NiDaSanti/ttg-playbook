@@ -13,6 +13,38 @@
   padding: 3px;
 }
 
+.open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+}
+
+/* On the name bar, beside the link and not inside it. */
+.star {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: calc(44px * var(--size));
+  height: calc(40px * var(--size));
+  padding: 0;
+  border: 0;
+  color: var(--on-title);
+  background: none;
+}
+
+.star svg {
+  opacity: 0.6;
+  scale: var(--type);
+}
+
+.star[aria-pressed='true'] svg,
+.star:hover svg {
+  opacity: 1;
+}
+
 @media (hover: hover) {
   .card:hover {
     box-shadow: var(--raised), 0 0 0 1px var(--glow), 0 0 24px color-mix(in srgb, var(--glow) 35%, transparent), 0 12px 26px rgb(0 0 0 / 35%);
@@ -42,7 +74,7 @@
   text-transform: uppercase;
   line-height: 1.2;
   margin: 0;
-  padding: 5px calc(9px * var(--size)) 4px;
+  padding: 5px calc(42px * var(--size)) 4px calc(9px * var(--size));
   color: var(--on-title);
   background: var(--title-bar-quiet);
 }
@@ -67,12 +99,18 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  /* The star needs the corner. */
   .page {
-    top: 5px;
-    right: 7px;
-    bottom: auto;
-    font-size: max(11px, 13px * var(--type));
-    color: var(--on-title);
+    display: none;
+  }
+
+  .star {
+    width: 36px;
+    height: 30px;
+  }
+
+  .star svg {
+    width: 15px;
   }
 
   .name {
@@ -87,7 +125,7 @@
   }
 }
 
-.card:focus-visible .name {
+.open:focus-visible .name {
   background: var(--title-lit);
 }
 
@@ -98,7 +136,7 @@
 }
 
 :global([data-look='future']) .name {
-  padding: calc(9px * var(--size)) calc(13px * var(--size)) calc(8px * var(--size));
+  padding: calc(9px * var(--size)) calc(42px * var(--size)) calc(8px * var(--size)) calc(13px * var(--size));
 }
 
 :global([data-look='future']) .summary {

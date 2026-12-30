@@ -227,7 +227,7 @@ If WebGL isn't available, a message points back to the 2D view. Motion effects i
 
 | Group | Keys | With accounts |
 | --- | --- | --- |
-| The coach's work | plays, formations, routes, results, reps, badges, league | Should sync |
+| The coach's work | plays, formations, routes, results, reps, badges, league, starred | Should sync |
 | This device | unfinished, my spot, theme, look, sky, sound, version | Stays local |
 
 - **Reading.** `savedList` checks every item with its schema. Items that fail are left out, and the raw data is copied to `<key>-backup` first, so the next save can't destroy it.

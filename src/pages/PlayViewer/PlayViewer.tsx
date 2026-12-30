@@ -350,6 +350,7 @@ export function PlayViewer({
             type="button"
             className={styles.play}
             aria-label={isPlaying ? 'Pause' : 'Play'}
+            data-sound={isPlaying ? undefined : 'whistle'}
             onClick={toggle}
           >
             {isPlaying ? (

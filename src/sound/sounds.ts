@@ -1,8 +1,9 @@
 // The sounds of the app's buttons, made from scratch, so there's nothing to download.
 // Works on any audio context, so sounds can also be measured without playing them.
 
-// A click goes to another page. A tick is for everything else you press.
-export type SoundName = 'click' | 'tick'
+// A catch is for most buttons. Pads hit when you go to another page, a whistle starts a play, and
+// a kick is a play being saved.
+export type SoundName = 'catch' | 'pads' | 'whistle' | 'kick'
 
 const NOISE_SECONDS = 0.5
 
@@ -44,16 +45,51 @@ export function makeSounds(context: BaseAudioContext, out: AudioNode) {
     tone.stop(at + fall + 0.02)
   }
 
+  // A referee's whistle: two notes close together, shaking because of the pea inside.
+  function whistle(at: number, loud: number, long: number) {
+    const gain = context.createGain()
+    gain.gain.setValueAtTime(0.0001, at)
+    gain.gain.exponentialRampToValueAtTime(loud, at + 0.02)
+    gain.gain.setValueAtTime(loud, at + long - 0.05)
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + long)
+    gain.connect(out)
+    const pea = context.createOscillator()
+    pea.frequency.value = 38
+    const shake = context.createGain()
+    shake.gain.value = 110
+    pea.connect(shake)
+    const notes = [2350, 2780].map((pitch) => {
+      const note = context.createOscillator()
+      note.frequency.value = pitch
+      shake.connect(note.frequency)
+      note.connect(gain)
+      return note
+    })
+    for (const one of [pea, ...notes]) {
+      one.start(at)
+      one.stop(at + long + 0.02)
+    }
+  }
+
   return (name: SoundName) => {
     const now = context.currentTime
-    if (name === 'click') {
-      // Down and back up, like a mouse button.
-      snap(now, 1900, 0.75, 0.018)
-      knock(now, 420, 170, 0.3, 0.035)
-      snap(now + 0.045, 3000, 0.35, 0.012)
-    } else {
-      snap(now, 3800, 0.45, 0.01)
-      knock(now, 1500, 900, 0.09, 0.014)
+    // No two catches sound quite the same.
+    const vary = 0.92 + Math.random() * 0.16
+    if (name === 'catch') {
+      // Leather into hands: a slap, and the second hand closing on it.
+      snap(now, 1250 * vary, 0.75, 0.028)
+      knock(now, 270 * vary, 120, 0.34, 0.05)
+      snap(now + 0.026, 800 * vary, 0.3, 0.03)
+    } else if (name === 'pads') {
+      // Hard shells, with the weight of two players under them.
+      snap(now, 2100 * vary, 0.7, 0.022)
+      snap(now + 0.012, 950 * vary, 0.6, 0.05)
+      knock(now, 190 * vary, 62, 0.6, 0.12)
+    } else if (name === 'whistle') whistle(now, 0.075, 0.26)
+    else {
+      // A foot through the ball.
+      snap(now, 620, 0.7, 0.04)
+      knock(now, 165, 48, 0.75, 0.17)
     }
   }
 }

@@ -6,9 +6,11 @@ import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlaySheet } from '../../components/PlaySheet/PlaySheet'
 import { Strengths } from '../../components/PlaySheet/Strengths'
 import { SendPlay } from '../../components/SendPlay/SendPlay'
+import { StarButton } from '../../components/StarButton/StarButton'
 import { SectionTabs } from '../../components/SectionTabs/SectionTabs'
 import ui from '../../components/ui/ui.module.css'
 import { bookOf, playsFor } from '../../data/book'
+import { familyOf } from '../../data/families'
 import { draftToPlay } from '../../engine/draft'
 import { describeOutcome, matchUp, runSpecial, type Outcome } from '../../engine/matchup'
 import { useCustomPlays } from '../../store/customPlays'
@@ -25,7 +27,9 @@ export function PlayPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   // Which way the page was turned, or that an opponent was just picked.
-  const { turned, picked }: { turned?: unknown; picked?: unknown } = useLocation().state ?? {}
+  const { turned, picked, from }: { turned?: unknown; picked?: unknown; from?: unknown } = useLocation().state ?? {}
+  // The list this was opened from. Kept from the start, since turning the page replaces the state.
+  const [list] = useState(typeof from === 'string' ? from : undefined)
   const { drafts, remove } = useCustomPlays()
   const { playersPerSide: teamSize, format } = useLeague((state) => state.league)
   const ownPlays = useMemo(() => drafts.map(draftToPlay), [drafts])
@@ -78,6 +82,7 @@ export function PlayPage() {
   if (index === -1) return <NotFound />
   const page = pages[index]
   const { play, section, number } = page
+  const family = familyOf(play)
   const draft = drafts.find((option) => option.id === id)
   const previous = pages[index - 1]?.play
   const next = pages[index + 1]?.play
@@ -92,12 +97,12 @@ export function PlayPage() {
     <>
       <PageHeader
         start={
-          <Link className={ui.iconButton} to={`/plays?side=${section.category}`} aria-label="All plays">
+          <Link className={ui.iconButton} to={`/plays${list ?? `?side=${play.category}&in=${family.id}`}`} aria-label="Back to the playbook">
             <ArrowLeft aria-hidden />
           </Link>
         }
         title={play.name}
-        subtitle={`${section.title}, page ${number} of ${pages.length}`}
+        subtitle={`${family.title}, page ${number} of ${pages.length}`}
         info={
           <div className={styles.headerInfo}>
             <PlayInfo play={play} />
@@ -107,6 +112,7 @@ export function PlayPage() {
         <button type="button" className={`${ui.iconButton} ${ui.primary} ${styles.send}`} aria-label="Send to players" onClick={() => setIsSending(true)}>
           <Send size={19} aria-hidden /> <span>Send</span>
         </button>
+        <StarButton play={play} className={`${ui.iconButton} ${styles.tool} ${styles.extra}`} />
         {/* Game Day only knows downs, and special teams plays don't have one. */}
         {play.category !== 'special-teams' && (
           <Link className={`${ui.iconButton} ${styles.tool} ${draft ? styles.extra : ''}`} to={`/game-day?log=${play.id}`} aria-label="Log result">

@@ -56,12 +56,12 @@ Whether a receiver gets open is worked out in `src/engine`, with plain functions
 | --- | --- | --- |
 | `src/types` | The shape of everything that's saved | `play.ts`, `draft.ts` |
 | `src/engine` | The football: routes, coverage, who gets open | `matchup.ts` |
-| `src/data` | Plays, formations and defenses that come with the app | `plays.ts`, `starters.ts` |
+| `src/data` | Plays, formations and defenses that come with the app, and the playbook's folders | `plays.ts`, `starters.ts`, `families.ts` |
 | `src/pages` | One folder for each screen | `pages.ts` lists them all |
 | `src/components` | Pieces more than one screen uses | `Field`, `PlayerMarker`, `Stage` (the 3D) |
 | `src/store` | What the app remembers while it's open | `customPlays.ts` |
 | `src/storage` | Saving. The only code that touches the browser's storage | `keys.ts`, `disk.ts` |
-| `src/sound` | Clicks and ticks | `taps.ts` |
+| `src/sound` | Football sounds for taps: a catch, pads, a whistle and a kick | `taps.ts` |
 | `src/theme.css` | Colors and sizes for both looks | |
 
 The app starts in `src/main.tsx`, which turns on the theme and sound and shows `src/App.tsx`. `App.tsx` sets up the pages and the menu.
@@ -149,7 +149,7 @@ Three.js is a big download, so it's only fetched when someone opens 3D.
 
 The app has a **Future** look and a **Classic** (Windows 2000) look, each in light and dark. The choice is written on the page as `data-look` and `data-theme`, and `src/theme.css` sets the colors and sizes for each.
 
-When you style something, use the variables from `theme.css` and not fixed colors. Multiply sizes by `var(--size)` and text by `var(--type)`, because Classic is smaller. Check every change in both looks, and on a phone.
+When you style something, use the variables from `theme.css` and not fixed colors. Multiply sizes by `var(--size)` and text by `var(--type)`, because each look sets its own, and both are smaller with a mouse than for fingers. Check every change in both looks, and on a phone.
 
 ## How to add things
 
@@ -162,6 +162,8 @@ When you style something, use the variables from `theme.css` and not fixed color
 **A formation.** Add it to `FORMATIONS` in `src/data/formations.ts`.
 
 **A kicking play.** Add it to `SPECIALS` in `src/data/specials.ts`. `setUp` in the same file puts both teams on the field.
+
+**A playbook folder.** Add it to `BUILT_IN` in `src/data/families.ts`, and say in the same file which plays go in it. A new play whose name nothing there knows makes a test fail, so none gets lost.
 
 **Something saved.** Add a name in `src/storage/keys.ts`, then use `savedList` for a list or `savedOne` for one thing. Never rename one that's in use, because people's work is saved under it.
 

@@ -233,8 +233,8 @@
   }
 }
 
-/* A coach's own play has the most buttons. On a phone its name needs the room, and results
-   can still be logged from Game Day. */
+/* On a phone the play's name needs the room. Stars are on the cards too, and results can
+   still be logged from Game Day. */
 @media (max-width: 599px) {
   .extra {
     display: none;

@@ -55,6 +55,7 @@ import { describeOutcome, runAlone } from '../../engine/matchup'
 import { quarterbackOf, stepsOf } from '../../engine/moves'
 import { zonesOf } from '../../engine/zones'
 import { log } from '../../log'
+import { playSound } from '../../sound/player'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import type { Group, Kick, Play, Position, Side } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
@@ -584,6 +585,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
   }
 
   function refuse(reason: string) {
+    playSound('catch')
     log('playNotSaved', { reason })
     setError(reason)
   }
@@ -596,6 +598,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     if (players.length === 0) return refuse('Add at least one player first.')
     if (!onSave({ ...draft, name: draft.name.trim() }))
       return refuse("Your browser wouldn't save the play. Its storage may be full or turned off.")
+    playSound('kick')
     log('playSaved', { play: draft.name.trim(), players: players.length })
     saved.current = true
     dropUnfinished(draft.id)
@@ -700,7 +703,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
         >
           <PlayIcon size={18} aria-hidden /> <span className={styles.wide}>Watch</span>
         </button>
-        <button type="button" className={`${ui.button} ${ui.primary}`} onClick={save}>
+        <button type="button" className={`${ui.button} ${ui.primary}`} data-sound="none" onClick={save}>
           Save
         </button>
       </PageHeader>
@@ -806,6 +809,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             type="button"
             className={`${ui.button} ${styles.run}`}
             aria-pressed={running !== undefined}
+            data-sound={running ? undefined : 'whistle'}
             disabled={players.length === 0}
             onClick={() => setRunning(running ? undefined : 'mine')}
           >

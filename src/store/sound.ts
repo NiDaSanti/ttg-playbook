@@ -11,7 +11,7 @@ export const useSound = create<SoundStore>()((set) => ({
     set({ isOn })
     setSound(isOn)
     // So you hear right away that it worked.
-    if (isOn) playSound('tick')
+    if (isOn) playSound('catch')
     disk.write('sound', isOn ? 'on' : 'off')
   },
 }))

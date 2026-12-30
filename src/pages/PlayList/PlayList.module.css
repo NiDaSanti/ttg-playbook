@@ -46,6 +46,95 @@
   gap: calc(16px * var(--size)) calc(14px * var(--size));
 }
 
+.folders {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.about {
+  margin: -6px 0 14px;
+  color: var(--color-muted);
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search > svg {
+  position: absolute;
+  left: calc(12px * var(--size));
+  color: var(--color-muted);
+  pointer-events: none;
+}
+
+/* 16px or more, or an iPhone zooms the page when it's tapped. */
+.search input {
+  width: 100%;
+  min-height: calc(44px * var(--size));
+  padding: 0 calc(44px * var(--size)) 0 calc(12px * var(--size) + 26px);
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--well);
+  box-shadow: var(--pressed), 0 0 0 1px var(--rim);
+}
+
+.search input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.search button {
+  position: absolute;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: calc(44px * var(--size));
+  height: calc(44px * var(--size));
+  padding: 0;
+  border: 0;
+  color: var(--color-text);
+  background: none;
+  cursor: pointer;
+}
+
+.first {
+  display: grid;
+  gap: calc(10px * var(--size));
+}
+
+.others {
+  display: flex;
+  gap: calc(6px * var(--size));
+  margin: 0 -16px 18px;
+  padding: 2px 16px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.others a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: calc(40px * var(--size));
+  padding: 0 calc(14px * var(--size));
+  border-radius: var(--radius);
+  font-size: max(11px, 14px * var(--type));
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--face);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
+}
+
+.others a[aria-current] {
+  color: var(--color-on-selected);
+  background: var(--color-selected);
+  box-shadow: var(--pressed);
+}
+
 .empty {
   display: grid;
   gap: calc(14px * var(--size));
@@ -114,8 +203,20 @@
     margin-bottom: 26px;
   }
 
-  .topTabs > :first-child {
-    max-width: 620px;
+  .first {
+    grid-template-columns: minmax(0, 620px) minmax(180px, 320px);
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .first > :first-child {
+    max-width: none;
+  }
+
+  .others {
+    flex-wrap: wrap;
+    margin: 0 0 22px;
+    padding: 0;
   }
 
   .topTabs .menu {
@@ -153,6 +254,17 @@
     grid-template-columns: repeat(auto-fill, minmax(calc(200px * var(--type)), 1fr));
     gap: calc(20px * var(--size));
   }
+
+  .folders {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* No part of the book has more than four folders on a shelf. */
+@media (min-width: 1000px) and (min-height: 501px) {
+  .folders {
+    grid-template-columns: repeat(4, minmax(0, calc(330px * var(--type))));
+  }
 }
 
 /* A phone on its side: two rows that fit the height. Groups too wide for the
@@ -172,7 +284,13 @@
     max-width: none;
   }
 
-  .headerTools button .count {
+  .headerTools button .count,
+  .others,
+  .about {
+    display: none;
+  }
+
+  .headerTools .search {
     display: none;
   }
 
@@ -208,9 +326,27 @@
     gap: calc(8px * var(--size));
   }
 
+  .folders {
+    grid-template-columns: none;
+    grid-auto-columns: calc(var(--diagram-height) * 53.3 / 23.2);
+  }
+
   .menu {
     width: 112px;
     min-height: calc(40px * var(--size));
     font-size: max(11px, 13px * var(--type));
+  }
+}
+
+/* Longer phones on their side have room to search too. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 800px) {
+  .headerTools .search {
+    display: flex;
+    flex: 0 1 170px;
+    min-width: 110px;
+  }
+
+  .search input {
+    min-height: calc(40px * var(--size));
   }
 }

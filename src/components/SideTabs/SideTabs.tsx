@@ -3,7 +3,8 @@ import styles from './SideTabs.module.css'
 
 type SideTabsProps<T extends string> = {
   label: string
-  active: T
+  // Left out when none of them is showing.
+  active?: T
   onChange: (side: T) => void
   tabs: { side: T; title: ReactNode }[]
 }

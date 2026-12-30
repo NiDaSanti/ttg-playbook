@@ -38,7 +38,7 @@ There's also the dashboard (`src/pages/Home`), Settings, and Step In (`src/pages
 | `src/types` | What a play, a result and the rest look like. Everything saved is checked against these. |
 | `src/store` | What the app remembers while it's open. |
 | `src/storage` | Saving. The only code that touches the browser's storage. |
-| `src/sound` | The clicks and ticks. |
+| `src/sound` | The football sounds taps make. |
 | `src/theme.css` | Colors and sizes, for both looks. |
 
 ## How to add things

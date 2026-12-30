@@ -1,0 +1,160 @@
+.folder {
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: var(--color-surface);
+  touch-action: manipulation;
+  box-shadow: var(--raised), 0 0 0 1px var(--rim), 0 6px 16px rgb(0 0 0 / 24%);
+  transition: transform 150ms, box-shadow 150ms;
+}
+
+@media (hover: hover) {
+  .folder:hover {
+    box-shadow: var(--raised), 0 0 0 1px var(--glow), 0 12px 26px rgb(0 0 0 / 35%);
+    transform: translateY(-2px);
+  }
+
+  .folder:hover .top {
+    background: var(--title-lit);
+  }
+}
+
+.folder:focus-visible .top {
+  background: var(--title-lit);
+}
+
+.top {
+  display: flex;
+  gap: calc(10px * var(--size));
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8px * var(--size)) calc(12px * var(--size));
+  color: var(--on-title);
+  background: var(--title-bar-quiet);
+}
+
+.title {
+  font-family: var(--font-heading);
+  font-size: max(11px, 19px * var(--type));
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.count {
+  font-size: max(11px, 15px * var(--type));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The first play is big, with the next two beside it. */
+.peek {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  /* Every folder's picture is the same height, however many plays are in it. */
+  min-height: 0;
+  aspect-ratio: 53.3 / 23.2;
+  background: var(--color-surface);
+}
+
+.peek > * {
+  display: grid;
+  overflow: hidden;
+  min-height: 0;
+  align-items: center;
+  /* The dark green of a diagram, for when the shapes don't match. */
+  background: #0b2612;
+}
+
+.peek > :first-child {
+  grid-row: 1 / -1;
+}
+
+/* One or two plays share the space evenly. */
+.peek > :only-child {
+  grid-column: 1 / -1;
+  grid-template-rows: 100%;
+  justify-content: center;
+}
+
+.peek > :only-child > * {
+  height: 100%;
+}
+
+.peek:has(> :nth-child(2):last-child) {
+  grid-template-columns: 1fr 1fr;
+}
+
+.peek > :nth-child(2):last-child {
+  grid-row: 1 / -1;
+}
+
+.about {
+  padding: calc(9px * var(--size)) calc(12px * var(--size)) calc(11px * var(--size));
+  font-size: max(11px, 14px * var(--type));
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+:global([data-look='future']) .folder {
+  border-radius: 16px;
+}
+
+:global([data-look='future']) .top {
+  padding: calc(10px * var(--size)) calc(14px * var(--size));
+}
+
+:global([data-look='future']) .about {
+  padding: calc(10px * var(--size)) calc(14px * var(--size)) calc(12px * var(--size));
+}
+
+/* Two across on a phone. Long names take two lines, so short ones leave room to match. */
+@media (max-width: 599px) {
+  .title {
+    font-size: max(11px, 16px * var(--type));
+  }
+
+  .top {
+    min-height: calc(54px * var(--size));
+  }
+
+  .about {
+    font-size: max(11px, 13px * var(--type));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .folder,
+  :global([data-look='future']) .folder {
+    border-radius: 10px;
+  }
+
+  .top,
+  :global([data-look='future']) .top {
+    padding: 2px calc(9px * var(--size));
+  }
+
+  .title {
+    overflow: hidden;
+    font-size: max(11px, 13px * var(--type));
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .count {
+    font-size: max(11px, 12px * var(--type));
+  }
+
+  .peek {
+    height: var(--diagram-height);
+    aspect-ratio: auto;
+  }
+
+  .about {
+    display: none;
+  }
+}

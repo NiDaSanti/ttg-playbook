@@ -421,7 +421,7 @@
 }
 
 :global([data-look='future']) .rail {
-  inset: 20px calc(var(--thumb) / 2);
+  inset: calc(50% - 2px) calc(var(--thumb) / 2);
   background: var(--color-border);
   box-shadow: none;
 }
