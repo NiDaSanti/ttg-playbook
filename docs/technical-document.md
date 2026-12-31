@@ -292,7 +292,7 @@ Tests cover the engine, built-in data, storage, stores, link format, sounds, and
 
 `netlify.toml` runs `npm run build` and serves `dist`. All paths are sent to `index.html`, so links to inner pages work. Any static host with the same rule would do. No environment variables are needed.
 
-The Node version isn't pinned. Vite 8 needs 20.19 or newer in version 20, or 22.12 and up.
+`.nvmrc` asks for Node 24. React Router needs at least 22.22, so older versions may not work.
 
 ## 13. Known limits
 

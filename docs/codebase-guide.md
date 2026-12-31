@@ -21,7 +21,7 @@ Everything runs in the browser. There is no server, no account and no database y
 
 ## Run it
 
-You need Node 22.12 or newer (20.19 also works).
+You need Node 24. If this is your first time, [set up your computer](setup.md) goes step by step.
 
 ```sh
 npm install      # once, to get the packages

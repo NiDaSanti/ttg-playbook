@@ -12,7 +12,7 @@ npm run lint     # code style and common mistakes
 npm run build    # the finished app, in dist/
 ```
 
-New here? Read [how the code works](docs/codebase-guide.md). For the details, see the [technical document](docs/technical-document.md).
+New here? [Set up your computer](docs/setup.md), then read [how the code works](docs/codebase-guide.md). For the details, see the [technical document](docs/technical-document.md).
 
 ## The four places
 
