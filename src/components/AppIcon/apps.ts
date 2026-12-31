@@ -30,10 +30,12 @@ export const PLACES: App[] = [
 export const SETTINGS: App = { name: 'Settings', to: '/settings', icon: Settings, colors: ['#b9c9d6', '#465a6b'] }
 
 // The part a page belongs to. Editing a play is the creator, though its address is in the
-// playbook, and the call sheet is for game day.
+// playbook, the call sheet is for game day, and
+// the account is opened from Settings.
 export function appAt(path: string): App | undefined {
   if (path === '/') return DASHBOARD
   if (path === '/call-sheet') return appAt('/game-day')
+  if (path === '/account') return SETTINGS
   const to = /^\/plays\/(new|[^/]+\/edit)$/.test(path) ? '/plays/new' : `/${path.split('/')[1]}`
   return [...PLACES, SETTINGS].find((app) => app.to === to)
 }

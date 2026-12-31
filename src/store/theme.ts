@@ -5,9 +5,10 @@ import { disk } from '../storage/disk'
 export const THEMES = ['device', 'light', 'dark'] as const
 export type Theme = (typeof THEMES)[number]
 
-// Two whole designs. Each one comes in light and dark.
-export const LOOKS = ['future', 'classic'] as const
-export type Look = (typeof LOOKS)[number]
+// Whole designs. Each one comes in light and dark.
+export type Look = 'future' | 'classic' | 'developer'
+// Developer is only for building the app, so coaches never see it. index.html checks this too.
+export const LOOKS: Look[] = ['future', 'classic', ...(import.meta.env.DEV ? (['developer'] as const) : [])]
 
 const deviceIsLight = window.matchMedia('(prefers-color-scheme: light)')
 
@@ -17,7 +18,10 @@ function read(): Theme {
   return THEMES.find((theme) => theme === saved) ?? 'dark'
 }
 
-const readLook = (): Look => (disk.read('look') === 'classic' ? 'classic' : 'future')
+function readLook(): Look {
+  const saved = disk.read('look')
+  return LOOKS.find((look) => look === saved) ?? 'future'
+}
 
 // The colors themselves are in theme.css.
 function paint(theme: Theme, look: Look) {

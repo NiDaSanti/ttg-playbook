@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { armPath, footAt, legPath, streakPath } from '../../components/PlayerMarker/limbs'
+import { SHOULDERS, SIDES, armPath, feetPath, legPath, streakPath, type Stride } from '../../components/PlayerMarker/limbs'
 import { clamp, ramp } from '../../engine/blend'
 import { toSvg, toTransform } from '../../engine/coords'
 import { facingAt, turnToward } from '../../engine/facing'
@@ -13,14 +13,21 @@ import type { Play } from '../../types/play'
 // Where something was, on the drawing, and when.
 type Was = { time: number; x: number; y: number }
 
+// Only when it's different. Setting the same thing again still makes the browser work it out,
+// 60 times a second for every player.
+function put(element: Element | null | undefined, name: string, value: string) {
+  if (element && element.getAttribute(name) !== value) element.setAttribute(name, value)
+}
+
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+
 type Body = {
   element: SVGGElement
   body: Element | null
   streak: Element | null
   outline: Element | null
-  legs: Element[]
-  feet: Element[]
-  arms: Element[]
+  limbs: Element | null
+  feet: Element | null
   angle: number
   // Degrees a second he's turning.
   turning: number
@@ -44,7 +51,6 @@ const PULSE = 0.5
 const REST = ROUND * 2.5
 // Faster than this, in yards per second, and the ball is in the air. It points where it's going.
 const THROWN = 12
-const SIDES = [-1, 1] as const
 
 // Remembers where it was for `long` seconds. Jumping around in the play starts over.
 function remember(past: Was[], now: Was, long: number) {
@@ -81,11 +87,12 @@ function flightsOf(ball: Ball, begin: number, end: number) {
 // One clock for the whole play. Markers and the timeline move through refs,
 // so React doesn't re-render on each frame. `until` ends it early.
 // `speed` is 1 for real life, and can change while it runs.
+// `isCovered` is while 3D is on top. The clock still runs, but nobody can see the markers.
 export function usePlayback(
   play: Play,
   ball?: Ball,
   startsPlaying = false,
-  { until = Infinity, speed = 1, onEnd }: { until?: number; speed?: number; onEnd?: () => void } = {},
+  { until = Infinity, speed = 1, isCovered = false, onEnd }: { until?: number; speed?: number; isCovered?: boolean; onEnd?: () => void } = {},
 ) {
   const [isPlaying, setIsPlaying] = useState(startsPlaying)
   // Before the snap, if anyone goes in motion.
@@ -122,15 +129,15 @@ export function usePlayback(
     const isRunning = elapsed > 0
     const now = time.current
     const late = now + past
-    const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    for (const player of play.players) {
+    const isCalm = calm.matches
+    for (const player of isCovered ? [] : play.players) {
       const marker = markers.current.get(player.id)
       if (!marker) continue
       const at = glideAt(player, late, duration)
       const next = glideAt(player, late + 0.04, duration)
       const [vx, vy] = [(next.x - at.x) / 0.04, (next.y - at.y) / 0.04]
       const { grip, push, angle: toFight, swim, stance } = holdAt(player, play.players, now, techniques.get(player.id))
-      marker.element.setAttribute('transform', toTransform({ x: at.x + push.x, y: at.y + push.y }))
+      put(marker.element, 'transform', toTransform({ x: at.x + push.x, y: at.y + push.y }))
       const speed = Math.hypot(vx, vy)
       const { angle } = facingAt(player, now)
       // Two men locked up face each other.
@@ -156,24 +163,26 @@ export function usePlayback(
       const pace = Math.max(Math.min(1, marker.pace / 6), grip * 0.45)
       const swing = Math.sin(Math.PI * marker.steps)
       // Running, the head gets out in front of the feet, and the shoulders swing.
-      marker.body?.setAttribute(
+      put(
+        marker.body,
         'transform',
         `translate(${(-marker.lean.x).toFixed(3)} ${marker.lean.y.toFixed(3)}) rotate(${(marker.angle + swing * pace * 11).toFixed(1)})`,
       )
       // One hand on the ground in a stance. Running, arms swing against the legs.
+      const strides: [Stride, Stride] = [{ swing, pace }, { swing: -swing, pace }]
       const arms = SIDES.map((side, i) => armPath(side, { swing: i ? swing : -swing, pace, grip, stance: i ? stance : 0, swim: i ? swim : 0 }))
-      const legs = SIDES.map((side, i) => legPath(side, { swing: i ? -swing : swing, pace }))
-      marker.arms.forEach((arm, i) => arm.setAttribute('d', arms[i]))
-      marker.legs.forEach((leg, i) => leg.setAttribute('d', legs[i]))
-      marker.outline?.setAttribute('d', [...legs, ...arms].join(''))
-      marker.feet.forEach((foot, i) => foot.setAttribute('cy', footAt({ swing: i ? -swing : swing, pace }).toFixed(2)))
+      const legs = SIDES.map((side, i) => legPath(side, strides[i]))
+      const drawn = [...legs, ...arms].join('')
+      put(marker.outline, 'd', drawn)
+      put(marker.limbs, 'd', drawn + SHOULDERS)
+      put(marker.feet, 'd', feetPath(strides))
       const spot = toSvg({ x: at.x + push.x, y: at.y + push.y })
       remember(marker.past, { time: late, ...spot }, STREAK)
       const strength = isCalm ? 0 : ramp(marker.pace, 2.5, 6) * 0.62
-      marker.streak?.setAttribute('d', strength > 0 ? streakPath(marker.past.map(({ x, y }) => ({ x: x - spot.x, y: y - spot.y })), 0.8) : '')
-      marker.streak?.setAttribute('style', `opacity:${strength.toFixed(2)}`)
+      put(marker.streak, 'd', strength > 0 ? streakPath(marker.past.map(({ x, y }) => ({ x: x - spot.x, y: y - spot.y })), 0.8) : '')
+      put(marker.streak, 'style', `opacity:${strength.toFixed(2)}`)
     }
-    if (ball) {
+    if (ball && !isCovered) {
       const [at, next] = [glideAt(ball, late, duration), glideAt(ball, late + 0.04, duration)]
       const [from, to] = [toSvg(at), toSvg(next)]
       const isFlying = Math.hypot(to.x - from.x, to.y - from.y) / 0.04 > THROWN
@@ -185,27 +194,27 @@ export function usePlayback(
       // Up and down again. Higher is bigger, and farther from its shadow.
       const height = flight ? 4 * share * (1 - share) * flight.high : 0
       const spin = `rotate(${ballAngle.current.toFixed(1)})`
-      marker?.setAttribute('transform', toTransform(at))
-      marker?.querySelector('[data-leather]')?.setAttribute('transform', `translate(0 ${(-height * 0.9).toFixed(2)}) ${spin} scale(${(1 + height * 0.85).toFixed(3)})`)
-      marker?.querySelector('[data-shadow]')?.setAttribute('transform', `translate(${(0.14 + height * 0.7).toFixed(2)} ${(0.2 + height * 1.2).toFixed(2)}) ${spin}`)
+      put(marker, 'transform', toTransform(at))
+      put(marker?.querySelector('[data-leather]'), 'transform', `translate(0 ${(-height * 0.9).toFixed(2)}) ${spin} scale(${(1 + height * 0.85).toFixed(3)})`)
+      put(marker?.querySelector('[data-shadow]'), 'transform', `translate(${(0.14 + height * 0.7).toFixed(2)} ${(0.2 + height * 1.2).toFixed(2)}) ${spin}`)
       remember(ballPast.current, { time: late, x: from.x, y: from.y - height * 0.9 }, BALL_STREAK)
       const streak = marker?.querySelector('[data-streak]')
       const isStreaking = flight !== undefined && !isCalm
-      streak?.setAttribute('d', isStreaking ? streakPath(ballPast.current.map(({ x, y }) => ({ x: x - from.x, y: y - from.y })), 0.34) : '')
-      streak?.setAttribute('style', `opacity:${isStreaking ? 0.75 : 0}`)
+      put(streak, 'd', isStreaking ? streakPath(ballPast.current.map(({ x, y }) => ({ x: x - from.x, y: y - from.y })), 0.34) : '')
+      put(streak, 'style', `opacity:${isStreaking ? 0.75 : 0}`)
       const landed = flights.find(({ to }) => late >= to && late < to + PULSE)
       const age = landed && !isCalm ? (late - landed.to) / PULSE : 0
       const ring = marker?.querySelector('[data-pulse]')
-      ring?.setAttribute('r', (0.8 + 2.6 * (1 - (1 - age) ** 3)).toFixed(2))
+      put(ring, 'r', (0.8 + 2.6 * (1 - (1 - age) ** 3)).toFixed(2))
       // Fades out as the play stops too, so a paused ring is never left behind.
-      ring?.setAttribute('style', `opacity:${age > 0 ? ((1 - age) ** 1.5 * (1 - past / REST)).toFixed(2) : 0}`)
+      put(ring, 'style', `opacity:${age > 0 ? ((1 - age) ** 1.5 * (1 - past / REST)).toFixed(2) : 0}`)
     }
     if (progress.current) {
       progress.current.style.transform = `scaleX(${duration > begin ? Math.max(0, (time.current - begin) / (duration - begin)) : 0})`
     }
     if (slider.current) slider.current.value = String(time.current)
     if (clock.current) clock.current.textContent = time.current.toFixed(1).replace('-', '−')
-  }, [play, ball, begin, duration, techniques, flights])
+  }, [play, ball, begin, duration, techniques, flights, isCovered])
 
   // A play can start with someone away from his spot, and a new play starts over there.
   const shown = useRef(play)
@@ -277,8 +286,7 @@ export function usePlayback(
       const body = element.querySelector('[data-body]')
       const angle = Number(/rotate\((-?[\d.]+)/.exec(body?.getAttribute('transform') ?? '')?.[1] ?? 0)
       markers.current.set(id, {
-        element, body, angle, streak: element.querySelector('[data-streak]'), outline: element.querySelector('[data-outline]'), legs: [...element.querySelectorAll('[data-leg]')],
-        feet: [...element.querySelectorAll('[data-foot]')], arms: [...element.querySelectorAll('[data-arm]')],
+        element, body, angle, streak: element.querySelector('[data-streak]'), outline: element.querySelector('[data-outline]'), limbs: element.querySelector('[data-limbs]'), feet: element.querySelector('[data-feet]'),
         // Not everyone on the same foot.
         turning: 0, steps: markers.current.size * 0.37, pace: 0, lean: { x: 0, y: 0 }, past: [],
       })

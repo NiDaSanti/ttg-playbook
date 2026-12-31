@@ -4,6 +4,16 @@
   height: 100%;
 }
 
+/* The same place as the field, on a layer of its own. Taps go through to the field. */
+.over {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
 .apron {
   fill: var(--color-field-apron);
 }
@@ -18,7 +28,7 @@
 
 /* Over the flat colors, so the mowing still shows through. */
 .grass {
-  opacity: var(--grass, 1);
+  opacity: calc(var(--grass, 1) * var(--grass-show));
 }
 
 .outside {

@@ -48,6 +48,11 @@ export function useJudge(draft: Draft, onSettled: (scores: Score[]) => void) {
         send(worker, { job: 'judge', draft: state.busy })
       }
     }
+    // It broke or didn't download. Without this, every score after it would wait on it for good.
+    worker.onerror = () => {
+      state.busy = undefined
+      state.next = undefined
+    }
     return () => {
       worker.terminate()
       judge.current = null
@@ -79,9 +84,19 @@ export function useJudge(draft: Draft, onSettled: (scores: Score[]) => void) {
   // Its own worker, so the score keeps moving while it looks.
   const findIdeas = useCallback(() => {
     seeker.current?.terminate()
-    const worker = start()
+    let worker: Worker
+    try {
+      worker = start()
+    } catch {
+      setFound({ of: latest, ideas: [] })
+      return
+    }
     seeker.current = worker
     setFound({ of: latest })
+    worker.onerror = () => {
+      setFound({ of: latest, ideas: [] })
+      worker.terminate()
+    }
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
       if (data.job === 'ideas') setFound({ of: latest, ideas: data.ideas })
       worker.terminate()

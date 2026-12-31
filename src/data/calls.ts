@@ -122,6 +122,7 @@ export const CALLS: Record<string, Call[]> = {
 }
 
 const MIDDLE = FIELD_WIDTH / 2
+const RUSH_LINE = 7
 // Yards the zones spread across, on a full field.
 const SPREAD = 46
 const across = (i: number, count: number) => MIDDLE + ((i + 0.5) / count - 0.5) * SPREAD
@@ -162,7 +163,11 @@ export function callToFormation(call: Call, teamSize: number, format?: string): 
     side: 'defense',
     teamSize,
     players: base.players.map((player): LinedUp => {
-      if (rushing.includes(player)) return { ...player, job: 'rush', zone: undefined }
+      if (rushing.includes(player)) {
+        // Flag's rushers all start behind the rush line.
+        const start = format === 'flag-5' || format === 'flag-7' ? { x: player.start.x, y: Math.max(RUSH_LINE, player.start.y) } : player.start
+        return { ...player, start, job: 'rush', zone: undefined }
+      }
       const isBack = back.includes(player)
       if (cover === 'man' && !isBack) {
         const start = press && player.label === 'C' ? { x: player.start.x, y: 2 } : player.start

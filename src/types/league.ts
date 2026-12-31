@@ -9,6 +9,8 @@ export const leagueSchema = z.object({
   fieldWidth: z.number().min(20).max(53.3),
   // Which kind of football, for the ones that share a team size. See FORMATS.
   format: z.string().optional(),
+  // Rules the play checker leaves alone, because this league does them its own way. See allowKey.
+  allows: z.array(z.string()).optional(),
 })
 
 export type League = z.infer<typeof leagueSchema>

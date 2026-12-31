@@ -239,7 +239,7 @@ export function describeLine(play: Play, isRun: boolean): string | undefined {
   }
   const reaching = who('Reach block')
   const pulling = pullers.map((player) => {
-    const far = player.path.reduce((a, b) => (Math.abs(b.x - player.start.x) > Math.abs(a.x - player.start.x) ? b : a))
+    const far = player.path.reduce((a, b) => (Math.abs(b.x - player.start.x) > Math.abs(a.x - player.start.x) ? b : a), player.start)
     return `${player.label} pulls ${far.x > player.start.x ? 'right' : 'left'} and leads the way.`
   })
   const down = who('Down block')

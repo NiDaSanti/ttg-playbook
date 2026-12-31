@@ -2,12 +2,12 @@
   position: fixed;
   z-index: 5;
   right: 0;
-  bottom: 0;
+  bottom: var(--dev-bar);
   left: 0;
   display: flex;
   gap: calc(6px * var(--size));
   align-items: center;
-  height: var(--taskbar-space);
+  height: calc(var(--taskbar-space) - var(--dev-bar));
   padding: 0 calc(6px + env(safe-area-inset-right)) env(safe-area-inset-bottom)
     calc(6px + env(safe-area-inset-left));
   background: var(--face);

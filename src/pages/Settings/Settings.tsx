@@ -1,11 +1,13 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { backend } from '../../account/backend'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { Stepper } from '../../components/Stepper/Stepper'
 import ui from '../../components/ui/ui.module.css'
 import { playsFor } from '../../data/book'
 import { FORMATS, WIDTHS, formatOf } from '../../engine/league'
+import { useAccount } from '../../store/account'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { useSound } from '../../store/sound'
@@ -22,6 +24,7 @@ const THEME_NAMES: Record<Theme, string> = {
 const LOOK_NAMES: Record<Look, string> = {
   future: 'Future',
   classic: 'Windows 2000',
+  developer: 'Developer',
 }
 
 // The rules the team plays by, and how the app looks. Every change is saved right away.
@@ -30,6 +33,7 @@ export function Settings() {
   const drafts = useCustomPlays((state) => state.drafts)
   const { theme, choose, look, chooseLook } = useTheme()
   const { isOn, choose: setSound } = useSound()
+  const account = useAccount((state) => state.account)
   const [failed, setFailed] = useState(false)
   const update = (changes: Partial<League>) => setFailed(!change(changes))
 
@@ -47,7 +51,13 @@ export function Settings() {
         }
         title="Settings"
         subtitle="Your league, looks and sound"
-      />
+      >
+        {backend && (
+          <Link className={ui.button} to={account ? '/account' : '/sign-in'}>
+            <UserRound size={18} aria-hidden /> {account ? 'Account' : 'Sign in'}
+          </Link>
+        )}
+      </PageHeader>
       <main className={styles.page}>
         <div className={styles.presets} role="group" aria-label="Type of football">
           <h2 className={styles.label}>Start from</h2>
@@ -107,7 +117,7 @@ export function Settings() {
         </div>
         <div className={styles.colors}>
           <h2 id="look" className={styles.label}>Look</h2>
-          <div className={`${styles.widths} ${styles.looks}`} role="group" aria-labelledby="look">
+          <div className={`${styles.widths} ${styles.looks} ${LOOKS.length > 2 ? styles.three : ''}`} role="group" aria-labelledby="look">
             {LOOKS.map((option) => (
               <button
                 key={option}

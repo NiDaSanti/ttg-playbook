@@ -7,6 +7,9 @@ export const downSchema = z.object({
   // Yards to a first down, or to the goal line if that's closer.
   distance: z.number().int().min(1).max(99),
   redZone: z.boolean(),
+  // Where the ball is, in yards from the goal line behind the offense. Left out when it was logged
+  // before Game Day had a field.
+  spot: z.number().int().min(1).max(99).optional(),
 })
 
 export const endingSchema = z.enum(['normal', 'touchdown', 'turnover'])

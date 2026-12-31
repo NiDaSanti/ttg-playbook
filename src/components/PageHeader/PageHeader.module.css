@@ -49,8 +49,8 @@
 
 @media (min-width: 600px) {
   .titles:has(+ .info) {
-    flex: 0 1 auto;
-    min-width: max-content;
+    flex: none;
+    max-width: 70%;
     margin-right: 16px;
   }
 
@@ -100,21 +100,21 @@
   }
 }
 
-/* Windows 2000 title bars are short on a computer too. */
+/* Windows 2000 and Developer title bars are short on a computer too. */
 @media (hover: hover) and (pointer: fine) {
-  :global([data-look='classic']) .titles {
+  :global(:is([data-look='classic'], [data-look='developer'])) .titles {
     display: flex;
     gap: 10px;
     align-items: baseline;
   }
 
-  :global([data-look='classic']) .title {
+  :global(:is([data-look='classic'], [data-look='developer'])) .title {
     flex: none;
     max-width: 100%;
     font-size: 19px;
   }
 
-  :global([data-look='classic']) .subtitle {
+  :global(:is([data-look='classic'], [data-look='developer'])) .subtitle {
     min-width: 0;
   }
 }

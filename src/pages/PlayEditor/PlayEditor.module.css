@@ -10,7 +10,7 @@
   --card: 20px;
 }
 
-:global([data-look='classic']) .editor {
+:global(:is([data-look='classic'], [data-look='developer'])) .editor {
   --card: 3px;
 }
 

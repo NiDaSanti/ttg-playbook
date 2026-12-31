@@ -122,3 +122,7 @@
   border-radius: 9px;
   color: var(--color-muted);
 }
+
+:global([data-look='developer']) .title {
+  text-shadow: none;
+}

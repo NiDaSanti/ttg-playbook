@@ -235,7 +235,7 @@ export function makeTrail(color: string, width: number, strength: number, isDay:
   const material = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: THREE.DoubleSide, forceSinglePass: true,
     blending: isDay ? THREE.NormalBlending : THREE.AdditiveBlending,
     uniforms: { color: { value: new THREE.Color(color) }, strength: { value: strength } },
     vertexShader: 'attribute float fade; varying float f; void main() { f = fade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',

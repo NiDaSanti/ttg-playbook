@@ -18,14 +18,28 @@
         if (theme === 'device') {
           theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
         }
-        document.documentElement.dataset.look = look === 'classic' ? 'classic' : 'future'
+        document.documentElement.dataset.look = 
+          look === 'classic' || (look === 'developer' && '%DEV%' === 'true') ? look : 'future'
         document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark'
       }
     </script>
+    <style>
+      .late { max-width: 26rem; margin: 30vh auto 0; padding: 0 20px; font: 17px/1.5 system-ui, sans-serif; text-align: center; visibility: hidden; animation: late 0s 6s forwards }
+      .late a { text-decoration: underline }
+      @keyframes late { to { visibility: visible } }
+      noscript { display: block; padding: 40px 20px; font: 17px/1.5 system-ui, sans-serif; text-align: center }
+    </style>
     <title>T.T.G Playbook</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- React replaces this. It only shows if the app never arrives, so it isn't a blank page. -->
+    <div id="root">
+      <div class="late">
+        <p>The playbook is taking a while to open. Check your connection, then try again. What you saved is safe.</p>
+        <p><a href="">Try again</a></p>
+      </div>
+      <noscript>The playbook needs JavaScript. Turn it on in your browser’s settings, then open this page again.</noscript>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

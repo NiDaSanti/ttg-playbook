@@ -1,5 +1,5 @@
 import { ArrowLeft, Plus, Search, X } from 'lucide-react'
-import { useMemo, type ReactNode } from 'react'
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { PlayCard } from '../../components/PlayCard/PlayCard'
@@ -39,8 +39,22 @@ export function PlayList() {
     params.get('side') === 'mine'
       ? 'mine'
       : (categorySchema.safeParse(params.get('side')).data ?? 'offense')
-  const typed = params.get('find') ?? ''
-  const isSearching = typed.trim() !== ''
+  const address = params.get('find') ?? ''
+  const [typed, setTyped] = useState(address)
+  // What was typed goes in the address a moment later. If the address changes on its own, like when
+  // Playbook is tapped in the menu, the box follows it.
+  const [sent, setSent] = useState(address)
+  const [seen, setSeen] = useState(address)
+  if (address !== seen) {
+    setSeen(address)
+    if (address !== sent) {
+      setSent(address)
+      setTyped(address)
+    }
+  }
+  // The letters show right away, and the plays as soon as they're ready.
+  const find = useDeferredValue(typed)
+  const isSearching = find.trim() !== ''
   // Kicks and plays a coach drew don't list their best downs, so there's nothing to filter there.
   // A search looks through the whole book.
   const hasDowns = (active === 'offense' || active === 'defense') && !isSearching
@@ -55,10 +69,24 @@ export function PlayList() {
         }
         return current
       },
-      // Right away, or fast typing in the search box loses letters.
-      { replace: true, flushSync: true },
+      { replace: true },
     )
   }
+
+  function search(text: string) {
+    setTyped(text)
+    if (text === '') send(text)
+  }
+  function send(text: string) {
+    if (text === address) return
+    setSent(text)
+    change({ find: text })
+  }
+  const sendTyped = useEffectEvent(() => send(typed))
+  useEffect(() => {
+    const timer = setTimeout(() => sendTyped(), 300)
+    return () => clearTimeout(timer)
+  }, [typed])
 
   // The address of a folder, or of all of them. Keeps the down.
   function linkTo(folder?: string) {
@@ -103,7 +131,7 @@ export function PlayList() {
   const lists: { title: string; plays: Play[] }[] = isSearching
     ? CATEGORIES.map(({ category, title }) => ({
         title,
-        plays: findPlays(pages.map(({ play }) => play).filter((play) => play.category === category), typed),
+        plays: findPlays(pages.map(({ play }) => play).filter((play) => play.category === category), find),
       }))
     : open
       ? [{ title: open.title, plays: open.plays.filter(fits) }]
@@ -116,7 +144,10 @@ export function PlayList() {
     <SideTabs
       label="Part of the playbook"
       active={isSearching ? undefined : active}
-      onChange={(side) => change({ side, in: '', find: '' })}
+      onChange={(side) => {
+        setTyped('')
+        change({ side, in: '', find: '' })
+      }}
       tabs={TABS.map(({ side, title }) => ({
         side,
         title: (
@@ -145,7 +176,7 @@ export function PlayList() {
       ))}
     </select>
   )
-  const search = (
+  const searchBox = (
     <div className={styles.search}>
       <Search size={18} aria-hidden />
       <input
@@ -156,10 +187,12 @@ export function PlayList() {
         aria-label="Find a play"
         placeholder="Find a play"
         value={typed}
-        onChange={(event) => change({ find: event.target.value })}
+        onChange={(event) => search(event.target.value)}
+        // Opening a play leaves right away, and Back should return to this.
+        onBlur={() => send(typed)}
       />
       {typed && (
-        <button type="button" aria-label="Clear search" onClick={() => change({ find: '' })}>
+        <button type="button" aria-label="Clear search" onClick={() => search('')}>
           <X size={18} aria-hidden />
         </button>
       )}
@@ -182,7 +215,7 @@ export function PlayList() {
           <div className={styles.headerTools}>
             {tabs}
             {menu}
-            {search}
+            {searchBox}
           </div>
         }
       >
@@ -195,7 +228,7 @@ export function PlayList() {
         <div className={styles.topTabs}>
           <div className={styles.first}>
             {tabs}
-            {search}
+            {searchBox}
           </div>
           {menu}
           {hasDowns && (

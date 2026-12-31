@@ -5,7 +5,7 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
   'flag-5': [
     ['Spread', 'Slants'], ['Trips', 'Mesh'], ['Trips Left', 'Flood'], ['Bunch', 'Smash'],
     ['Bunch Left', 'Jet Sweep'], ['Stack', 'Flood'], ['Split Back', 'Curl-Flat'], ['Trips', 'Jet Sweep'],
-    ['Spread', 'QB Keeper'], ['Split Back', 'Bootleg'], ['Split Back', 'Play-Action Shot'], ['Bunch', 'Drive'],
+    ['Spread', 'Jet Sweep'], ['Split Back', 'Bootleg'], ['Split Back', 'Play-Action Shot'], ['Bunch', 'Drive'],
     ['Stack', 'Levels'], ['Trips Left', 'Dagger'], ['Bunch Left', 'Quick Outs'], ['Trips', 'Mills'],
     ['Split Back', 'Wheel'], ['Stack', 'Mesh'], ['Spread', 'Four Verts'], ['Trips Left', 'Stick'],
     ['Bunch', 'Hitches'], ['Bunch Left', 'Snag'], ['Stack', 'Drive'], ['Spread', 'Scissors'],
@@ -33,8 +33,8 @@ export const CATALOG: Record<string, [formation: string, concept: string][]> = {
   ],
   six: [
     ['Spread', 'Sweep'], ['Tight', 'Dive'], ['Tight', 'Curl-Flat'], ['Empty', 'Four Verts'],
-    ['Trips', 'Smash'], ['Trips Left', 'QB Keeper'], ['Bunch', 'Flood'], ['Bunch Left', 'Mesh'],
-    ['Spread', 'Jet Sweep'], ['Trips', 'Jet Sweep'], ['Bunch', 'QB Keeper'], ['Tight', 'Off Tackle'],
+    ['Trips', 'Smash'], ['Trips Left', 'Flood'], ['Bunch', 'Flood'], ['Bunch Left', 'Mesh'],
+    ['Spread', 'Jet Sweep'], ['Trips', 'Jet Sweep'], ['Bunch', 'Jet Sweep'], ['Tight', 'Off Tackle'],
     ['Tight', 'Counter'], ['Spread', 'Play-Action Shot'], ['Spread', 'Bootleg'], ['Empty', 'Levels'],
     ['Trips Left', 'Hitches'], ['Bunch Left', 'Slants'], ['Empty', 'Stick'], ['Trips', 'Quick Outs'],
     ['Trips Left', 'Snag'], ['Bunch', 'Drive'], ['Bunch Left', 'Dagger'], ['Empty', 'Mills'],

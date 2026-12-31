@@ -142,6 +142,7 @@
 /* The result against an opponent, and the job being studied. */
 .captions {
   position: absolute;
+  z-index: 1;
   top: 8px;
   right: 8px;
   left: 8px;
@@ -396,6 +397,10 @@
   .play {
     order: 2;
   }
+}
+
+:global([data-look='developer']) .play {
+  box-shadow: none;
 }
 
 /* Future: round controls, and thin glass over the field. */

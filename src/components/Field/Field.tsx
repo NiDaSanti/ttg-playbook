@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 import turf from '../../assets/turf.webp'
 import { FIELD_WIDTH, toSvg, type View } from '../../engine/coords'
 import { SCHOOL_HASHES, formatOf } from '../../engine/league'
@@ -36,6 +36,9 @@ type FieldProps = ComponentProps<'svg'> & {
   hashes?: number
   // Leaves out the small marks and sidelines, for small drawings.
   simple?: boolean
+  // Whatever moves. It gets a layer of its own, so the browser doesn't paint the whole field again
+  // for every frame.
+  over?: ReactNode
 }
 
 // Children are the players and routes, drawn on top of the field.
@@ -47,6 +50,7 @@ export function Field({
   firstDown: ownFirstDown,
   hashes: ownHashes,
   view,
+  over,
   ...props
 }: FieldProps) {
   const league = useLeague((state) => state.league)
@@ -65,11 +69,12 @@ export function Field({
   // Small drawings run edge to edge instead of showing out of bounds.
   const left = simple ? -APRON : 0
   const width = fieldWidth - left * 2
-  return (
+  const viewBox = `${view.x} ${view.y} ${view.width} ${view.height}`
+  const field = (
     <svg
       {...props}
       className={`${styles.field} ${className}`}
-      viewBox={`${view.x} ${view.y} ${view.width} ${view.height}`}
+      viewBox={viewBox}
       role="group"
       aria-label="Football field"
     >
@@ -180,5 +185,14 @@ export function Field({
       )}
       {children}
     </svg>
+  )
+  if (!over) return field
+  return (
+    <>
+      {field}
+      <svg className={styles.over} viewBox={viewBox} role="group" aria-label="Players">
+        {over}
+      </svg>
+    </>
   )
 }

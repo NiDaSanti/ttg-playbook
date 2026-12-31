@@ -42,6 +42,13 @@ export function armPath(side: -1 | 1, { swing, pace, grip = 0, stance = 0, swim 
 // How far ahead a foot is. Down is behind him.
 export const footAt = ({ swing, pace }: Stride): number => 0.14 - swing * pace * 1.42
 
+export const SIDES = [-1, 1] as const
+export const SHOULDERS = 'M-0.7 0.02H0.7'
+
+// Both feet, left then right.
+export const feetPath = (strides: [Stride, Stride]): string =>
+  strides.map((stride, i) => `M${(SIDES[i] * 0.36 - 0.17).toFixed(2)} ${footAt(stride).toFixed(2)}a.17 .34 0 1 0 .34 0a.17 .34 0 1 0 -.34 0`).join('')
+
 export function legPath(side: -1 | 1, stride: Stride): string {
   const [hip, foot] = write([[side * 0.24, 0.06], [side * 0.36, footAt(stride)]])
   return `M${hip} L${foot}`

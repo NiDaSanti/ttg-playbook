@@ -1,6 +1,6 @@
 import { Check, Copy, Send, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { packLink } from '../../data/sendLink'
+import { openLink, packLink } from '../../data/sendLink'
 import { matchUp, offenseWins } from '../../engine/matchup'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
@@ -33,10 +33,10 @@ export function SendPlay({ play, opponents, opponent, onClose }: SendPlayProps) 
   const league = useLeague((state) => state.league)
   const [vs, setVs] = useState(() => (opponent ?? firstLook(play, opponents))?.id ?? '')
   const [said, setSaid] = useState('')
-  const link = useMemo(
-    () => `${location.origin}/step#${packLink(play, opponents.find(({ id }) => id === vs), drafts, league)}`,
-    [play, opponents, vs, drafts, league],
-  )
+  const code = useMemo(() => packLink(play, opponents.find(({ id }) => id === vs), drafts, league), [play, opponents, vs, drafts, league])
+  const link = `${location.origin}/step#${code}`
+  // Better to find out here than from a player whose link doesn't open.
+  const isBroken = useMemo(() => openLink(code) === undefined, [code])
   const isLocal = /^(localhost|127\.|\[::1\])/.test(location.hostname)
 
   useEffect(() => {
@@ -95,11 +95,11 @@ export function SendPlay({ play, opponents, opponent, onClose }: SendPlayProps) 
       <input className={styles.link} aria-label="Link" readOnly value={link} onFocus={(event) => event.target.select()} />
       <div className={styles.buttons}>
         {canShare && (
-          <button type="button" className={`${ui.button} ${ui.primary}`} onClick={share}>
+          <button type="button" className={`${ui.button} ${ui.primary}`} disabled={isBroken} onClick={share}>
             <Send size={18} aria-hidden /> Send
           </button>
         )}
-        <button type="button" className={`${ui.button} ${canShare ? '' : ui.primary}`} onClick={copy}>
+        <button type="button" className={`${ui.button} ${canShare ? '' : ui.primary}`} disabled={isBroken} onClick={copy}>
           {said.startsWith('Copied') ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />} Copy link
         </button>
         <a className={ui.button} href={link} target="_blank" rel="noreferrer">
@@ -107,7 +107,7 @@ export function SendPlay({ play, opponents, opponent, onClose }: SendPlayProps) 
         </a>
       </div>
       <p className={styles.said} role="status">
-        {said}
+        {isBroken ? 'This play has too much drawn on it to fit in a link. Take out some of the spots on its routes, then send it.' : said}
       </p>
       {isLocal && <p className={styles.note}>The app is only running on this computer, so this link won’t open for anyone else yet. It will once the app is online.</p>}
     </dialog>

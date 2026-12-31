@@ -18,6 +18,21 @@ const ZONES = ['Deep third', 'Flat', 'Deep half', 'Deep middle']
 // How close to the middle a run still counts as going there, in yards.
 const MIDDLE = 2.2
 
+// This route and two it could be mistaken for.
+export const routesLike = (route: RouteName, seed: string) => mix([route, ...ALIKE[route]], seed)
+
+// Where a run crosses the line, as the offense sees it.
+export function runSide(play: Play): 'Left' | 'Middle' | 'Right' | undefined {
+  const runner = play.players.find(({ id }) => id === play.ballCarrier)
+  if (!runner) return undefined
+  const middle = (play.fieldWidth ?? 53.3) / 2
+  const { path } = runner
+  const at = path.findIndex(({ y }) => y >= 0)
+  const [from, to] = [path[at - 1], path[at]]
+  const x = from && to ? from.x + ((to.x - from.x) * (0 - from.y)) / (to.y - from.y || 1) : (path.at(-1) ?? runner.start).x
+  return Math.abs(x - middle) < MIDDLE ? 'Middle' : x < middle ? 'Left' : 'Right'
+}
+
 // Mixed up, but the same every time for this player, so the answer isn't always first.
 function mix(choices: string[], seed: string): string[] {
   let hash = 7
@@ -57,12 +72,7 @@ export function questionsFor(player: Player, play: Play): Question[] {
   }
 
   if (id === play.ballCarrier) {
-    const middle = (play.fieldWidth ?? 53.3) / 2
-    const at = path.findIndex(({ y }) => y >= 0)
-    const [from, to] = [path[at - 1], path[at]]
-    const x = from && to ? from.x + ((to.x - from.x) * (0 - from.y)) / (to.y - from.y || 1) : (path.at(-1) ?? player.start).x
-    const where = Math.abs(x - middle) < MIDDLE ? 'Middle' : x < middle ? 'Left' : 'Right'
-    return ask('You have the ball. Where do you run?', where, ['Left', 'Middle', 'Right'])
+    return ask('You have the ball. Where do you run?', runSide(play)!, ['Left', 'Middle', 'Right'])
   }
 
   if (group === 'QB') {

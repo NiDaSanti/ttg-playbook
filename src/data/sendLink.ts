@@ -13,7 +13,21 @@ import { playsFor } from './book'
 
 // Longer than any real play. A link can be made by anyone, so it's checked like it was.
 const LONGEST = 16000
-const sentDraft = draftSchema.refine(({ players }) => players.length > 0 && players.length <= 24)
+// Bytes once it's unpacked. A tiny link can unpack to something huge.
+const BIGGEST = 200_000
+// More spots than anyone draws for one player. Thousands would lock up the phone that opens it.
+const MOST_POINTS = 60
+const LONGEST_NAME = 100
+const sentDraft = draftSchema.refine(
+  ({ name, players }) =>
+    name.length <= LONGEST_NAME &&
+    players.length > 0 &&
+    players.length <= 24 &&
+    players.every(
+      ({ label, points, option, gets = [] }) =>
+        label.length <= LONGEST_NAME && points.length <= MOST_POINTS && (option?.points.length ?? 0) <= MOST_POINTS && gets.length <= MOST_POINTS,
+    ),
+)
 // 'own' is the other team in the same drawing.
 const opponentSchema = z.union([z.object({ id: z.string() }), z.object({ draft: sentDraft }), z.literal('own')])
 const linkSchema = z.object({
@@ -52,12 +66,20 @@ export function packLink(play: Play, opponent: Play | undefined, drafts: Draft[]
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
-// Undefined when the link is broken, cut short, or for a play this version doesn't have.
+function unpack(bytes: Uint8Array): string {
+  // Anything past the end of this is dropped, so it can't fill up the memory.
+  const room = new Uint8Array(BIGGEST)
+  const out = inflateSync(bytes, { out: room })
+  if (out.length >= BIGGEST) throw new Error('Too big')
+  return strFromU8(out)
+}
+
+// Undefined when the link is broken, too big, cut short, or for a play this version doesn't have.
 export function openLink(code: string): Sent | undefined {
   if (!code || code.length > LONGEST) return undefined
   try {
     const bytes = Uint8Array.from(atob(code.replaceAll('-', '+').replaceAll('_', '/')), (letter) => letter.charCodeAt(0))
-    const { size, format, play: sent, vs } = linkSchema.parse(JSON.parse(strFromU8(inflateSync(bytes))))
+    const { size, format, play: sent, vs } = linkSchema.parse(JSON.parse(unpack(bytes)))
     const find = (one: { id: string } | { draft: Draft }) =>
       'draft' in one ? playSchema.parse(draftToPlay(one.draft)) : playsFor(size, [], format).find(({ id }) => id === one.id)
     const play = find(sent)

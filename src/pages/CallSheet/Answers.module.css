@@ -1,0 +1,142 @@
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(130px + 210px * var(--type))), 1fr));
+  gap: calc(14px * var(--size));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matchup {
+  display: grid;
+  grid-template-columns: calc(132px * var(--type)) minmax(0, 1fr);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim), 0 8px 22px rgb(0 0 0 / 22%);
+}
+
+.text {
+  align-self: center;
+  min-width: 0;
+  padding: calc(8px * var(--size)) calc(14px * var(--size));
+}
+
+.label,
+.summary {
+  font-size: max(11px, 13px * var(--type));
+  line-height: 1.35;
+  color: var(--color-muted);
+}
+
+.name {
+  overflow: hidden;
+  font-size: max(11px, 22px * var(--type));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answers {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--color-border);
+}
+
+.call,
+.avoid {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  min-height: calc(56px * var(--size));
+  padding: calc(8px * var(--size)) calc(14px * var(--size));
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+
+.answers span {
+  font-size: max(11px, 13px * var(--type));
+}
+
+.answers strong {
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: max(11px, 19px * var(--type));
+  font-weight: 700;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.call {
+  color: var(--color-on-accent);
+  background: var(--action);
+}
+
+.avoid {
+  color: var(--color-muted);
+}
+
+@media (hover: hover) {
+  .avoid:hover,
+  .name a:hover {
+    color: var(--color-accent-text);
+  }
+
+  .call:hover {
+    filter: brightness(1.08);
+  }
+}
+
+@media (min-width: 700px) and (min-height: 501px) {
+  .sheet {
+    gap: calc(18px * var(--size));
+  }
+
+  .matchup {
+    grid-template-columns: calc(160px * var(--type)) minmax(0, 1fr);
+  }
+}
+
+/* A phone on its side: tighter, so two rows show. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .matchup {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: calc(100px * var(--type)) minmax(0, 1fr);
+  }
+
+  .text {
+    padding: 2px calc(10px * var(--size));
+  }
+
+  .them {
+    align-self: center;
+  }
+
+  .name {
+    font-size: max(11px, 18px * var(--type));
+  }
+
+  .summary {
+    display: none;
+  }
+
+  .call,
+  .avoid {
+    min-height: calc(44px * var(--size));
+    padding: 3px calc(10px * var(--size));
+  }
+
+  .answers span {
+    font-size: max(11px, 12px * var(--type));
+  }
+
+  .answers strong {
+    font-size: max(11px, 16px * var(--type));
+  }
+}
+
+:global([data-look='future']) .matchup {
+  border-radius: 18px;
+}

@@ -1,3 +1,4 @@
+import { deflateSync, strToU8 } from 'three/examples/jsm/libs/fflate.module.js'
 import { expect, test } from 'vitest'
 import { draftToPlay, newDraft, playToDraft } from '../engine/draft'
 import { FORMATS } from '../engine/league'
@@ -46,6 +47,20 @@ test('broken links are turned away, not crashed on', () => {
   const empty = draftToPlay(newDraft('custom-1'))
   for (const bad of ['', 'hello', '%%%', code.slice(0, -8), 'A'.repeat(20000), packLink({ ...find('slant'), id: 'gone' }, undefined, [], eleven), packLink(empty, undefined, [newDraft('custom-1')], eleven)]) {
     expect(openLink(bad)).toBeUndefined()
+  }
+})
+
+test('a small link that unpacks to something huge is turned away', () => {
+  const pack = (text: string) => btoa(String.fromCharCode(...deflateSync(strToU8(text), { level: 9 }))).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
+  const link = (changes: object) => pack(JSON.stringify({ v: 1, size: 11, play: { draft: { ...playToDraft(find('slant'), 'custom-1'), ...changes } } }))
+  const { players } = playToDraft(find('slant'), 'custom-1')
+  const drawn = (count: number) => players.map((player) => ({ ...player, points: Array.from({ length: count }, (_, i) => ({ x: i % 2, y: i % 3 })) }))
+  // Made the same way as a good one, so it's the size that's refused.
+  expect(openLink(link({}))).toBeDefined()
+  expect(openLink(link({ players: drawn(20) }))).toBeDefined()
+  for (const code of [link({ players: drawn(500) }), link({ players: drawn(100) }), link({ name: 'W'.repeat(3_000_000) }), link({ name: 'W'.repeat(101) }), pack(' '.repeat(10_000_000))]) {
+    expect(code.length).toBeLessThan(16000)
+    expect(openLink(code)).toBeUndefined()
   }
 })
 

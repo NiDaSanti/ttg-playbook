@@ -6,6 +6,7 @@ import { draftToPlay } from './draft'
 import { runGauntlet } from './gauntlet'
 import type { Outcome } from './matchup'
 import { treesFor } from './routes'
+import { canBlitz, problemsIn, startLegal } from './rules'
 
 // Scores a play while it's being drawn, and looks for changes that would score better. Both
 // take a while, so they run in the background (see judge.worker.ts).
@@ -60,7 +61,7 @@ function changesTo(draft: Draft): Change[] {
   if (draft.category === 'defense') {
     return [
       ...coveragesFor(players, fieldWidth).map((call) => ({ who: 'coverage', title: `Play ${call.name}`, about: call.about, players: runCoverage(players, call, fieldWidth) })),
-      ...pressuresFor(players, fieldWidth).map((call) => ({ who: 'blitz', title: call.name, about: call.about, players: runPressure(players, call, fieldWidth) })),
+      ...(canBlitz(draft) ? pressuresFor(players, fieldWidth) : []).map((call) => ({ who: 'blitz', title: call.name, about: call.about, players: startLegal(draft, runPressure(players, call, fieldWidth)) })),
     ]
   }
   const isRun = players.some(({ carries }) => carries)
@@ -100,7 +101,10 @@ export function findIdeas(draft: Draft): Idea[] {
   const wins = winsIn(now)
   const lost = opponents.filter(({ id }) => now.some((test) => test.id === id && !test.isWin))
   if (lost.length === 0) return []
+  // An idea shouldn't break a rule the play doesn't break already.
+  const problems = problemsIn(draft).length
   const helpful = changesTo(draft)
+    .filter(({ players }) => problemsIn({ ...draft, players }).length <= problems)
     .map((change) => ({ change, gained: winsIn(score({ ...draft, players: change.players }, lost)) }))
     .filter(({ gained }) => gained > 0)
     .sort((a, b) => b.gained - a.gained)

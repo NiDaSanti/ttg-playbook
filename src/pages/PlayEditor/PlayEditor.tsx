@@ -13,6 +13,7 @@ import { PlayInfo } from '../../components/PlayInfo/PlayInfo'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { ReadBadge } from '../../components/ReadBadge/ReadBadge'
+import { RuleFlag } from '../../components/RuleFlag/RuleFlag'
 import { SpeedPicker } from '../../components/SpeedPicker/SpeedPicker'
 import { ZoneBubble } from '../../components/ZoneBubble/ZoneBubble'
 import ui from '../../components/ui/ui.module.css'
@@ -53,6 +54,7 @@ import { runLineCall } from '../../engine/lineCalls'
 import { formatOf, type Format } from '../../engine/league'
 import { describeOutcome, runAlone } from '../../engine/matchup'
 import { quarterbackOf, stepsOf } from '../../engine/moves'
+import { canCall, problemsIn } from '../../engine/rules'
 import { zonesOf } from '../../engine/zones'
 import { log } from '../../log'
 import { playSound } from '../../sound/player'
@@ -60,11 +62,13 @@ import type { Draft, DraftPlayer } from '../../types/draft'
 import type { Group, Kick, Play, Position, Side } from '../../types/play'
 import { PlayViewer } from '../PlayViewer/PlayViewer'
 import { useBadges } from '../../store/badges'
+import { useLeague } from '../../store/league'
 import { Challenges, Ideas, NextGoal, Won } from './Goals'
 import { NotesPanel } from './NotesPanel'
 import { LiveRun, LiveRun3D } from './LiveRun'
 import { MatchPanel } from './MatchPanel'
 import { PlayPanel, type Section } from './PlayPanel'
+import { RulesPanel } from './RulesPanel'
 import { StepRail } from './StepRail'
 import type { Step } from './steps'
 import { dropUnfinished, keepUnfinished } from '../../store/unfinished'
@@ -208,6 +212,9 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
 
   const preview = useMemo(() => draftToPlay(draft), [draft])
   const zones = useMemo(() => zonesOf(preview), [preview])
+  const allows = useLeague(({ league }) => league.allows)
+  const problems = useMemo(() => problemsIn(draft, allows), [draft, allows])
+  const flagged = new Set(problems.flatMap(({ ids }) => ids))
   // Shown while the coach is working on where the ball goes.
   const isOnBall = step === 'assign' && section === 'order' && !selected
   const steps = isOnBall ? stepsOf(players) : []
@@ -568,13 +575,15 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
     let next = lineUpIn(players, formation, fieldWidth)
     let name = `${pick(NICKNAMES)} ${formation.name}`
     if (side === 'offense') {
-      const concept = pick(conceptsFor(next))
+      const concept = pick(conceptsFor(next).filter((option) => canCall({ ...draft, players: next }, option)))
       next = runConcept(next, concept, fieldWidth, isFlag(draft.format))
       name = `${pick(NICKNAMES)} ${concept.name}`
       const mover = pick(next.filter(({ group }) => group === 'WR'))
       if (concept.routes && mover && Math.random() < MOTION) {
         const moved = setMotion(mover, pick(['across', 'short'] as const), next, fieldWidth)
-        next = next.map((player) => (player.id === mover.id ? moved : player))
+        const moving = next.map((player) => (player.id === mover.id ? moved : player))
+        // Some receivers have to stay on the line.
+        if (problemsIn({ ...draft, players: moving }).length === 0) next = moving
       }
     }
     dispatch({ type: 'setPlayers', players: next })
@@ -716,6 +725,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             firstDown={kind?.league.firstDown}
             hashes={kind?.hashes}
             className={styles.field}
+            over={running && !is3D && <LiveRun play={preview} matchup={shownRun} />}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -770,7 +780,6 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
             {!isMatching && draft.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
             {sketch && <polyline className={`${styles.sketch} ${isOutlining ? styles.outline : ''}`} points={sketch.map(toSvg).map(({ x, y }) => `${x},${y}`).join(' ')} />}
             {!running && handle && !sketch && <Handle at={handle} on={isDrawing} />}
-            {running && !is3D && <LiveRun play={preview} matchup={shownRun} />}
             {!running && players.map((player) => (
               <PlayerMarker
                 key={player.id}
@@ -780,6 +789,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
                 quiet={first !== undefined && player !== first && player.side === first.side}
               />
             ))}
+            {!running && players.filter(({ id }) => flagged.has(id)).map(({ id, start }) => <RuleFlag key={id} at={start} quiet={isMatching} />)}
           </Field>
           {running && is3D && <LiveRun3D play={preview} matchup={shownRun} subject={selectedId ?? undefined} league={kind?.league} />}
           {running && (
@@ -937,6 +947,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
               />
             }
             goal={isOurs && <NextGoal standings={standings} earned={earned} onOpen={() => openStep('test')} />}
+            rules={<RulesPanel key={step === 'test' ? 'full' : 'short'} draft={draft} problems={problems} isFull={step === 'test'} onPlayers={(next) => dispatch({ type: 'setPlayers', players: next })} />}
             ideas={<Ideas judged={judged} isOffense={draft.category === 'offense'} onTry={(next) => {
               setIdea(next)
               dispatch({ type: 'setPlayers', players: next })

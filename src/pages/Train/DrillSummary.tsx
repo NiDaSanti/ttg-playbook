@@ -3,16 +3,15 @@ import { Link } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import ui from '../../components/ui/ui.module.css'
 import type { Rep, Verdict } from '../../engine/drill'
-import { tallyReps } from '../../engine/repStats'
-import type { DrillKind, RepResult } from '../../types/rep'
+import { longestRun, tallyReps } from '../../engine/repStats'
+import type { RepResult } from '../../types/rep'
 import styles from './DrillSummary.module.css'
-import { DRILLS } from './drills'
 
 export type Answered = { rep: Rep; verdict: Verdict; result: RepResult }
 
-type DrillSummaryProps = { kind: DrillKind; answers: Answered[]; back: string; onAgain: () => void }
+type DrillSummaryProps = { title: string; answers: Answered[]; back: string; onAgain: () => void }
 
-export function DrillSummary({ kind, answers, back, onAgain }: DrillSummaryProps) {
+export function DrillSummary({ title, answers, back, onAgain }: DrillSummaryProps) {
   const { tries, right, seconds } = tallyReps(answers.map(({ result }) => result))
   return (
     <>
@@ -22,7 +21,7 @@ export function DrillSummary({ kind, answers, back, onAgain }: DrillSummaryProps
             <ArrowLeft aria-hidden />
           </Link>
         }
-        title={DRILLS[kind].title}
+        title={title}
         subtitle="Set complete"
       />
       <main className={styles.page}>
@@ -34,15 +33,22 @@ export function DrillSummary({ kind, answers, back, onAgain }: DrillSummaryProps
             right
           </p>
           <p>
-            <strong>{seconds === undefined ? '–' : seconds.toFixed(1)}</strong>
-            seconds to decide
+            <strong>{longestRun(answers.map(({ result }) => result.isRight))}</strong>
+            in a row
           </p>
+          {seconds !== undefined && (
+            <p>
+              <strong>{seconds.toFixed(1)}</strong>
+              seconds to decide
+            </p>
+          )}
         </section>
         <button type="button" className={`${ui.button} ${ui.primary}`} onClick={onAgain}>
           Go again
         </button>
+        {right < tries && <p className={styles.next}>What you missed will come up again until you get it right twice in a row.</p>}
         <ol className={styles.reps}>
-          {answers.map(({ rep: { offense, defense }, verdict, result }) => (
+          {answers.map(({ rep: { offense, defense, viewer, question }, verdict, result }) => (
             <li key={result.id}>
               {verdict.isRight ? (
                 <Check className={styles.right} size={22} aria-label="Right" />
@@ -51,7 +57,7 @@ export function DrillSummary({ kind, answers, back, onAgain }: DrillSummaryProps
               )}
               <p>
                 <strong>
-                  {offense.name} vs {defense.name}
+                  {question ? `${viewer.label} in ${viewer.side === 'offense' ? offense.name : defense.name}` : `${offense.name} vs ${defense.name}`}
                 </strong>
                 <span>{verdict.text}</span>
               </p>

@@ -1,6 +1,6 @@
 /* A frozen frame of the field, with the play drawn over it. */
 .diagram {
-  --color-field: #0b2612;
+  --color-field: var(--color-field-small);
   --grass: 0.8;
   --line-opacity: 0.28;
   --color-first-down: transparent;
@@ -10,6 +10,8 @@
   --path-width: 0.36;
   position: relative;
   overflow: hidden;
+  /* Not drawn until it's about to be on screen. */
+  content-visibility: auto;
   aspect-ratio: 53.3 / 35;
 }
 

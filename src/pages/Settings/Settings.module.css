@@ -65,6 +65,10 @@
   grid-template-columns: 1fr 1fr;
 }
 
+.looks.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .looks + .label {
   margin-top: 16px;
 }

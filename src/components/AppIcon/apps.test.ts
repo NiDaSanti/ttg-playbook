@@ -10,5 +10,6 @@ test('the taskbar lights up the part of the app a page belongs to', () => {
   expect(appAt('/train/run-pass')?.name).toBe('Practice')
   expect(appAt('/call-sheet')?.name).toBe('Game Day')
   expect(appAt('/settings')?.name).toBe('Settings')
+  expect(appAt('/account')?.name).toBe('Settings')
   expect(appAt('/nowhere')).toBeUndefined()
 })

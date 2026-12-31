@@ -1,6 +1,7 @@
-import { Plus, Timer } from 'lucide-react'
+import { Plus, Timer, UserRound } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { backend } from '../../account/backend'
 import { AppIcon } from '../../components/AppIcon/AppIcon'
 import { PLACES, SETTINGS } from '../../components/AppIcon/apps'
 import { Hologram } from '../../components/Hologram/Hologram'
@@ -13,6 +14,7 @@ import { draftToPlay } from '../../engine/draft'
 import { situationNames } from '../../engine/facts'
 import { MIN_RESULTS, downName, worked } from '../../engine/results'
 import { bestCalls, byDown, countFor, tally, type Tally } from '../../engine/stats'
+import { useAccount } from '../../store/account'
 import { useCustomPlays } from '../../store/customPlays'
 import { useLeague } from '../../store/league'
 import { useResults } from '../../store/results'
@@ -33,6 +35,7 @@ export function Home() {
   const { playersPerSide, firstDown, format } = useLeague((state) => state.league)
   const all = useResults((state) => state.results)
   const look = useTheme((state) => state.look)
+  const account = useAccount((state) => state.account)
   const [today] = useState(() => Math.floor(Date.now() / 86_400_000))
 
   const { sections, pages } = useMemo(
@@ -44,19 +47,27 @@ export function Home() {
   const passes = plays.filter(({ kind }) => kind === 'pass')
   const featured = passes[today % passes.length]
 
+  // Where a signed-in coach left off.
+  const latest = account && drafts.reduce<(typeof drafts)[number] | undefined>((a, b) => (a && (a.savedAt ?? '') > (b.savedAt ?? '') ? a : b), undefined)
+
   const results = all.filter(({ teamSize }) => teamSize === playersPerSide)
   const offense = results.filter(({ side }) => side === 'offense')
   const defense = results.filter(({ side }) => side === 'defense')
 
   return (
     <>
-      <PageHeader title="T.T.G Playbook" subtitle={`${playersPerSide}-player, 1st & ${firstDown}`}>
+      <PageHeader title="T.T.G Playbook" subtitle={`${account?.team ? `${account.team}, ` : ''}${playersPerSide}-player, 1st & ${firstDown}`}>
         <Link className={`${ui.button} ${ui.primary}`} to="/plays/new" aria-label="New play">
           <Plus size={18} aria-hidden /> <span className={styles.wide}>New play</span>
         </Link>
         <Link className={ui.button} to="/game-day" aria-label="Game day">
           <Timer size={18} aria-hidden /> <span className={styles.wide}>Game day</span>
         </Link>
+        {backend && !account && (
+          <Link className={ui.button} to="/sign-in" aria-label="Sign in">
+            <UserRound size={18} aria-hidden /> <span className={styles.wide}>Sign in</span>
+          </Link>
+        )}
       </PageHeader>
       <main className={styles.desktop}>
         <nav className={styles.icons} aria-label="Desktop">
@@ -76,14 +87,19 @@ export function Home() {
             </p>
             <p className={styles.pitch}>Draw it, run it, and see who comes open before you call it.</p>
             <div className={styles.heroButtons}>
-              <Link className={`${ui.button} ${ui.primary}`} to="/plays/new">
+              {latest && (
+                <Link className={`${ui.button} ${ui.primary}`} to={`/plays/${latest.id}/edit`}>
+                  Continue {latest.name}
+                </Link>
+              )}
+              <Link className={`${ui.button} ${latest ? '' : ui.primary}`} to="/plays/new">
                 Draw a play
               </Link>
               <Link className={ui.button} to="/plays">
                 Open the playbook
               </Link>
               <Link className={ui.button} to="/train">
-                Practice reads
+                Practice
               </Link>
             </div>
             {look === 'future' && featured && (

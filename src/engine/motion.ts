@@ -91,5 +91,6 @@ export function pathLength(path: Position[]) {
 
 // When the last player stops moving.
 export function playDuration({ players }: Play): number {
-  return Math.max(0, ...players.flatMap(({ path }) => path.map((point) => point.time)))
+  // One at a time. Handing Math.max a very long list crashes it.
+  return players.reduce((last, { path }) => path.reduce((max, { time }) => Math.max(max, time), last), 0)
 }

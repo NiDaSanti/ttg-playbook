@@ -48,13 +48,14 @@ export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent
   // Another one each time through, when there's more than one thing to know.
   const question = questions.length > 0 ? questions[Math.max(0, runs - 1) % questions.length] : undefined
   const speed = useSpeed((state) => state.speed)
+  const isPicking = phase === 'pick'
+  const is3D = !isPicking && view !== 'overhead'
   const { time, isPlaying, toggle, restart, registerMarker, ballMarker } = usePlayback(play, matchup?.ball, false, {
     speed,
+    isCovered: is3D,
     onEnd: () => phase === 'run' && setPhase(question ? 'ask' : 'done'),
   })
 
-  const isPicking = phase === 'pick'
-  const is3D = !isPicking && view !== 'overhead'
   const isRight = answer === question?.answer
   // The route on the grass would give the answer away.
   const routes = useMemo(() => (phase === 'ask' ? [] : [me]), [phase, me])
@@ -120,24 +121,33 @@ export function StepIn({ sent: { play: drawn, opponent, league } }: { sent: Sent
             </div>
           )}
           {/* Kept while 3D is on, so it's in step when they switch. */}
-          <div className={styles.overhead} inert={is3D} onPointerUp={handleTap}>
-            <Field view={whole} fieldWidth={play.fieldWidth} firstDown={league?.firstDown} hashes={league && formatOf(league)?.hashes}>
+          <div className={styles.overhead} inert={is3D} style={is3D ? { visibility: 'hidden' } : undefined} onPointerUp={handleTap}>
+            <Field
+              view={whole}
+              fieldWidth={play.fieldWidth}
+              firstDown={league?.firstDown}
+              hashes={league && formatOf(league)?.hashes}
+              over={
+                <>
+                  {play.players.map((player) => (
+                    <PlayerMarker
+                      key={player.id}
+                      player={player}
+                      picked={player.id === me.id}
+                      ref={(element) => {
+                        registerMarker(player.id, element)
+                        return () => registerMarker(player.id, null)
+                      }}
+                    />
+                  ))}
+                  {matchup?.ball && <BallMarker ref={ballMarker} start={matchup.ball.start} />}
+                </>
+              }
+            >
               {isPicking && team.filter(({ id }) => id !== me.id).map((player) => <PlayerPaths key={player.id} player={player} quiet />)}
               {routes.map((player) => (
                 <PlayerPaths key={player.id} player={player} watch />
               ))}
-              {play.players.map((player) => (
-                <PlayerMarker
-                  key={player.id}
-                  player={player}
-                  picked={player.id === me.id}
-                  ref={(element) => {
-                    registerMarker(player.id, element)
-                    return () => registerMarker(player.id, null)
-                  }}
-                />
-              ))}
-              {matchup?.ball && <BallMarker ref={ballMarker} start={matchup.ball.start} />}
             </Field>
           </div>
           {!isPicking && (

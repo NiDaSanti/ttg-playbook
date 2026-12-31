@@ -1,0 +1,10 @@
+.flag {
+  pointer-events: none;
+}
+
+.flag path {
+  fill: #ffd60a;
+  stroke: rgb(0 0 0 / 70%);
+  stroke-linejoin: round;
+  stroke-width: 0.12;
+}

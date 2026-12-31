@@ -20,6 +20,9 @@ export type Format = {
   league: League
   // Yards from each sideline to the hash marks, on a full field.
   hashes?: number
+  // Goal line to goal line, and how far from its own goal a team starts after a score, in yards.
+  // Left out, it's 100 and 25.
+  field?: { length: number; start: number }
 }
 
 const rules = (format: string, playersPerSide: number, firstDown: number, fieldWidth: number): League => ({
@@ -33,13 +36,13 @@ export const SCHOOL_HASHES = 17.8
 
 // Where two share a team size and field, the first is used when nobody has said which.
 export const FORMATS: Format[] = [
-  { id: 'flag-5', name: '5-on-5 flag', about: 'Fast, no line', league: rules('flag-5', 5, 20, 30) },
+  { id: 'flag-5', name: '5-on-5 flag', about: 'Fast, no line', league: rules('flag-5', 5, 20, 30), field: { length: 50, start: 5 } },
   { id: 'flag-7', name: '7-on-7 flag', about: 'One rusher', league: rules('flag-7', 7, 20, 40) },
-  { id: 'passing', name: '7-on-7 passing', about: 'No rush, all routes', league: rules('passing', 7, 15, FIELD_WIDTH) },
-  { id: 'six', name: '6-player', about: 'Wide open', league: rules('six', 6, 15, 40) },
-  { id: 'eight', name: '8-player', about: 'Three linemen', league: rules('eight', 8, 10, 40) },
+  { id: 'passing', name: '7-on-7 passing', about: 'No rush, all routes', league: rules('passing', 7, 15, FIELD_WIDTH), field: { length: 100, start: 60 } },
+  { id: 'six', name: '6-player', about: 'Wide open', league: rules('six', 6, 15, 40), field: { length: 80, start: 20 } },
+  { id: 'eight', name: '8-player', about: 'Three linemen', league: rules('eight', 8, 10, 40), field: { length: 80, start: 20 } },
   { id: 'nine', name: '9-player', about: 'Small school', league: rules('nine', 9, 10, FIELD_WIDTH) },
-  { id: 'arena', name: 'Arena', about: 'Indoors, tight walls', league: rules('arena', 8, 10, 28) },
+  { id: 'arena', name: 'Arena', about: 'Indoors, tight walls', league: rules('arena', 8, 10, 28), field: { length: 50, start: 5 } },
   { id: 'school', name: 'High school', about: '11 a side, wide hashes', league: rules('school', 11, 10, FIELD_WIDTH), hashes: SCHOOL_HASHES },
   { id: 'college', name: 'College', about: '11 a side', league: rules('college', 11, 10, FIELD_WIDTH), hashes: 20 },
   { id: 'pro', name: 'Pro', about: '11 a side, tight hashes', league: rules('pro', 11, 10, FIELD_WIDTH), hashes: 23.6 },

@@ -12,8 +12,8 @@ A coach draws a football play, watches it run in 2D or 3D, and sees right away w
 | --- | --- | --- |
 | Create | Draws a play and tests it | `/plays/new` |
 | Playbook | Browses every play and watches one | `/plays` |
-| Practice | Does drills: who's open, run or pass, man or zone | `/train` |
-| Game Day | Gets play suggestions, logs results, opens a call sheet | `/game-day` |
+| Practice | Does drills for each side of the ball: know your job, and reading the other team | `/train` |
+| Game Day | Says what to call next and logs what happened: drag the ball on the field, call a play, then put the ball where it ended. Also builds and prints a call sheet | `/game-day` |
 
 There's also a dashboard (`/`), Settings, and **Step In** (`/step`), the page a player sees when a coach sends them a play.
 
@@ -60,9 +60,10 @@ Whether a receiver gets open is worked out in `src/engine`, with plain functions
 | `src/pages` | One folder for each screen | `pages.ts` lists them all |
 | `src/components` | Pieces more than one screen uses | `Field`, `PlayerMarker`, `Stage` (the 3D) |
 | `src/store` | What the app remembers while it's open | `customPlays.ts` |
+| `src/account` | Signing in, plans and payments. Only pretend for now | `backend.ts` |
 | `src/storage` | Saving. The only code that touches the browser's storage | `keys.ts`, `disk.ts` |
 | `src/sound` | Football sounds for taps: a catch, pads, a whistle and a kick | `taps.ts` |
-| `src/theme.css` | Colors and sizes for both looks | |
+| `src/theme.css` | Colors and sizes for every look | |
 
 The app starts in `src/main.tsx`, which turns on the theme and sound and shows `src/App.tsx`. `App.tsx` sets up the pages and the menu.
 
@@ -121,6 +122,7 @@ There's no luck in it. The same two plays always give the same result.
 | Read option and RPO | `decide.ts` |
 | Who the quarterback looks at | `reads.ts` |
 | Coverages and blitzes | `coverages.ts` |
+| Football rules a drawing can break | `rules.ts` |
 | Named zones, like the flat or a deep third | `landmarks.ts` |
 | Zones drawn by hand | `areas.ts` |
 | Play action | `playAction.ts` |
@@ -128,9 +130,12 @@ There's no luck in it. The same two plays always give the same result.
 | Kickoffs, punts and field goals | `kicks.ts` |
 | The written explanation of a play | `explain.ts` |
 | Each player's job, in words | `jobs.ts` |
-| Questions a player gets in Step In | `quiz.ts` |
-| Drills | `drill.ts` |
+| Questions about a player's job, in Practice and Step In | `quiz.ts` |
+| Drills, and which play comes next | `drill.ts` |
+| Practice progress, and what to work on | `repStats.ts` |
+| The call sheet: its parts, numbers and filling it | `callSheet.ts` |
 | Game Day suggestions | `results.ts` |
+| Where the ball is, and what follows a play | `drive.ts` |
 | Kinds of football: flag, 8-player, pro and so on | `league.ts` |
 
 ## How plays are drawn
@@ -145,11 +150,20 @@ There's no luck in it. The same two plays always give the same result.
 
 Three.js is a big download, so it's only fetched when someone opens 3D.
 
-## The two looks
+## The looks
 
-The app has a **Future** look and a **Classic** (Windows 2000) look, each in light and dark. The choice is written on the page as `data-look` and `data-theme`, and `src/theme.css` sets the colors and sizes for each.
+The app has a **Future** look and a **Classic** (Windows 2000) look, each in light and dark. There's also a **Developer** look for building the app. It's in Settings only while you run `npm run dev`. A line along the bottom shows which file the page is and which layout is on, and clicking the file opens it in your editor. The choice is written on the page as `data-look` and `data-theme`, and `src/theme.css` sets the colors and sizes for each.
 
-When you style something, use the variables from `theme.css` and not fixed colors. Multiply sizes by `var(--size)` and text by `var(--type)`, because each look sets its own, and both are smaller with a mouse than for fingers. Check every change in both looks, and on a phone.
+When you style something, use the variables from `theme.css` and not fixed colors. Multiply sizes by `var(--size)` and text by `var(--type)`, because each look sets its own, and both are smaller with a mouse than for fingers. Check every change in Future and Classic, and on a phone. Coaches never see Developer, so don't check only there.
+
+## Accounts
+
+There's no server yet. Every screen about accounts talks to `backend` in `src/account/backend.ts`, which is one of two things:
+
+- While you run `npm run dev`, it's the pretend one in `practice.ts`. No email is sent and nobody pays, so you can click through everything.
+- In the finished app it's missing. Nothing about accounts shows, and the app works without one.
+
+The pages are `/sign-in` and `/account`. Plans and their limits are in `plans.ts`. They're a draft, and nothing is locked by them.
 
 ## How to add things
 
@@ -160,6 +174,10 @@ When you style something, use the variables from `theme.css` and not fixed color
 **A whole play.** Add a line to `CONCEPTS` in `src/engine/concepts.ts`, with a route for each receiver from the outside in.
 
 **A formation.** Add it to `FORMATIONS` in `src/data/formations.ts`.
+
+**A football rule.** Each kind of football has its numbers in `RULEBOOKS` in `src/engine/rules.ts`, and the checks are in `find` in the same file. A new rule needs an id, a name in `RULE_NAMES`, and a check that says what's wrong, why, and how to fix it. It warns and never blocks. A test makes sure every built-in play is legal.
+
+**A live drill.** Add its id to `src/types/rep.ts` and `DRILLS_ON` in `src/engine/drill.ts`, say in the same file which plays it uses and what the answer is, and give it words in `src/pages/Train/drills.ts`.
 
 **A kicking play.** Add it to `SPECIALS` in `src/data/specials.ts`. `setUp` in the same file puts both teams on the field.
 

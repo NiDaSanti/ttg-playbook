@@ -1,6 +1,7 @@
-/* Every color and font in the app. There are two looks, each in light and dark:
+/* Every color and font in the app. There are three looks, each in light and dark:
    Future is thin glass, light and space. Windows 2000 is raised edges and blue title bars.
-   Windows 2000 comes first here, and Future replaces what it needs to further down.
+   Developer is flat like a code editor, and only shows while running `npm run dev`.
+   Windows 2000 comes first here, and the others replace what they need to further down.
    Placeholder values until Los picks the finals. */
 
 /* `night` keeps part of a page dark in both themes, like the bars around the field. */
@@ -79,6 +80,12 @@
 
   /* Field */
   --color-field: #1c5a2a;
+  /* On a play's card. */
+  --color-field-small: #0b2612;
+  /* On a formation's button. */
+  --color-field-thumb: #174a24;
+  /* 1 shows the grass texture, and 0 leaves it flat. */
+  --grass-show: 1;
   /* The darker mowed strips, over the grass. */
   --color-field-band: rgb(0 12 4 / 24%);
   --color-field-light: #fff6dc;
@@ -130,7 +137,9 @@
   --header-height: calc(56px * var(--size));
   --taskbar-height: calc(48px * var(--size));
   /* The taskbar covers the bar at the bottom of newer phones, so pages don't have to. */
-  --taskbar-space: calc(var(--taskbar-height) + env(safe-area-inset-bottom));
+  /* The line of facts under it in the Developer look. */
+  --dev-bar: 0px;
+  --taskbar-space: calc(var(--taskbar-height) + env(safe-area-inset-bottom) + var(--dev-bar));
   --safe-bottom: 0px;
   /* What's left between the title bar and the taskbar. */
   --room: calc(
@@ -297,10 +306,126 @@
   --color-ink-watch: #b23c00;
 }
 
+/* Developer. Flat panels and thin lines, blue for what's on and green for what to do next. The
+   field is a blueprint, so paths and players stand out. */
+[data-look='developer'],
+[data-look='developer'] .night {
+  --color-bg: #0d1117;
+  --color-surface: #161b22;
+  --color-surface-raised: #21262d;
+  --color-border: #3d444d;
+  --color-text: #e6edf3;
+  --color-muted: #9da7b3;
+  --color-accent: #3fb950;
+  --color-on-accent: #04140a;
+  --color-accent-text: #56d364;
+  --color-focus: #79c0ff;
+  --color-selected: #1158c7;
+  --color-on-selected: #ffffff;
+  --color-good: #56d364;
+
+  --edge-light: transparent;
+  --edge-dark: #30363d;
+  --raised: inset 0 0 0 1px #3d444d;
+  --pressed: inset 0 0 0 1px #3d444d;
+  --rim: transparent;
+  --face: #21262d;
+  --panel: #161b22;
+  --well: #010409;
+  --glow: #58a6ff;
+  --halo: 0 0 0 transparent;
+  --window-shadow: 0 0 0 1px #30363d;
+  --action: #3fb950;
+  --action-edge: 0 0 0 transparent;
+  --on-title: #e6edf3;
+
+  --color-paper: #161b22;
+  --color-paper-line: #30363d;
+  --color-ink: #e6edf3;
+  --color-ink-muted: #9da7b3;
+  --color-ink-watch: #ff9a52;
+}
+
+:root[data-look='developer'] {
+  --color-bar: #010409;
+  --title-bar: #010409;
+  --title-bar-quiet: #21262d;
+  --title-lit: #1158c7;
+  --desktop: #0d1117;
+  --overlay: rgb(22 27 34 / 94%);
+  --overlay-edge: inset 0 0 0 1px #3d444d;
+  --lit: #79c0ff;
+
+  --color-field: #0f1a2b;
+  --color-field-small: #0f1a2b;
+  --color-field-thumb: #0f1a2b;
+  --color-field-band: rgb(121 192 255 / 4%);
+  --color-field-light: #79c0ff;
+  --color-field-line: #6f9fd0;
+  --color-field-number: #8fb8e4;
+  --color-field-apron: #0a1220;
+  --color-sideline: #3a5f8a;
+  --grass-show: 0;
+
+  /* Every letter is as wide as the next. These come with the computer. */
+  --font-body: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --radius: 4px;
+  --size: 0.86;
+  --type: 0.88;
+  --dev-bar: 24px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-look='developer'] {
+    --size: 0.66;
+    --type: 0.8;
+  }
+}
+
+:root[data-look='developer'][data-theme='light'] {
+  --color-bg: #f6f8fa;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f6f8fa;
+  --color-border: #c3cad2;
+  --color-text: #1f2328;
+  --color-muted: #59636e;
+  --color-accent: #1a7f37;
+  --color-on-accent: #ffffff;
+  --color-accent-text: #1a7f37;
+  --color-focus: #0969da;
+  --color-selected: #0969da;
+  --color-on-selected: #ffffff;
+  --color-good: #1a7f37;
+
+  --edge-dark: #d0d7de;
+  --raised: inset 0 0 0 1px #c3cad2;
+  --pressed: inset 0 0 0 1px #c3cad2;
+  --face: #f6f8fa;
+  --panel: #ffffff;
+  --well: #ffffff;
+  --glow: #0969da;
+  --window-shadow: 0 0 0 1px #d0d7de;
+  --action: #1a7f37;
+  --on-title: #1f2328;
+
+  --color-bar: #eaeef2;
+  --title-bar: #eaeef2;
+  --title-bar-quiet: #eaeef2;
+  --title-lit: #b6d9ff;
+  --desktop: #f6f8fa;
+
+  --color-paper: #ffffff;
+  --color-paper-line: #d0d7de;
+  --color-ink: #1f2328;
+  --color-ink-muted: #59636e;
+  --color-ink-watch: #b23c00;
+}
+
 /* A phone on its side. Height is precious, so the taskbar goes. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root:root {
     --header-height: calc(48px * var(--size));
+    --dev-bar: 0px;
     --taskbar-space: 0px;
     --safe-bottom: env(safe-area-inset-bottom);
   }
@@ -312,4 +437,14 @@
 :root:root[data-full] {
   --taskbar-space: 0px;
   --safe-bottom: env(safe-area-inset-bottom);
+}
+
+/* The studio is where most of the work is, so the Developer line stays there. */
+:root:root[data-look='developer']:has([data-studio]) {
+  --taskbar-space: calc(var(--dev-bar) + env(safe-area-inset-bottom));
+  --safe-bottom: 0px;
+}
+
+:root:root:root[data-look='developer'][data-full] {
+  --dev-bar: 0px;
 }

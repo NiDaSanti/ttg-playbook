@@ -18,7 +18,7 @@ export function paintMarks(marks: THREE.Group, { zones, routes }: Show, watched:
   disposeOf(marks)
   marks.clear()
   const lay = (geometry: THREE.BufferGeometry, color: string, opacity: number, order: number) => {
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }))
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }))
     mesh.renderOrder = order
     marks.add(mesh)
     return mesh

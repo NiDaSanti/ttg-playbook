@@ -21,7 +21,9 @@ import { newId } from '../../utils/newId'
 import { usePlayback } from '../PlayViewer/usePlayback'
 import styles from './Drill.module.css'
 import type { Answered } from './DrillSummary'
-import { DRILLS, REPS } from './drills'
+import { DRILLS } from './drills'
+
+const NOBODY = new Set<string>()
 
 const Stage = lazy(() => import('../../components/Stage/Stage'))
 
@@ -32,13 +34,17 @@ const REACH = 44
 
 type DrillProps = {
   first: Rep
-  next: (last: Rep) => Rep
+  // How many are in the set.
+  total: number
+  // Another one, going by what was already asked.
+  next: (done: Rep[]) => Rep
   onFinish: (answers: Answered[]) => void
   onClose: () => void
 }
 
-// Look, snap, decide. `flight` is while a throw is in the air, before we say if it was right.
-export function Drill({ first, next, onFinish, onClose }: DrillProps) {
+// Look, snap, decide. A question about your own job comes before the snap, and the play is the
+// answer. `flight` is while a throw is in the air, before we say if it was right.
+export function Drill({ first, total, next, onFinish, onClose }: DrillProps) {
   const [rep, setRep] = useState(first)
   const [phase, setPhase] = useState<'ready' | 'live' | 'flight' | 'done'>('ready')
   const [answers, setAnswers] = useState<Answered[]>([])
@@ -49,18 +55,19 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
   const [isUnsaved, setIsUnsaved] = useState(false)
   const add = useReps((state) => state.add)
 
-  const { kind, offense, defense, play, viewer, rehearsal } = rep
+  const { kind, offense, defense, play, viewer, rehearsal, question, target } = rep
   const { title, prompt } = DRILLS[kind]
   const isDone = phase === 'done'
   // Not the speed from the rest of the app. Reps are timed, so they start at real speed.
   const [isSlow, setIsSlow] = useState(false)
   const ball = useMemo(() => (rehearsal ? rehearsal.ballFor(pass) : rep.ball), [rehearsal, rep, pass])
   const until = !rehearsal ? Infinity : pass ? pass.arrives + AFTER : rep.limit
-  const { time, begin, isPlaying, toggle, restart, seek, registerMarker, ballMarker, progress } = usePlayback(
+  const { time, begin, isPlaying, toggle, replay: runAgain, restart, seek, registerMarker, ballMarker, progress } = usePlayback(
     play,
     ball,
     false,
     {
+      isCovered: is3D,
       until,
       speed: isSlow ? 0.5 : 1,
       onEnd: () => {
@@ -74,11 +81,11 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
     () => (rehearsal ? [...rehearsal.receivers].sort((a, b) => a.start.x - b.start.x) : []),
     [rehearsal],
   )
-  const targets = useMemo(() => new Set(receivers.map(({ id }) => id)), [receivers])
-  // A linebacker can't see the play drawn on the grass, and nobody is told the coverage first.
+  const targets = useMemo(() => new Set(target ? [target.id] : receivers.map(({ id }) => id)), [receivers, target])
+  // A defender can't see the play drawn on the grass, and nobody is told the coverage first.
   const routes = useMemo(
-    () => (kind === 'run-pass' && !isDone ? [] : offense.players.filter(({ side }) => side === 'offense')),
-    [kind, isDone, offense],
+    () => (kind === 'job' ? (isDone ? [viewer] : []) : viewer.side === 'defense' && !isDone ? [] : offense.players.filter(({ side }) => side === 'offense')),
+    [kind, isDone, offense, viewer],
   )
   const zones = useMemo(() => (isDone ? zonesOf(play) : []), [isDone, play])
   const view = useMemo(
@@ -94,6 +101,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
       offenseName: offense.name,
       defenseId: defense.id,
       defenseName: defense.name,
+      group: question && viewer.group,
       isRight: verdict.isRight,
       seconds,
       at: new Date().toISOString(),
@@ -105,6 +113,12 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
   }
 
   function decide(value: string) {
+    if (question) {
+      if (phase !== 'ready') return
+      setAnswer(value)
+      settle(judgeChoice(rep, value, 0))
+      return runAgain()
+    }
     if (phase !== 'live') return
     // Motion is a clue too, so a call can come before the snap. A throw can't.
     if (rehearsal && time.current < 0) return
@@ -122,8 +136,8 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
   }
 
   function goOn() {
-    if (answers.length >= REPS) return onFinish(answers)
-    const following = next(rep)
+    if (answers.length >= total) return onFinish(answers)
+    const following = next(answers.map((one) => one.rep))
     seek(playStart(following.play))
     setRep(following)
     setPhase('ready')
@@ -148,11 +162,13 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
   // The dots wait for the ball to get there too.
   const shown = phase === 'flight' ? answers.slice(0, -1) : answers
   const count = phase === 'ready' || phase === 'live' ? answers.length + 1 : answers.length
-  const known = kind === 'run-pass' ? defense.name : offense.name
+  const known = viewer.side === 'defense' ? defense.name : offense.name
   // Marked green after a miss.
   const best = rehearsal ? verdict?.instead?.receiver.id : rep.answer
+  // From overhead, the defense's left is on the right.
+  const fixed = kind === 'run-way' && !is3D ? CHOICES[kind]?.toReversed() : CHOICES[kind]
   const choices: { value: string; name: string; label?: string }[] =
-    CHOICES[kind] ?? receivers.map((player) => ({ value: player.id, name: player.label, label: `Throw to ${positionName(player, teammates)}, ${player.label}` }))
+    (question?.choices ?? rep.choices)?.map((choice) => ({ value: choice, name: choice })) ?? fixed ?? receivers.map((player) => ({ value: player.id, name: player.label, label: `Throw to ${positionName(player, teammates)}, ${player.label}` }))
 
   function look(value: string) {
     if (!isDone) return value === answer ? styles.chosen : ''
@@ -166,6 +182,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
         key={player.id}
         player={player}
         picked={player.id === viewer.id}
+        watch={player.id === target?.id}
         ref={(element) => registerMarker(player.id, element)}
       />
     )
@@ -195,26 +212,34 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
                   subject={viewer.id}
                   routes={routes}
                   zones={zones}
+                  watched={target ? targets : NOBODY}
                   targets={targets}
-                  onTap={({ id }) => decide(id)}
+                  onTap={({ id }) => rehearsal && decide(id)}
                 />
               </Suspense>
             </div>
           )}
           {/* Kept while 3D is on, so it's in step when they switch. */}
-          <div className={styles.overhead} inert={is3D} onPointerUp={handleTap}>
-            <Field view={view} fieldWidth={play.fieldWidth}>
+          <div className={styles.overhead} inert={is3D} style={is3D ? { visibility: 'hidden' } : undefined} onPointerUp={handleTap}>
+            <Field
+              view={view}
+              fieldWidth={play.fieldWidth}
+              over={
+                <>
+                  {/* New markers for each rep, so everyone starts back in place. */}
+                  <g key={answers.length - (phase === 'ready' || phase === 'live' ? 0 : 1)}>
+                    {play.players.map(renderMarker)}
+                    {ball && <BallMarker ref={ballMarker} start={ball.start} />}
+                  </g>
+                </>
+              }
+            >
               {zones.map((zone) => (
                 <ZoneBubble key={zone.playerId} zone={zone} />
               ))}
               {routes.map((player) => (
                 <PlayerPaths key={player.id} player={player} />
               ))}
-              {/* New markers for each rep, so everyone starts back in place. */}
-              <g key={answers.length - (phase === 'ready' || phase === 'live' ? 0 : 1)}>
-                {play.players.map(renderMarker)}
-                {ball && <BallMarker ref={ballMarker} start={ball.start} />}
-              </g>
             </Field>
           </div>
           <button type="button" className={`${ui.button} ${styles.dimension}`} onClick={() => setIs3D(!is3D)}>
@@ -229,14 +254,14 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
           </div>
           <div className={styles.top}>
             <p className={styles.count}>
-              Rep {count} of {REPS}
+              Rep {count} of {total}
             </p>
             <ol className={styles.dots} role="img" aria-label={`${shown.filter((one) => one.verdict.isRight).length} of ${shown.length} right`}>
-              {Array.from({ length: REPS }, (_, i) => (
+              {Array.from({ length: total }, (_, i) => (
                 <li key={i} className={shown[i] ? (shown[i].verdict.isRight ? styles.hit : styles.miss) : ''} />
               ))}
             </ol>
-            {isDone ? (
+            {question && !isDone ? null : isDone ? (
               <button type="button" className={styles.small} onClick={replay}>
                 {verdict?.instead ? 'See the best throw' : 'Watch again'}
               </button>
@@ -254,25 +279,30 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
                   {verdict.text}
                   {isUnsaved && ' Your browser wouldn’t save this rep.'}
                 </>
+              ) : question ? (
+                <>
+                  The play is <b>{known}</b>. You’re {viewer.label}, {positionName(viewer, teammates)}.
+                  <strong>{question.text}</strong>
+                </>
               ) : phase === 'ready' ? (
-                prompt
+                target ? <>Watch <b>{target.label}</b>. What’s the route?</> : prompt
               ) : (
-                <strong>{phase === 'flight' ? 'It’s in the air' : rehearsal ? 'Who’s open?' : 'What is it?'}</strong>
+                <strong>{phase === 'flight' ? 'It’s in the air' : rehearsal ? 'Who’s open?' : target ? `What’s ${target.label} running?` : kind === 'blitz' ? 'Where from?' : kind === 'run-way' ? 'Which way?' : 'What is it?'}</strong>
               )}
             </p>
-            {phase === 'ready' && (
+            {phase === 'ready' && !question && (
               <button type="button" className={`${ui.button} ${ui.primary} ${styles.go}`} onClick={snap}>
                 {begin < 0 ? 'Motion' : 'Snap'}
               </button>
             )}
             {isDone && (
               <button type="button" className={`${ui.button} ${ui.primary} ${styles.go}`} onClick={goOn}>
-                {answers.length >= REPS ? 'Results' : 'Next'}
+                {answers.length >= total ? 'Results' : 'Next'}
               </button>
             )}
           </div>
           {/* Always in the same place, so a thumb can wait over one. */}
-          <div className={styles.choices} role="group" aria-label="Your call">
+          <div className={`${styles.choices} ${choices.some(({ name }) => name.length > 5) ? styles.words : ''}`} role="group" aria-label="Your call">
             {choices.map(({ value, name, label }) => (
               <button
                 key={value}
@@ -280,7 +310,7 @@ export function Drill({ first, next, onFinish, onClose }: DrillProps) {
                 className={look(value)}
                 aria-label={label}
                 aria-pressed={value === answer}
-                disabled={phase !== 'live'}
+                disabled={phase !== (question ? 'ready' : 'live')}
                 onClick={() => decide(value)}
               >
                 {name}

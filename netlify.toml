@@ -2,8 +2,39 @@
   command = "npm run build"
   publish = "dist"
 
+# A file that's gone, like one from before an update, has to say so. With only the rule below
+# it would get the app's page instead, and the browser could keep that wrong answer for a year.
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
 # React Router handles the URLs, so every path serves the app.
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# A file in here gets a new name whenever it changes, so browsers can keep it for good. Without
+# this they check every file again on each visit, which is slow with a weak signal.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# What browsers are told to refuse.
+# Content-Security-Policy: only run and load things from our own site, and never open inside
+#   someone else's page. The long sha256 is the theme script in index.html. If that script
+#   changes, src/hosting.test.ts fails and says what to put here. A server or a payment form
+#   will need its address added to connect-src, and maybe script-src and frame-src.
+# Referrer-Policy: other sites aren't told which page someone came from.
+# Permissions-Policy: the app never needs these, so nothing on the page can ask.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; script-src 'self' 'sha256-WLlQRVZknKNH5jR/Ex4Ti/V4AYA0WCkb2Mtru0IPjNQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), usb=()"
+    Strict-Transport-Security = "max-age=31536000"

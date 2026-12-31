@@ -121,7 +121,7 @@
   display: block;
   width: 100%;
   margin-bottom: 7px;
-  background: #174a24;
+  background: var(--color-field-thumb);
 }
 
 .formation circle {
@@ -1225,7 +1225,7 @@
     box-shadow: none;
   }
 
-  :global([data-look='classic']) .sections button {
+  :global(:is([data-look='classic'], [data-look='developer'])) .sections button {
     border-radius: var(--radius);
   }
 

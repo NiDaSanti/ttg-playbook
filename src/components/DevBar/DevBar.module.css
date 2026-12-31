@@ -1,0 +1,68 @@
+.bar {
+  position: fixed;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  height: calc(var(--dev-bar) + env(safe-area-inset-bottom));
+  padding: 0 10px env(safe-area-inset-bottom);
+  font-family: var(--font-body);
+  font-size: 11px;
+  white-space: nowrap;
+  color: #ffffff;
+  background: #1158c7;
+}
+
+.bar button {
+  display: flex;
+  overflow: hidden;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  margin-right: auto;
+  padding: 0 6px;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.bar button:hover {
+  background: rgb(255 255 255 / 16%);
+}
+
+.bar button svg {
+  flex: none;
+}
+
+.bar button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fact {
+  flex: none;
+}
+
+/* The file matters most, and a phone only fits one more thing. */
+@media (max-width: 599px) {
+  .fact:not(:nth-child(2)) {
+    display: none;
+  }
+}
+
+/* Same as the taskbar: no room for it here. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bar {
+    display: none;
+  }
+}
+
+:global([data-full]) .bar {
+  display: none;
+}

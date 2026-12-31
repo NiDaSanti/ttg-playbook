@@ -83,6 +83,7 @@ export function PlayViewer({
   const runs = (player: Player) => (matchup ? optioned.has(player.id) : isOption) ? 'option' as const : 'main' as const
   const ball = shown?.ball
   const speed = useSpeed((state) => state.speed)
+  const [is3D, setIs3D] = useState(false)
   const {
     time,
     isPlaying,
@@ -97,7 +98,7 @@ export function PlayViewer({
     progress,
     slider,
     clock,
-  } = usePlayback(play, ball, startsPlaying, { speed })
+  } = usePlayback(play, ball, startsPlaying, { speed, isCovered: is3D })
   const watched = useMemo(() => playersToWatch(play), [play])
   const kicker = drawn.players.find(({ id }) => id === drawn.kick?.by)
   // Only draw paths for the side being taught, so 22 players stay readable.
@@ -110,7 +111,6 @@ export function PlayViewer({
   const routes = [...paths].sort(
     (a, b) => Number(watched.has(a.id)) - Number(watched.has(b.id)),
   )
-  const [is3D, setIs3D] = useState(false)
   const opponents = play.players.filter((player) => player.side === opponentSide)
   const zones = useMemo(() => zonesOf(play), [play])
   const { mine, pick } = useMyPosition()
@@ -238,6 +238,7 @@ export function PlayViewer({
       <div
         ref={area}
         inert={is3D}
+        style={is3D ? { visibility: 'hidden' } : undefined}
         className={`${styles.field} ${isZoomed ? styles.zoomed : ''}`}
         onPointerDown={(event) => (press.current = { x: event.clientX, y: event.clientY })}
         onPointerCancel={() => (press.current = null)}
@@ -258,7 +259,21 @@ export function PlayViewer({
             </p>
           )}
         </div>
-        <Field view={view} fieldWidth={play.fieldWidth}>
+        <Field
+          view={view}
+          fieldWidth={play.fieldWidth}
+          over={
+            <>
+              {/* Hidden, not removed, so they stay in step with the clock. */}
+              <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>
+                {opponents.map(renderMarker)}
+              </g>
+              {drawn.kick && !isLine && kicker && <KickPath from={kicker.start} kick={drawn.kick} quiet={me !== undefined} />}
+              {taught.map(renderMarker)}
+              {ball && <BallMarker ref={ballMarker} start={ball.start} />}
+            </>
+          }
+        >
           {/* Under everything else. They come and go with the defense. */}
           {(routeSide === 'defense' || showOpponents) &&
             zones.map((zone) => (
@@ -287,15 +302,6 @@ export function PlayViewer({
               return (number || hot || target) && path.length > 1 && <ReadBadge key={id} start={start} path={path} number={number} hot={hot} target={target} quiet={me !== undefined && player !== me} />
             })}
           {!isLine && drawn.notes?.map((note) => <FieldNote key={note.id} note={note} />)}
-          {/* Hidden, not removed, so they stay in step with the clock. */}
-          <g className={styles.opponents} display={showOpponents ? undefined : 'none'}>
-            {opponents.map(renderMarker)}
-          </g>
-          {drawn.kick && !isLine && kicker && <KickPath from={kicker.start} kick={drawn.kick} quiet={me !== undefined} />}
-          {taught.map(renderMarker)}
-          {ball && (
-            <BallMarker ref={ballMarker} start={ball.start} />
-          )}
         </Field>
         {picker}
         <ZoomButtons isZoomed={isZoomed} canZoomIn={canZoomIn} zoomBy={zoomBy} />

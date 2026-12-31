@@ -156,8 +156,8 @@ export function setMotion(
   if (!kind) return { ...crossOver(player, home, fieldWidth), motion: undefined }
   const middle = fieldWidth / 2
   const inside = from.x < middle ? 1 : -1
-  // Off the line, since a man on it has to stay set.
-  const y = Math.min(from.y, -1)
+  // Off the line, since a player on it has to stay set.
+  const y = Math.min(from.y, -2)
   let to =
     kind === 'across' ? { x: fieldWidth - from.x, y }
     : kind === 'jet' ? { x: middle - inside * 3.5, y: Math.min(y, -3) }
@@ -424,7 +424,10 @@ export function timedPath(player: DraftPlayer): PathPoint[] {
 }
 
 export function draftToPlay(draft: Draft): Play {
-  const { id, name, description, category, teamSize, fieldWidth, players } = draft
+  const { id, name, description, category, teamSize, fieldWidth } = draft
+  // Everything finds players by id, so if a damaged save has one twice, the first one counts.
+  const ids = new Set<string>()
+  const players = draft.players.filter((player) => !ids.has(player.id) && ids.add(player.id))
   // Once anyone has a job, the rushers are listed. Until then the paths say who rushes.
   const hasJobs = players.some(({ side, job }) => side === 'defense' && job)
   const rushes = (player: DraftPlayer) =>

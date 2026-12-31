@@ -1,11 +1,10 @@
 import type { Ref } from 'react'
 import { toTransform } from '../../engine/coords'
 import type { Player } from '../../types/play'
-import { STILL, armPath, footAt, legPath } from './limbs'
+import { SHOULDERS, SIDES, STILL, armPath, feetPath, legPath } from './limbs'
 import styles from './PlayerMarker.module.css'
 
 const CROSS = 'M-0.74 -0.74 L0.74 0.74 M0.74 -0.74 L-0.74 0.74'
-const SIDES = [-1, 1] as const
 
 type PlayerMarkerProps = {
   player: Pick<Player, 'id' | 'label' | 'side' | 'start'>
@@ -38,16 +37,9 @@ export function PlayerMarker({ player, watch = false, quiet = false, picked = fa
         <g data-body transform={`rotate(${isOffense ? 0 : 180})`}>
           {/* A dark edge around every arm and leg, so they show up on the grass. */}
           <path data-outline className={styles.outline} d={SIDES.map((side) => legPath(side, STILL) + armPath(side, STILL)).join('')} />
-          {SIDES.map((side) => (
-            <path key={side} data-leg className={styles.limb} d={legPath(side, STILL)} />
-          ))}
-          {SIDES.map((side) => (
-            <ellipse key={side} data-foot className={styles.foot} cx={side * 0.36} cy={footAt(STILL)} rx={0.17} ry={0.34} />
-          ))}
-          <path className={styles.limb} d="M-0.7 0.02 H0.7" />
-          {SIDES.map((side) => (
-            <path key={side} data-arm className={styles.limb} d={armPath(side, STILL)} />
-          ))}
+          {/* All one path, since playback changes it on every frame. */}
+          <path data-limbs className={styles.limb} d={SIDES.map((side) => legPath(side, STILL) + armPath(side, STILL)).join('') + SHOULDERS} />
+          <path data-feet className={styles.foot} d={feetPath([STILL, STILL])} />
         </g>
         {isOffense ? (
           <>

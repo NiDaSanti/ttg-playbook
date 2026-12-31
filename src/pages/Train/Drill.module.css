@@ -246,3 +246,10 @@
     min-height: calc(50px * var(--size));
   }
 }
+
+/* Answers that are words and not letters. */
+.choices.words button {
+  padding: calc(4px * var(--size)) calc(6px * var(--size));
+  font-size: max(12px, 19px * var(--type));
+  line-height: 1.05;
+}

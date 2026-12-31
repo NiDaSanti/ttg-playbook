@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { standardView, toSvg } from '../../engine/coords'
 import { taughtSide } from '../../engine/draft'
 import { playersToWatch } from '../../engine/facts'
@@ -12,7 +13,8 @@ import styles from './PlayDiagram.module.css'
 const MIN_PATH = 2.5
 
 // A play drawn small. Labels would be unreadable, so players are plain O's and X's.
-export function PlayDiagram({ play }: { play: Play }) {
+// Only drawn again if the play changes, since a page can have dozens.
+export const PlayDiagram = memo(function PlayDiagram({ play }: { play: Play }) {
   const watched = playersToWatch(play)
   // Players to watch are drawn last, so nothing crosses over them.
   const taught = play.players
@@ -57,4 +59,4 @@ export function PlayDiagram({ play }: { play: Play }) {
       </Field>
     </div>
   )
-}
+})

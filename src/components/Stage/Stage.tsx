@@ -54,12 +54,14 @@ type StageProps = {
   league?: League
   // For a small field with other controls around it. Where there's no height, one row of buttons.
   compact?: boolean
+  // Only for looking at, behind something else: no map, and no words while it gets ready.
+  isBackdrop?: boolean
   children?: ReactNode
 }
 
 // The play in 3D, from behind any player. Loaded only when someone asks for it.
 export default function Stage({
-  play, ball, pass, time, subject: first, routes = NONE, zones = NO_ZONES, watched = NOBODY, onTap, targets, fixed, league: ownLeague, compact = false, children,
+  play, ball, pass, time, subject: first, routes = NONE, zones = NO_ZONES, watched = NOBODY, onTap, targets, fixed, league: ownLeague, compact = false, isBackdrop = false, children,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const map = useRef<HTMLCanvasElement>(null)
@@ -72,6 +74,7 @@ export default function Stage({
   const { firstDown } = league
   const hash = formatOf(league)?.hashes ?? SCHOOL_HASHES
   const [hasFailed, setHasFailed] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
   const { players, fieldWidth = 53.3 } = play
   const [chosen, setChosen] = useState<string>()
   const [shot, setShot] = useState<Shot>('above')
@@ -100,8 +103,10 @@ export default function Stage({
     const box = new ResizeObserver(() => made.resize(element.clientWidth, element.clientHeight))
     box.observe(element)
     let last = performance.now()
+    let hasPicture = false
     let frame = requestAnimationFrame(function tick(now) {
-      made.render(time.current, Math.min(0.1, (now - last) / 1000))
+      const isDrawn = made.render(time.current, Math.min(0.1, (now - last) / 1000))
+      if (isDrawn !== hasPicture) setIsOpen((hasPicture = isDrawn))
       last = now
       frame = requestAnimationFrame(tick)
     })
@@ -232,12 +237,13 @@ export default function Stage({
     else if (away(near) < MAP_REACH) onTap(near)
   }
 
+  if (hasFailed && isBackdrop) return null
   if (hasFailed) {
     return <p className={styles.failed}>This device can't show 3D. The overhead view still works.</p>
   }
   const teammates = players.filter(({ side }) => side === following?.side)
   return (
-    <div className={`night ${styles.stage} ${compact ? styles.compact : ''}`}>
+    <div className={`night ${styles.stage} ${compact ? styles.compact : ''} ${isBackdrop ? styles.backdrop : ''}`}>
       <canvas
         ref={canvas}
         className={`${styles.canvas} ${canTurn ? styles.turns : ''}`}
@@ -251,14 +257,17 @@ export default function Stage({
         }}
         onPointerUp={handleUp}
       />
-      <canvas
-        ref={map}
-        className={`${styles.map} ${onTap ? styles.big : ''}`}
-        width={528}
-        height={300}
-        aria-hidden="true"
-        onPointerUp={handleMap}
-      />
+      {!isOpen && !isBackdrop && <p className={styles.opening}>Opening the stadium…</p>}
+      {!isBackdrop && (
+        <canvas
+          ref={map}
+          className={`${styles.map} ${onTap ? styles.big : ''}`}
+          width={528}
+          height={300}
+          aria-hidden="true"
+          onPointerUp={handleMap}
+        />
+      )}
       {children}
       {!onTap && !fixed && (
         <div className={`${styles.bar} ${isSky(view) ? styles.up : ''}`}>

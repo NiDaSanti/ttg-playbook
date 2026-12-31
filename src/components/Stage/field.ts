@@ -51,10 +51,12 @@ function glowTexture() {
 function lamps() {
   const all = new THREE.Group()
   const glow = glowTexture()
+  // Anything see-through with two sides is drawn twice, and set up again each time, unless it says
+  // `forceSinglePass`. Light looks the same either way.
   const beam = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
+    side: THREE.DoubleSide, forceSinglePass: true,
     blending: THREE.AdditiveBlending,
     vertexShader: `varying vec2 at; varying vec3 n; varying vec3 eye;
       void main() {

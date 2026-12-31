@@ -30,12 +30,17 @@ function settle(now: THREE.Vector3, goal: THREE.Vector3, speed: THREE.Vector3, p
   now.copy(goal).add(off.add(push).multiplyScalar(fade))
 }
 
-const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const still = window.matchMedia('(prefers-reduced-motion: reduce)')
+const prefersStill = () => still.matches
+// The longest to wait for the graphics card, in seconds, before drawing anyway.
+const PATIENCE = 4
 
 export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, firstDown: number, hash: number) {
   // Throws if the phone can't do 3D. The caller shows a message.
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  // Asking the graphics card for error messages is slow, so only while developing.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   const setting = settingNow()
@@ -58,6 +63,9 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
   scene.add(new THREE.HemisphereLight('#ffffff', '#335544', setting.isDay ? 1.9 : 2.1), sun, sun.target, field, marks, crew.group, effects.group, football, ballTrail.mesh, runTrail.mesh)
 
   let isStale = true
+  // The card gets its shaders ready on its own. Drawing before then would freeze the page.
+  let isReady = false
+  let waited = 0
   let shown: { play: Play; ball?: Ball; pass?: Pass } | undefined
   let tracks: Tracks | undefined
   let bodies: Bodies | undefined
@@ -199,13 +207,18 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     sun.position.copy(sun.target.position).add(new THREE.Vector3(-14, 34, 14))
   }
 
-  // Draws one frame if anything changed. `elapsed` is real time, for the camera.
-  function render(time: number, elapsed: number) {
-    if (!tracks || !bodies) return
+  // Draws one frame if anything changed, and says if there's a picture yet. `elapsed` is real time, for the camera.
+  function render(time: number, elapsed: number): boolean {
+    if (!tracks || !bodies) return false
+    if (!isReady) {
+      waited += elapsed
+      isReady = waited > PATIENCE || (renderer.info.programs ?? []).every((program) => (program as unknown as { isReady: () => boolean }).isReady())
+      if (!isReady) return false
+    }
     const moved = time - drawnAt
     const isOver = tracks.end > 0 && time >= tracks.end - 0.001
     const isFinishing = isOver && after < TAIL && !prefersStill()
-    if (moved === 0 && !isStale && !isFinishing) return
+    if (moved === 0 && !isStale && !isFinishing) return true
     isStale = false
     if (moved > 0 && moved < 0.3 && elapsed > 0) pace += (clamp(moved / elapsed, 0.2, 2) - pace) * 0.2
     if (!isOver) after = 0
@@ -261,6 +274,7 @@ export function createStage(canvas: HTMLCanvasElement, fieldWidth: number, first
     runTrail.mesh.visible = fresh > 0 && !(isInHisEyes && runner?.index === index)
     if (runner && runTrail.mesh.visible) runTrail.set((share) => bodies!.placeAt(runner.index, Math.min(now, tracks!.end) - (1 - share) * 0.55 * fresh, 0.95), camera.position)
     renderer.render(scene, camera)
+    return true
   }
 
   function resize(width: number, height: number) {

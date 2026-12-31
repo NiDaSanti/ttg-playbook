@@ -16,6 +16,23 @@
   touch-action: pan-y;
 }
 
+/* What's behind it shows until the first picture is drawn. */
+.backdrop {
+  background: none;
+}
+
+/* Covers the empty picture until the first one is drawn. */
+.opening {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: #f4f7fa;
+  background: #05090e;
+  pointer-events: none;
+}
+
 .turns {
   cursor: grab;
   touch-action: none;

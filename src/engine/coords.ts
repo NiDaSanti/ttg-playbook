@@ -23,6 +23,7 @@ const MIN_VIEW_HEIGHT = 18
 // The smallest view that shows all of these positions. When it's wide enough for the
 // whole field, the field sits in the middle.
 export function viewAround(positions: Position[], fieldWidth?: number): View {
+  if (positions.length === 0) return standardView([], fieldWidth)
   const points = positions.map(toSvg)
   const fit = (values: number[], min: number) => {
     const low = Math.min(...values) - VIEW_PADDING

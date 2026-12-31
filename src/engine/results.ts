@@ -98,6 +98,16 @@ export function suggest(
     .sort((a, b) => b.chance - a.chance)
 }
 
+// How much each recent call of the same play counts against it, next to a chance from 0 to 1.
+const JUST_CALLED = 0.04
+
+// Moves down plays that were just called, so the same one isn't always on top. One that keeps
+// working stays there.
+export function freshFirst(suggestions: Suggestion[], recent: Result[]): Suggestion[] {
+  const score = ({ play, chance }: Suggestion) => chance - JUST_CALLED * recent.filter(({ playId }) => playId === play.id).length
+  return [...suggestions].sort((a, b) => score(b) - score(a))
+}
+
 // The down that follows. Starts over after a score, a turnover or a failed 4th.
 export function nextDown(
   { down, distance, redZone }: Down,

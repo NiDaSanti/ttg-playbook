@@ -35,7 +35,7 @@ export function makeEffects({ offense, defense, isDay }: Setting) {
   // Sparks at night, and bits of grass by day.
   const turf = new THREE.Color('#d9e8b0')
   const streakPaint = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending,
     vertexShader: 'attribute vec4 tint; varying vec4 c; void main() { c = tint; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: 'varying vec4 c; void main() { gl_FragColor = c;\n#include <colorspace_fragment>\n}',
   })
@@ -120,7 +120,7 @@ export function makeEffects({ offense, defense, isDay }: Setting) {
 
     const ring = (time: number, at: V, size: number, isFlat: boolean, color: THREE.ColorRepresentation) => {
       const material = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending,
         uniforms: { color: { value: new THREE.Color(color) }, age: { value: 0 } },
         vertexShader: 'varying vec2 at; void main() { at = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
         fragmentShader: `uniform vec3 color; uniform float age; varying vec2 at;

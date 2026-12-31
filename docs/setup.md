@@ -69,7 +69,7 @@ All three should finish with no errors. Run them again before you share a change
 
 1. In the app, open **Create**, draw a play and run it.
 2. Open **Playbook** and watch a play against a defense.
-3. In **Settings**, try both looks, light and dark.
+3. In **Settings**, try each look, light and dark. **Developer** shows which file you're looking at, and clicking its name opens it in your editor.
 4. Read [how the code works](codebase-guide.md). It has the folders, the main ideas and the football words.
 
 Plays you draw are saved in your own browser. Nobody else sees them, and you won't see theirs.

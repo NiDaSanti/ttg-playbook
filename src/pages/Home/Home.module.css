@@ -748,3 +748,26 @@
     gap: calc(6px * var(--size));
   }
 }
+
+/* Developer: a plain page behind the panels, with no pictures. */
+:global([data-look='developer']) .desktop::before {
+  display: none;
+}
+
+:global([data-look='developer']) .icons a {
+  color: var(--color-text);
+  text-shadow: none;
+}
+
+:global([data-look='developer']) .hero {
+  background: var(--color-bg);
+}
+
+:global([data-look='developer']) .slogan,
+:global([data-look='developer']) .pitch {
+  text-shadow: none;
+}
+
+:global([data-look='developer']) .blank {
+  background: var(--color-field-small);
+}

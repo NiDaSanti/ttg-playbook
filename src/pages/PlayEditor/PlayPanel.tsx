@@ -18,6 +18,7 @@ import { FORMATS, formatOf, type Format } from '../../engine/league'
 import { positionName } from '../../engine/jobs'
 import { fakersFor } from '../../engine/playAction'
 import { describeOutcome, runSpecial } from '../../engine/matchup'
+import { canBlitz, canCall, startLegal } from '../../engine/rules'
 import type { MyFormation } from '../../types/library'
 import type { Draft, DraftPlayer } from '../../types/draft'
 import { newId } from '../../utils/newId'
@@ -54,6 +55,8 @@ type PlayPanelProps = {
   // The next challenge, for the Assign step, and all of them for Test it.
   goal: ReactNode
   challenges: ReactNode
+  // What a referee would flag.
+  rules: ReactNode
   // Changes that would score better.
   ideas: ReactNode
   adding: Group | null
@@ -80,7 +83,7 @@ type PlayPanelProps = {
 
 // The whole play, a step at a time.
 export function PlayPanel({
-  draft, play, step, onStep, section, onSection, offer, side, onSide, match, goal, challenges, ideas, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onPlayers, notes, onGoodOn, onSurprise, running, onRun, onSelect, onDescribe, onCategory, onSpecial, onKick, onDrawZone,
+  draft, play, step, onStep, section, onSection, offer, side, onSide, match, goal, challenges, rules, ideas, adding, onAdd, onLineUp, onFormat, onConcept, onLineCall, onPlayers, notes, onGoodOn, onSurprise, running, onRun, onSelect, onDescribe, onCategory, onSpecial, onKick, onDrawZone,
 }: PlayPanelProps) {
   // Open on an empty field, since it comes first.
   const [isChoosing, setIsChoosing] = useState(draft.players.length === 0)
@@ -89,10 +92,10 @@ export function PlayPanel({
   const formations = formationsFor(side, draft)
   const isSpecial = draft.category === 'special-teams'
   const specials = isSpecial ? specialsFor(draft) : []
-  const concepts = side === 'offense' && !isSpecial ? conceptsFor(players) : []
+  const concepts = side === 'offense' && !isSpecial ? conceptsFor(players).filter((concept) => canCall(draft, concept)) : []
   const called = coverageCalled(players, draft.fieldWidth)
   const coverages = side === 'defense' && !isSpecial ? coveragesFor(players, draft.fieldWidth) : []
-  const pressures = side === 'defense' && !isSpecial ? pressuresFor(players, draft.fieldWidth) : []
+  const pressures = side === 'defense' && !isSpecial && canBlitz(draft) ? pressuresFor(players, draft.fieldWidth) : []
   const library = useLibrary()
   const mine = library.formations.filter((formation) => formationFits(formation, side, draft))
   const lineCalls = isSpecial ? [] : lineCallsFor(players, side)
@@ -170,6 +173,7 @@ export function PlayPanel({
       {/* Starts at the top on each step. */}
       <div key={`${step} ${step === 'assign' ? open : ''}`} className={styles.body}>
         {offer}
+        {rules}
         {step === 'line' && (
           <>
         <div>
@@ -388,7 +392,7 @@ export function PlayPanel({
             </h2>
             <div className={styles.kinds}>
               {pressures.map((call) => (
-                <button key={call.name} type="button" className={styles.tile} aria-pressed={isSent(players, call)} onClick={() => onPlayers(runPressure(players, call, draft.fieldWidth))}>
+                <button key={call.name} type="button" className={styles.tile} aria-pressed={isSent(players, call)} onClick={() => onPlayers(startLegal(draft, runPressure(players, call, draft.fieldWidth)))}>
                   <strong>{call.name}</strong>
                   {call.about}
                 </button>

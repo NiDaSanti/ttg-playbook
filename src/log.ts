@@ -33,6 +33,8 @@ export const MESSAGES = {
   stageFailed: [24, '3D', '3D couldn’t open', 'error'],
   repAnswered: [25, 'Practice', 'Answered a rep'],
   pageFailed: [26, 'App', 'A page didn’t open', 'error'],
+  signedIn: [27, 'App', 'Signed in'],
+  signedOut: [28, 'App', 'Signed out'],
 } as const satisfies Record<string, readonly [number, Area, string, Level?]>
 
 const COLORS: Record<Area, string> = {

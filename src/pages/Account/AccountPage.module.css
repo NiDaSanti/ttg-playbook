@@ -1,0 +1,158 @@
+.page {
+  display: grid;
+  gap: calc(16px * var(--size));
+  align-content: start;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: calc(20px * var(--size)) 16px calc(40px * var(--size) + var(--safe-bottom));
+}
+
+.practice {
+  padding: calc(9px * var(--size)) calc(12px * var(--size));
+  border-left: 4px solid var(--color-accent);
+  font-size: max(12px, 14px * var(--type));
+  background: var(--color-surface);
+}
+
+.panel {
+  display: grid;
+  gap: calc(12px * var(--size));
+  align-content: start;
+  min-width: 0;
+  padding: calc(18px * var(--size));
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
+}
+
+.panel h2 {
+  font-size: max(16px, 21px * var(--type));
+}
+
+.rename {
+  display: flex;
+  gap: calc(8px * var(--size));
+}
+
+/* Any smaller than 16px and iPhones zoom the page in when it's tapped. */
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(44px * var(--size));
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--well);
+  box-shadow: var(--pressed), 0 0 0 1px var(--color-border);
+}
+
+.note {
+  font-size: max(12px, 14px * var(--type));
+  line-height: 1.45;
+  color: var(--color-muted);
+}
+
+.out {
+  justify-self: start;
+}
+
+.message:empty {
+  display: none;
+}
+
+.message {
+  font-size: max(12px, 14px * var(--type));
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.plans {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: max(12px, 14px * var(--type));
+  line-height: 1.3;
+}
+
+.plans :is(th, td) {
+  padding: calc(9px * var(--size)) calc(8px * var(--size));
+  border-bottom: 1px solid var(--color-border);
+  text-align: center;
+}
+
+.plans tr:last-child td {
+  border-bottom: 0;
+}
+
+.plans tbody th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.plans thead th {
+  font-weight: 400;
+  vertical-align: top;
+}
+
+.plans thead strong {
+  display: block;
+  font-family: var(--font-heading);
+  font-size: max(15px, 20px * var(--type));
+  text-transform: uppercase;
+}
+
+.plans thead span {
+  display: block;
+}
+
+.about {
+  color: var(--color-muted);
+}
+
+.plans .mine {
+  background: color-mix(in srgb, var(--glow) 11%, transparent);
+}
+
+.plans svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.yes {
+  color: var(--color-good);
+}
+
+.no {
+  color: var(--color-muted);
+}
+
+@media (max-width: 599px) {
+  .panel {
+    padding: 14px 12px;
+  }
+
+  .about {
+    display: none !important;
+  }
+
+  .plans :is(th, td) {
+    padding: 8px 4px;
+  }
+
+  .plans button {
+    padding: 0 8px;
+  }
+}
+
+@media (min-width: 900px) {
+  .page {
+    grid-template-columns: minmax(260px, 1fr) minmax(0, 2.2fr);
+  }
+
+  .practice {
+    grid-column: 1 / -1;
+  }
+}

@@ -8,7 +8,9 @@
 
 .board {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 1px;
   overflow: hidden;
   border: 0;
@@ -84,5 +86,10 @@
 }
 
 .wrong {
+  color: var(--color-muted);
+}
+
+.next {
+  font-size: max(11px, 14px * var(--type));
   color: var(--color-muted);
 }

@@ -15,7 +15,7 @@ T.T.G Playbook is a single-page web app with no backend. A coach draws a play, a
 | Persistence | `localStorage`, one device and one browser |
 | Built-in plays | 488: 20 hand-drawn, 468 generated from formations, concepts and kicking setups |
 | Kinds of football | 10 formats, from 5-on-5 flag to 11-player pro |
-| Tests | 1,118 in 39 files |
+| Tests | 1,269 in 48 files |
 | Hosting | Set up for Netlify (`netlify.toml`) |
 
 ## 2. Technology
@@ -80,7 +80,7 @@ Each route is a separate download, defined in `src/pages/pages.ts`. All of them 
 | `/plays/new` | Creator | `?from=<play id>` starts from a copy. `?side=` sets the category |
 | `/plays/:id` | Play viewer | `?vs=<play id>` picks the opponent |
 | `/plays/:id/edit` | Creator | |
-| `/train`, `/train/:kind` | Practice. `kind` is `open`, `run-pass` or `man-zone` | |
+| `/train`, `/train/:kind` | Practice. `kind` is `job`, a live drill (`open`, `man-zone`, `blitz`, `run-pass`, `run-way`, `route`), or a mix (`offense`, `defense`) | |
 | `/step` | A sent play | The play is after the `#` |
 | `/game-day`, `/call-sheet`, `/settings` | | |
 
@@ -136,7 +136,8 @@ A draft has drawn `points` and a `speed` in place of timed paths. Speeds are 4, 
 | --- | --- |
 | `League` | Players per side, yards for a first down, field width, format |
 | `Result` | One play called in a game: down, distance, yards, ending, what the other team ran |
-| `RepResult` | One practice answer: drill, plays, right or wrong, seconds |
+| `Sheet` | A coach's call sheet for one kind of football |
+| `RepResult` | One practice answer: drill, plays, position (for `job`), right or wrong, seconds |
 | `Badge` | A challenge won, and with which play |
 | `MyFormation`, `MyRoute` | A coach's own reusable pieces |
 
@@ -200,6 +201,66 @@ Stars come from the share of wins: all is 5, at least 75% is 4, 50% is 3, 25% is
 
 `useJudge` runs scoring in one worker and ideas in another. While the scoring worker is busy, only the newest draft waits, and older ones are skipped. A score counts toward badges after the drawing has been still for 700 ms.
 
+### Practice
+
+`nextRep` in `src/engine/drill.ts` picks each rep. The `job` drill asks a question from `quiz.ts` before the snap, then plays the answer. In a set it doesn't repeat a question while it finds a new one.
+
+The live drills run a play and take an answer while it moves:
+
+| Side | Drill | Answer comes from |
+| --- | --- | --- |
+| Offense | `open` | The simulation, at the moment of the throw |
+| Offense | `man-zone` | `coverageOf` |
+| Offense | `blitz` | `blitzSide`: where the extra rusher lines up. Defenses that blitz from two places are left out |
+| Defense | `run-pass` | `isRun` |
+| Defense | `run-way` | `runSide`, turned around for the defense |
+| Defense | `route` | `routeName`, for one receiver |
+
+A drill is off when a kind of football has only one answer for it, like a blitz in 7-on-7 passing. Answers are picked evenly, so guessing the same one doesn't pay.
+
+`toughest` in `src/engine/repStats.ts` lists what's being missed, from the last 5 answers on each play. Each one adds 15% to the chance that the next rep comes from the list, up to 50%. Two right in a row takes a play off it.
+
+A set covers all plays, the starred ones, the coach's own, or one play (`/train?play=<id>`).
+
+### Rules
+
+`problemsIn(draft, allows)` in `src/engine/rules.ts` returns what a referee would flag, going only by the drawing. It warns and never blocks saving.
+
+| Kind | Checked |
+| --- | --- |
+| High school | At most 4 behind the line, covered receivers, linemen over 2 yards downfield, no pushing |
+| College | The same, with 3 yards for linemen, and pushing allowed |
+| Pro | At least 7 on the line, covered receivers, linemen over 1 yard downfield |
+| 9 and 8 players | At least 3 on the line, covered receivers, linemen over 2 yards downfield, no pushing |
+| 6 players | At least 3 on the line, no pushing, no quarterback keeping it |
+| Arena | At least 4 on the line. One player may be in motion toward the line |
+| Flag | Rushers start 7 yards back, no blocking, no quarterback keeping it |
+| 7-on-7 passing | No rushing, running or blocking |
+
+All of them check for lining up offside, two players in motion, and motion from the line. All but arena check for motion toward the line.
+
+- A fix is offered only when it leaves fewer problems than before.
+- "My league allows this" saves `format:rule` in `allows` on the league, so allowing a rule in one kind of football doesn't change the others.
+- Built-in plays, one-tap plays, blitzes, Surprise me and ideas follow the rules. The exception is Tush Push, which is in the 11-player book and is a foul in high school. Its description says so.
+- Not checked: kicking plays, contact fouls, flag pitches and how many can rush, arena's limits on the defense, and leagues with their own number of players.
+- The high school numbers come from the 2021 NFHS book. The pro numbers and the 7-on-7 passing rules haven't been checked against an official rulebook.
+
+### Call sheet
+
+A `Sheet` (`src/types/sheet.ts`) holds play ids for each situation, and a number for each play, kept apart for offense and defense. There's one for each kind of football. The rules are in `src/engine/callSheet.ts`:
+
+- A play has one number everywhere on the sheet and keeps it until it's off the sheet. A new play takes the next number up, not one that was given up, because printed wristbands may still show it.
+- `fillCalls` fills only the empty parts. Being good for the situation counts most, then starred and hand-drawn plays, then logged results, with a penalty for repeating a kind of play or an idea.
+- Deleted plays are left out when the sheet is read.
+
+`SheetPrint` draws the paper version beside the app, and print styles swap one for the other. It has two forms: the coach's sheet, and wristband cards of 4.75 by 2.34 inches, 30 calls to a card.
+
+Game Day lists the plays planned for the current down first, then the rest of the sheet.
+
+### Where the ball is
+
+`drive.ts` keeps the ball in yards from the goal line behind the offense, whichever team that is. `afterPlay` gives the next down, spot and side: the other team gets the ball after a touchdown, a turnover or a stop on 4th down. Field lengths come from `FORMATS` in `league.ts`. The situation is in the address, and also saved on the device (`store/game.ts`) for 6 hours. Kicks, safeties, penalties and the score aren't tracked yet.
+
 ### Game Day suggestions
 
 `suggest` in `src/engine/results.ts` ranks plays by an estimated chance of working. Each play starts with a prior, adjusted for the situation and the expected look. Logged results then shift it, and results from a different situation or look count for less.
@@ -227,8 +288,8 @@ If WebGL isn't available, a message points back to the 2D view. Motion effects i
 
 | Group | Keys | With accounts |
 | --- | --- | --- |
-| The coach's work | plays, formations, routes, results, reps, badges, league, starred | Should sync |
-| This device | unfinished, my spot, theme, look, sky, sound, version | Stays local |
+| The coach's work | plays, formations, routes, results, reps, badges, league, starred, call sheets | Should sync |
+| This device | account (practice only), unfinished, my spot, practice choices, theme, look, sky, sound, version | Stays local |
 
 - **Reading.** `savedList` checks every item with its schema. Items that fail are left out, and the raw data is copied to `<key>-backup` first, so the next save can't destroy it.
 - **Writing.** A change reads storage again before writing, so another tab's save isn't lost. Writes return `false` if the browser refuses, and the UI can say so.
@@ -246,7 +307,7 @@ A play is sent as a link with no server involved (`src/data/sendLink.ts`):
 
 - Built-in plays are sent by id. A coach's drawing is sent whole, without its description, situations, notes or save date.
 - The part after `#` isn't sent to the web server.
-- Opening a link rejects codes over 16,000 characters, checks everything against a schema, and allows at most 24 players. A bad link shows a friendly error.
+- Opening a link rejects codes over 16,000 characters, anything over 200,000 bytes once unpacked, more than 24 players, more than 60 spots on a route, and names over 100 characters. Everything is checked against a schema. A bad link shows a friendly error, and a play too big to send says so in the Send window.
 - Anyone with the link can open the play. A link can't be revoked, and an old link may stop working if a built-in play is removed.
 
 ## 9. Security and privacy
@@ -256,10 +317,11 @@ A play is sent as a link with no server involved (`src/data/sendLink.ts`):
 - Data in `localStorage` isn't encrypted. Anyone using the same browser profile can see it.
 - Data from storage and links is validated before use.
 - `log()` only writes to the console in development.
+- `netlify.toml` sends security headers. The Content Security Policy only allows scripts, styles and data from our own site, plus the theme script in `index.html` by its hash, and the app can't be opened inside another site's page. A new server or payment provider has to be added there. `src/hosting.test.ts` fails if the theme script changes and the hash doesn't.
 
 **Before accounts or a public launch**
 - Decide who can see which plays, and enforce it on the server, not in the UI.
-- Add security headers, including a Content Security Policy. `netlify.toml` has none now, and the inline script in `index.html` will need a hash or nonce.
+- Check every limit again on the server. The ones in the app can be skipped by anyone who sends requests themselves.
 - Plan for minors. Players may be under 18, so names, stats and accounts need a legal and privacy review.
 - Keep secrets out of the repository. `.env` files are already ignored by git.
 
@@ -267,14 +329,19 @@ A play is sent as a link with no server involved (`src/data/sendLink.ts`):
 
 | Download | Size | Gzipped |
 | --- | --- | --- |
-| Main bundle (JavaScript) | 338 kB | 109 kB |
-| 3D stage | 623 kB | 162 kB |
-| Built-in plays | 135 kB | 33 kB |
-| Creator page | 86 kB | 28 kB |
+| Main bundle (JavaScript) | 340 kB | 108 kB |
+| 3D stage | 625 kB | 160 kB |
+| Built-in plays | 198 kB | 57 kB |
+| Creator page | 107 kB | 34 kB |
 
 - The 3D code loads only when 3D is opened.
 - Built-in plays are generated once for each kind of football, then kept in memory.
 - Scoring happens off the main thread.
+- In 2D, the players and ball are drawn in their own layer (`over` in `Field`), so the field under them isn't repainted on every frame. The clock only writes attributes that changed.
+- While 3D covers the 2D field, the 2D players aren't drawn.
+- 3D waits until the graphics card has its shaders ready, up to 4 seconds, with "Opening the stadium…" on screen. Drawing sooner would freeze the page.
+- Search results follow the typing in the background, and the address changes once the typing stops.
+- Files in `/assets` are kept by the browser for a year (`netlify.toml`). Their names change whenever their contents do.
 
 ## 11. Quality
 
@@ -284,13 +351,13 @@ A play is sent as a link with no server involved (`src/data/sendLink.ts`):
 | Lint | `npm run lint` |
 | Tests | `npm test` |
 
-Tests cover the engine, built-in data, storage, stores, link format, sounds, and 3D movement (nothing jumps, feet stay planted, and the ball is in the right hands). Every built-in play is parsed by its schema.
+Tests cover the engine (including randomly made nonsense plays, in `rough.test.ts`), built-in data, storage, stores, link format, sounds, and 3D movement (nothing jumps, feet stay planted, and the ball is in the right hands). Every built-in play is parsed by its schema.
 
 **Not covered:** there are no automated tests of the screens in the repository, and no continuous integration. The checks above are run by hand.
 
 ## 12. Deployment
 
-`netlify.toml` runs `npm run build` and serves `dist`. All paths are sent to `index.html`, so links to inner pages work. Any static host with the same rule would do. No environment variables are needed.
+`netlify.toml` runs `npm run build` and serves `dist`. All paths are sent to `index.html`, so links to inner pages work, except a missing file in `/assets`, which is a 404. A tab left open during an update reloads itself once if it asks for a page that's gone (`src/pages/missing.ts`). Any static host with the same rule would do. No environment variables are needed.
 
 `.nvmrc` asks for Node 24. React Router needs at least 22.22, so older versions may not work.
 
@@ -300,15 +367,20 @@ Tests cover the engine, built-in data, storage, stores, link format, sounds, and
 | --- | --- |
 | No accounts or sync | Plays stay in one browser. Clearing its data deletes them |
 | No offline start | Pages already loaded keep working, but the app can't be opened without a connection. There's no service worker |
-| Simplified football | No penalties, fumbles, interceptions, player skill or fatigue |
+| Simplified football | Drawings are checked against the rules, but a running play has no penalties, fumbles, interceptions, player skill or fatigue |
 | Special teams | Can be drawn and watched, but not scored |
 | The quarterback's choice is predicted | It's read from the drawn defense before the play runs, not from movement during it |
-| Drills leave some plays out | Plays with extra ball handling or a quarterback's choice have no single right answer |
+| Drills leave some plays out | Plays with extra ball handling or a quarterback's choice have no single right answer, so only Know your job uses them. Kicking plays aren't in any drill |
 | No throw without a target | When no one is picked, running a play with no defense shows no ball |
 
 ## 14. Adding a server
 
-Not decided or built. The code is prepared in these ways:
+Not built. The plan is Supabase for accounts and data and Stripe for payments, if the partners agree. The code is prepared in these ways:
+
+- The account screens (`/sign-in`, `/account`) only use the `Backend` type in `src/account/backend.ts`. Connecting a server means writing one object of that type and assigning it to `backend`.
+- `practice.ts` is a pretend backend for development. It's left out of the production build, where `backend` is undefined and the account links are hidden.
+- The app only learns a plan from `watch`. `pay` returns whether the payment page opened, not whether anyone paid. The server must set the plan after Stripe confirms the payment.
+- `plans.ts` holds draft plans and limits. They're displayed, not enforced. Real limits have to be enforced on the server.
 
 - Synced and local data are already separate in `keys.ts`.
 - `disk.ts` is the one place that reads and writes.
@@ -320,6 +392,8 @@ Not decided or built. The code is prepared in these ways:
 - Only plays have `savedAt`. The other records need a changed date too.
 - Deletes leave no trace now. Syncing needs a record of what was deleted.
 - "Newest wins" can lose edits made on two devices at once. Decide whether that's acceptable.
+
+- Signing out leaves the plays on the device, so the next person to sign in there would see them. Decide what a shared tablet should do.
 
 **Open questions**
 1. Who can see a play: the coach, the staff, or the whole team?
