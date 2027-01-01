@@ -419,6 +419,7 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
         : redraw(real, part === 'handle' ? { ...player, points: [...player.points, to] } : typeof part === 'object' ? bendLeg(player, part.leg, to) : movePoint(player, part, to)),
       sameStep: current.moved,
     })
+    if (part === 'start') log('playerMoving', { player: real.label, side: real.side, at: spotOf(to) })
     drag.current = { ...current, last: to, moved: true }
   }
 
@@ -453,6 +454,10 @@ export function PlayEditor({ draft: opened, isUnsaved = false, unfinished, onRes
       return
     }
     const at = press.current
+    if (drag.current?.moved && drag.current.part === 'start') {
+      const { whole: { label, side, start }, last } = drag.current
+      log('playerMoved', { player: label, side, from: spotOf(start), to: spotOf(last) })
+    }
     if (drag.current && !drag.current.moved) {
       select(drag.current.player)
       // Tapping the handle instead of dragging it starts drawing by taps.
@@ -992,6 +997,10 @@ const spotsIn = (players: DraftPlayer[], kick?: Kick): Position[] => [
   ...players.flatMap(({ start, points, option }) => [start, ...points, ...(option?.points ?? [])]),
   ...(kick && kick.type !== 'field-goal' ? [kick.to] : []),
 ]
+
+// A spot for the messages, in yards: across from the left sideline, then up from the line of
+// scrimmage. Behind the line is below zero. Text, so the console shows it without a click.
+const spotOf = ({ x, y }: Position) => `${x} across, ${y} from the line`
 
 // Dragging sends a change for every move, so only the first one is worth a message.
 function logEdit(action: EditorAction, { players }: Draft) {

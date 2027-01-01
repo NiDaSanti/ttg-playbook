@@ -17,11 +17,6 @@
   align-items: end;
 }
 
-/* The down and the ball go across the top on a phone. */
-.situation > :first-child {
-  grid-column: 1 / -1;
-}
-
 .situation > .choices {
   grid-column: 1 / -1;
 }
@@ -77,17 +72,6 @@
   box-shadow: var(--pressed), 0 0 0 1px var(--rim);
 }
 
-.last {
-  display: flex;
-  gap: calc(12px * var(--size));
-  align-items: center;
-  justify-content: space-between;
-  padding: calc(4px * var(--size)) calc(4px * var(--size)) calc(4px * var(--size)) calc(14px * var(--size));
-  border-radius: var(--radius);
-  font-size: max(11px, 14px * var(--type));
-  background: var(--color-surface);
-}
-
 .board {
   display: grid;
   gap: calc(16px * var(--size));
@@ -115,7 +99,7 @@
   display: block;
   overflow: hidden;
   width: 100%;
-  height: clamp(200px, 38dvh, 460px);
+  height: clamp(200px, 32dvh, 460px);
   padding: 0;
   border: 0;
   background: none;
@@ -187,6 +171,13 @@
   z-index: 1;
   bottom: calc(var(--taskbar-space) + 10px);
   margin: calc(12px * var(--size));
+}
+
+.aside {
+  display: grid;
+  gap: calc(16px * var(--size));
+  align-content: start;
+  min-width: 0;
 }
 
 .backups {
@@ -289,55 +280,6 @@
   text-underline-offset: 3px;
 }
 
-.results {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.result {
-  display: flex;
-  gap: calc(12px * var(--size));
-  align-items: center;
-  min-width: 0;
-  padding: calc(8px * var(--size)) 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.mark {
-  flex: none;
-  width: calc(66px * var(--size));
-  padding: 3px 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  font-size: max(11px, 12px * var(--type));
-  font-weight: 600;
-  text-align: center;
-  color: var(--color-muted);
-}
-
-.good {
-  border-color: var(--color-good);
-  color: #fff;
-  background: #1f7a43;
-}
-
-.resultText {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.35;
-}
-
-.resultText > * {
-  display: block;
-}
-
-.resultText > span {
-  font-size: max(11px, 13px * var(--type));
-  color: var(--color-muted);
-}
-
 .error {
   padding: calc(8px * var(--size)) calc(12px * var(--size));
   border-radius: 6px;
@@ -373,16 +315,15 @@
   }
 
   .situation {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.2fr);
   }
 
-  .situation > :first-child,
   .situation > .choices {
     grid-column: auto;
   }
 
   .situation:not(:has(.choices)) {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .board {

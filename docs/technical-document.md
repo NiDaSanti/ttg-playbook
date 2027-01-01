@@ -15,7 +15,7 @@ T.T.G Playbook is a single-page web app with no backend. A coach draws a play, a
 | Persistence | `localStorage`, one device and one browser |
 | Built-in plays | 488: 20 hand-drawn, 468 generated from formations, concepts and kicking setups |
 | Kinds of football | 10 formats, from 5-on-5 flag to 11-player pro |
-| Tests | 1,269 in 48 files |
+| Tests | 1,315 in 54 files |
 | Hosting | Set up for Netlify (`netlify.toml`) |
 
 ## 2. Technology
@@ -80,9 +80,11 @@ Each route is a separate download, defined in `src/pages/pages.ts`. All of them 
 | `/plays/new` | Creator | `?from=<play id>` starts from a copy. `?side=` sets the category |
 | `/plays/:id` | Play viewer | `?vs=<play id>` picks the opponent |
 | `/plays/:id/edit` | Creator | |
-| `/train`, `/train/:kind` | Practice. `kind` is `job`, a live drill (`open`, `man-zone`, `blitz`, `run-pass`, `run-way`, `route`), or a mix (`offense`, `defense`) | |
+| `/train`, `/train/:kind` | Practice. `kind` is `job`, a live drill (`open`, `man-zone`, `blitz`, `run-pass`, `run-way`, `route`), or `mine`, a set for whoever is practicing | |
+| `/train/report` | Player reports: who practices on this device, and how each one is doing | |
 | `/step` | A sent play | The play is after the `#` |
 | `/game-day`, `/call-sheet`, `/settings` | | |
+| `/stats` | Player stats from games | `player` or `game` |
 
 ## 4. Data model
 
@@ -135,9 +137,12 @@ A draft has drawn `points` and a `speed` in place of timed paths. Speeds are 4, 
 | Record | Contents |
 | --- | --- |
 | `League` | Players per side, yards for a first down, field width, format |
-| `Result` | One play called in a game: down, distance, yards, ending, what the other team ran |
+| `Result` | One play called in a game: down, distance, yards, ending, what the other team ran. With player stats: the game, how it went (`how`) and who did what (`credits`) |
+| `GameEvent` | What happens besides plays: a kick, penalty, timeout, extra point, new quarter, or a score fixed by hand. Keeps the down from before it |
+| `Game` | One game: when it started, who it was against, the kind of football |
 | `Sheet` | A coach's call sheet for one kind of football |
-| `RepResult` | One practice answer: drill, plays, position (for `job`), right or wrong, seconds |
+| `RepResult` | One practice answer: drill, plays, position (for `job`), right or wrong, seconds, and who practiced. Newer ones also keep what was asked, said and right |
+| `Teammate` | Someone who practices on this device: a name or number, and a position |
 | `Badge` | A challenge won, and with which play |
 | `MyFormation`, `MyRoute` | A coach's own reusable pieces |
 
@@ -152,7 +157,7 @@ A draft has drawn `points` and a `speed` in place of timed paths. Speeds are 4, 
 3. **Hand-drawn answer.** If the defense says it `beats` this play, its drawing is used as is, and the outcome is `stopped`.
 4. **Scene** (`sceneOf`). Coverage and blocking are paired up. The coach's own matchups come first, and the rest are paired by lowest total distance (`pairs.ts`). Exchanges are timed by `handling.ts`.
 5. **Rehearsal** (`act`). Everyone moves with no throw, to find when the rush arrives and where defenders are.
-6. **Throw.** `throwPicked` is used when `passTo` is set. Otherwise it's `followReads`: the hot route if the rush is fast, then each read in order, then anyone open.
+6. **Throw.** `throwPicked` is used when `passTo` is set. Otherwise it's `followReads`: the hot route if the rush is fast, then each read in order, then anyone open. If nobody comes open during their route, `throwAnyway` throws to someone who finished and is open, or else to whoever has the most room, and that one is knocked down. A sack still stops it.
 7. **Final run** (`act` again, with the throw), then `outcomeOf`.
 
 ### Special teams
@@ -175,13 +180,20 @@ The simulation advances in fixed steps of 0.05 seconds. The offense follows its 
 | `TURN` | 0.22 s | How quickly someone changes direction |
 | `READ_RUN` | 0.3 / 0.55 / 0.9 s | Before DL / LB / DB see it's a run |
 | `HOLD` | 2.2 s | How long a run block lasts. Double teams last 1.5 times as long |
-| `OPEN` | 2.5 yd | Room a receiver needs to be open |
+| `OPEN` | 2.5 yd | Room a receiver needs to be open on a short throw |
+| `EASY`, `HARDER` | 14 yd, 0.03 | Each yard of throw past `EASY` needs this much more room |
+| `HURRIED`, `IN_HIS_FACE` | 0.5 s, 0.8 yd | Extra room needed when a sack is this close |
+| `DRIVE`, `TURN_BACK` | 0.9, 0.2 | Share of top speed a defender closes with while the ball is in the air: coming up, or going back or across |
+| `LATE` | 0.7 | The same for a defender turning to run, in the run that's shown |
+| `PROTECT` | 1.6 s | How long a pass block lasts after contact. Double teams last 1.5 times as long, and a fake adds time |
+| `CUT`, `STRAIGHT` | 0.45 rad, 0.75 | A throw waits for the last turn this sharp, or this share of a straight route |
+| `PICK` | 2 yd | A defender this close and in front picks it off |
 | `FAST_RUSH` | 3 s | A rush that arrives sooner triggers the hot route |
 | `GOOD_RUN` | 4 yd | Gain needed to count as a win |
 | `PITCH_SPEED` | 14 yd/s | Speed of a pitch |
 | `ARMS` | 2.4 yd | Beyond this, a handoff becomes a pitch |
 
-These are tuned by judgment so results look sensible. They aren't fitted to real game data.
+These are tuned by judgment, and a test keeps the overall results near real football: how often a pass works, sacks, and interceptions. They aren't fitted to play-by-play data, and there's no luck: a real 35% of incomplete passes includes bad throws and drops, which the engine leaves out.
 
 ### Outcomes
 
@@ -220,6 +232,17 @@ A drill is off when a kind of football has only one answer for it, like a blitz 
 
 `toughest` in `src/engine/repStats.ts` lists what's being missed, from the last 5 answers on each play. Each one adds 15% to the chance that the next rep comes from the list, up to 50%. Two right in a row takes a play off it.
 
+#### Player reports
+
+Each rep is saved with the id of the player who was picked. Reps with no id belong to "You". `skillsOf` in `src/engine/report.ts` grades what the player's position needs (`DRILLS_FOR`):
+
+- The last 20 reps of a drill count. With fewer than 8 there's no grade.
+- The score is `(right - guess) / (1 - guess)`, where `guess` is how often a guess is right. At least 0.75 is Strong, at least 0.4 is Getting there, and below that is Needs work.
+- Time to decide uses right answers at full speed only.
+- A mistake is listed when it happened at least twice.
+
+`nextUp` picks one thing to do next: the weakest skill that needs work, then one without enough reps, then the weakest that's getting there. `orderFor` picks the drills in the `mine` set, and weak ones come up more. Each player keeps their last 200 reps, and "You" keeps 1,000.
+
 A set covers all plays, the starred ones, the coach's own, or one play (`/train?play=<id>`).
 
 ### Rules
@@ -253,13 +276,36 @@ A `Sheet` (`src/types/sheet.ts`) holds play ids for each situation, and a number
 - `fillCalls` fills only the empty parts. Being good for the situation counts most, then starred and hand-drawn plays, then logged results, with a penalty for repeating a kind of play or an idea.
 - Deleted plays are left out when the sheet is read.
 
-`SheetPrint` draws the paper version beside the app, and print styles swap one for the other. It has two forms: the coach's sheet, and wristband cards of 4.75 by 2.34 inches, 30 calls to a card.
+`paper.ts` decides what goes on each page and `SheetPrint` draws it. The print window shows the same pages that go to the printer. While it waits, the printer's copy sits off the screen, and print styles swap it with the app. Pages are 10.2 by 7.4 inches, which fits letter and A4. The coach's sheet uses the biggest letters that fit on one page. Wristband cards are 4¾ × 2⅜ or 4 × 2 inches, with play names, drawings (`PaperPlay`), or one position's own jobs (`wristband.ts`).
 
 Game Day lists the plays planned for the current down first, then the rest of the sheet.
 
 ### Where the ball is
 
 `drive.ts` keeps the ball in yards from the goal line behind the offense, whichever team that is. `afterPlay` gives the next down, spot and side: the other team gets the ball after a touchdown, a turnover or a stop on 4th down. Field lengths come from `FORMATS` in `league.ts`. The situation is in the address, and also saved on the device (`store/game.ts`) for 6 hours. Kicks, safeties, penalties and the score aren't tracked yet.
+
+### The game log
+
+`logOf` in `src/engine/gameLog.ts` puts a game's plays (`Result`) and everything else (`GameEvent`) in one list by time. The score, quarter, timeouts left, drives and recap are all worked out from it and never saved, so undoing or deleting anything fixes them.
+
+- `gameRulesOf` has each kind of football's periods, timeouts, kicks, extra points and penalties. These are the usual rules. A coach can fix the score by hand when a league differs.
+- `askAfter` says what can still be added to the last entry: the extra point after a touchdown, or a run back after a turnover or a punt.
+- `afterPunt`, `afterMiss` and `afterPenalty` in `drive.ts` move the ball. A penalty is marked from where the play started and never moves more than half the way to the goal line.
+- After halftime, the team that kicked off first gets the ball.
+
+Not kept: a running clock, kickoffs (the next drive starts at the usual spot, and the ball can be dragged), blocked kicks, and extra points run back.
+
+### Player stats
+
+`lineOf` in `src/engine/playerStats.ts` adds up a player's stats from the logged plays each time they're shown. Totals are never saved, so deleting or undoing a play fixes them.
+
+- `scorebookOf` has each kind of football's rules: no runs in 7-on-7 passing, flag pulls in place of tackles, no fumbles in flag. A sack counts as a run everywhere but pro, arena, flag and passing.
+- Two players can share a stop. Each gets a tackle, and half a sack.
+- A turnover that isn't an interception is a fumble.
+- `currentGame` picks the latest game, unless nothing was logged in it for 6 hours. The first play starts one.
+- Game Day asks who did it only when there are players and something is on in `tracking`. Otherwise it works as before.
+
+Not kept: kicking, penalties, return yards, laterals, and who was on the field, so offensive linemen have no game stats.
 
 ### Game Day suggestions
 
@@ -288,7 +334,7 @@ If WebGL isn't available, a message points back to the 2D view. Motion effects i
 
 | Group | Keys | With accounts |
 | --- | --- | --- |
-| The coach's work | plays, formations, routes, results, reps, badges, league, starred, call sheets | Should sync |
+| The coach's work | plays, formations, routes, results, reps, teammates, games, game events, tracking, deleted, badges, league, starred, call sheets | Should sync |
 | This device | account (practice only), unfinished, my spot, practice choices, theme, look, sky, sound, version | Stays local |
 
 - **Reading.** `savedList` checks every item with its schema. Items that fail are left out, and the raw data is copied to `<key>-backup` first, so the next save can't destroy it.
@@ -371,11 +417,10 @@ Tests cover the engine (including randomly made nonsense plays, in `rough.test.t
 | Special teams | Can be drawn and watched, but not scored |
 | The quarterback's choice is predicted | It's read from the drawn defense before the play runs, not from movement during it |
 | Drills leave some plays out | Plays with extra ball handling or a quarterback's choice have no single right answer, so only Know your job uses them. Kicking plays aren't in any drill |
-| No throw without a target | When no one is picked, running a play with no defense shows no ball |
 
 ## 14. Adding a server
 
-Not built. The plan is Supabase for accounts and data and Stripe for payments, if the partners agree. The code is prepared in these ways:
+Not built. The plan is Supabase for accounts and data and Stripe for payments, when it's time. The code is prepared in these ways:
 
 - The account screens (`/sign-in`, `/account`) only use the `Backend` type in `src/account/backend.ts`. Connecting a server means writing one object of that type and assigning it to `backend`.
 - `practice.ts` is a pretend backend for development. It's left out of the production build, where `backend` is undefined and the account links are hidden.
@@ -385,12 +430,29 @@ Not built. The plan is Supabase for accounts and data and Stripe for payments, i
 - Synced and local data are already separate in `keys.ts`.
 - `disk.ts` is the one place that reads and writes.
 - `watch` already updates the app when data changes elsewhere.
-- Each saved play has `savedAt`, which allows the newest version to win.
+- Each saved play has `savedAt`, which allows the newest version to win. Results, games, game events and teammates have `changedAt`, set by `syncedList.ts`.
+- Deleting a result, game event or teammate leaves a note in the `deleted` list, so another device can't bring it back.
+- Ids are made on the device, so things can be created offline and sent later without changing.
+
+**Suggested tables for players and games**
+
+| Table | From | Points to |
+| --- | --- | --- |
+| `teams` | `Account.team` | its owner |
+| `teammates` | `Teammate` | `teams` |
+| `games` | `Game` | `teams` |
+| `results` | `Result`, without `credits` | `teams`, `games` |
+| `game_events` | `GameEvent` | `teams`, `games` |
+| `credits` | `Result.credits`, one row each | `results`, `teammates` |
+| `reps` | `RepResult` | `teams`, `teammates` |
+
+- Every table needs a `team_id`, and a rule in the database that people only reach their own team's rows. The app doesn't save a team id: the server must set it from who is signed in, never from what the browser sends.
+- Delete a teammate's reps and credits on the server when the teammate is deleted. The app leaves a note for the teammate only.
+- Names may belong to children. Get legal advice on consent and privacy rules before storing them on a server.
 
 **What has to change**
 - `disk` is synchronous. A server isn't, so the local copy should stay the one the app reads, with changes synced in the background.
-- Only plays have `savedAt`. The other records need a changed date too.
-- Deletes leave no trace now. Syncing needs a record of what was deleted.
+- Formations, routes, badges, the league, tracking, starred plays and call sheets have no changed date yet, and deleting a play, formation or route leaves no note. Moving them to `syncedList` adds both.
 - "Newest wins" can lose edits made on two devices at once. Decide whether that's acceptable.
 
 - Signing out leaves the plays on the device, so the next person to sign in there would see them. Decide what a shared tablet should do.

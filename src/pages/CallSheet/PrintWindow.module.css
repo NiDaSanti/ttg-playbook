@@ -1,0 +1,122 @@
+.dialog {
+  width: min(1240px, calc(100vw - 24px));
+  height: calc(100dvh - 24px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: var(--color-surface);
+  box-shadow: var(--raised), var(--window-shadow);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+.dialog header {
+  display: flex;
+  flex: none;
+  gap: calc(10px * var(--size));
+  align-items: center;
+  padding: calc(10px * var(--size)) calc(14px * var(--size));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dialog h2 {
+  flex: 1;
+  font-size: max(14px, 25px * var(--type));
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: calc(300px * var(--type)) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.options {
+  display: grid;
+  gap: calc(16px * var(--size));
+  align-content: start;
+  overflow-y: auto;
+  padding: calc(16px * var(--size));
+}
+
+.options p {
+  font-size: max(11px, 14px * var(--type));
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.options .warning {
+  color: var(--color-accent-text);
+}
+
+.pick,
+.who {
+  display: grid;
+  gap: 6px;
+  font-size: max(11px, 14px * var(--type));
+  color: var(--color-muted);
+}
+
+.pick > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--size));
+}
+
+.pick button {
+  flex: 1 1 auto;
+  padding: 0 calc(10px * var(--size));
+}
+
+.who select {
+  min-height: calc(46px * var(--size));
+  padding: 0 calc(10px * var(--size));
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: var(--well);
+  box-shadow: var(--pressed), 0 0 0 1px var(--rim);
+}
+
+.preview {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  overflow-y: auto;
+  padding: calc(16px * var(--size));
+  background: var(--well);
+}
+
+/* The page's own margins. */
+.page {
+  overflow: hidden;
+  box-sizing: content-box;
+  outline: 10px solid #fff;
+  outline-offset: -1px;
+  margin: 8px;
+  background: #fff;
+}
+
+/* A phone: the pages, then the choices. */
+@media (max-width: 799px) {
+  .body {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .options,
+  .preview {
+    overflow: visible;
+  }
+}

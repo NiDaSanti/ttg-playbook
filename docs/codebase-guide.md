@@ -13,7 +13,7 @@ A coach draws a football play, watches it run in 2D or 3D, and sees right away w
 | Create | Draws a play and tests it | `/plays/new` |
 | Playbook | Browses every play and watches one | `/plays` |
 | Practice | Does drills for each side of the ball: know your job, and reading the other team | `/train` |
-| Game Day | Says what to call next and logs what happened: drag the ball on the field, call a play, then put the ball where it ended. Also builds and prints a call sheet | `/game-day` |
+| Game Day | Runs a whole game: the score, quarters and timeouts, what to call next, what happened, kicks and penalties, and a recap of what's working. Also builds and prints a call sheet, and keeps player stats at `/stats` | `/game-day` |
 
 There's also a dashboard (`/`), Settings, and **Step In** (`/step`), the page a player sees when a coach sends them a play.
 
@@ -104,7 +104,7 @@ The buttons for the steps are in `StepRail.tsx`. On a tablet on its side they ru
 
 1. It pairs each defender with who they cover, and each blocker with who they block.
 2. It moves everyone in steps of 0.05 seconds. The offense runs its paths, and the defense reacts.
-3. On a pass, it looks for a throw to someone with enough room. On a run, it plays until the runner is tackled or finishes the path.
+3. On a pass, it looks for a throw to someone with enough room. If nobody is open, the ball goes to whoever has the most room and gets knocked down, unless the rush gets there first. Longer throws and throws with a rusher close need more room, and the quarterback waits for the route to develop. A defender who gets in front picks it off. On a run, it plays until the runner is tackled or finishes the path.
 4. It returns everyone's movement, the ball's path, and a result like "open, 12 yards deep."
 
 There's no luck in it. The same two plays always give the same result.
@@ -133,9 +133,14 @@ There's no luck in it. The same two plays always give the same result.
 | Questions about a player's job, in Practice and Step In | `quiz.ts` |
 | Drills, and which play comes next | `drill.ts` |
 | Practice progress, and what to work on | `repStats.ts` |
+| One player's report: skills, mistakes and what to do next | `report.ts` |
 | The call sheet: its parts, numbers and filling it | `callSheet.ts` |
 | Game Day suggestions | `results.ts` |
+| A game's score, drives and recap | `gameLog.ts` |
+| How each kind of football scores and splits up a game | `gameRules.ts` |
+| Player stats from games, and how each kind of football counts them | `playerStats.ts` |
 | Where the ball is, and what follows a play | `drive.ts` |
+| What a wristband says for each player | `wristband.ts` |
 | Kinds of football: flag, 8-player, pro and so on | `league.ts` |
 
 ## How plays are drawn

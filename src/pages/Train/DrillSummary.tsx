@@ -9,9 +9,9 @@ import styles from './DrillSummary.module.css'
 
 export type Answered = { rep: Rep; verdict: Verdict; result: RepResult }
 
-type DrillSummaryProps = { title: string; answers: Answered[]; back: string; onAgain: () => void }
+type DrillSummaryProps = { title: string; player?: string; answers: Answered[]; back: string; onAgain: () => void }
 
-export function DrillSummary({ title, answers, back, onAgain }: DrillSummaryProps) {
+export function DrillSummary({ title, player, answers, back, onAgain }: DrillSummaryProps) {
   const { tries, right, seconds } = tallyReps(answers.map(({ result }) => result))
   return (
     <>
@@ -22,7 +22,7 @@ export function DrillSummary({ title, answers, back, onAgain }: DrillSummaryProp
           </Link>
         }
         title={title}
-        subtitle="Set complete"
+        subtitle={player ? `Set complete for ${player}` : 'Set complete'}
       />
       <main className={styles.page}>
         <section className={`night ${styles.board}`} aria-label="Your score">
@@ -43,9 +43,14 @@ export function DrillSummary({ title, answers, back, onAgain }: DrillSummaryProp
             </p>
           )}
         </section>
-        <button type="button" className={`${ui.button} ${ui.primary}`} onClick={onAgain}>
-          Go again
-        </button>
+        <div className={styles.buttons}>
+          <button type="button" className={`${ui.button} ${ui.primary}`} onClick={onAgain}>
+            Go again
+          </button>
+          <Link className={ui.button} to="/train/report">
+            {player ? `${player}’s report` : 'Your report'}
+          </Link>
+        </div>
         {right < tries && <p className={styles.next}>What you missed will come up again until you get it right twice in a row.</p>}
         <ol className={styles.reps}>
           {answers.map(({ rep: { offense, defense, viewer, question }, verdict, result }) => (

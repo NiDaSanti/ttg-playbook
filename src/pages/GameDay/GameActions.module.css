@@ -1,0 +1,224 @@
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(8px * var(--size));
+}
+
+.actions button {
+  min-height: calc(50px * var(--size));
+  padding: 0 6px;
+}
+
+/* On 4th down, this is the decision. */
+.fourth button:nth-last-child(n + 3) {
+  box-shadow: var(--raised), 0 0 0 2px #ffd23f;
+}
+
+/* What just happened */
+.last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--size));
+  align-items: center;
+  padding: calc(6px * var(--size)) calc(6px * var(--size)) calc(6px * var(--size)) calc(14px * var(--size));
+  border-radius: var(--radius);
+  font-size: max(12px, 14px * var(--type));
+  background: var(--color-surface);
+}
+
+.last > span {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.last div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--size));
+  align-items: center;
+}
+
+.last .asks {
+  box-shadow: inset 3px 0 #ffd23f;
+}
+
+.ask {
+  padding: 0 4px 0 10px;
+  font-weight: 700;
+}
+
+.wrong {
+  flex: 1 0 100%;
+}
+
+/* The recap */
+.recap {
+  display: grid;
+  gap: calc(16px * var(--size));
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--size));
+  align-items: center;
+}
+
+.top h2 {
+  flex: 1;
+  font-size: max(18px, 30px * var(--type));
+}
+
+.sides {
+  display: grid;
+  gap: calc(16px * var(--size));
+}
+
+.card {
+  min-width: 0;
+  padding: calc(16px * var(--size));
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
+}
+
+.card h3 {
+  margin: 0 0 calc(10px * var(--size));
+  font: 800 max(14px, 21px * var(--type)) / 1.1 var(--font-heading);
+  text-transform: uppercase;
+}
+
+.card h4 {
+  margin: calc(14px * var(--size)) 0 2px;
+  font-size: max(11px, 13px * var(--type));
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.card > p {
+  color: var(--color-muted);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(88px * var(--type)), 1fr));
+  gap: calc(8px * var(--size));
+  margin: 0;
+}
+
+.tiles div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: calc(8px * var(--size)) calc(10px * var(--size));
+  border-radius: var(--radius);
+  background: var(--well);
+  box-shadow: var(--pressed);
+}
+
+.tiles dt {
+  font-size: max(11px, 12px * var(--type));
+  line-height: 1.25;
+  color: var(--color-muted);
+}
+
+.tiles dd {
+  margin: 0;
+  font: 800 max(17px, 27px * var(--type)) / 1.1 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.card ul,
+.card ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  display: flex;
+  gap: calc(10px * var(--size));
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding: calc(7px * var(--size)) 0;
+  border-top: 1px solid var(--color-border);
+  font-size: max(12px, 15px * var(--type));
+}
+
+.card li > span:first-child {
+  min-width: 0;
+}
+
+.card li > span + span {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.card li .worked {
+  color: var(--color-good);
+}
+
+.drive {
+  border-top: 1px solid var(--color-border);
+}
+
+.drive summary {
+  display: flex;
+  gap: calc(10px * var(--size));
+  align-items: center;
+  min-height: calc(46px * var(--size));
+  cursor: pointer;
+}
+
+.drive summary::-webkit-details-marker {
+  display: none;
+}
+
+.drive summary svg {
+  flex: none;
+  transition: rotate 150ms;
+}
+
+.drive[open] summary svg {
+  rotate: 90deg;
+}
+
+.drive summary b {
+  flex: none;
+  min-width: 3.4em;
+}
+
+.drive summary span {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-muted);
+}
+
+.drive summary strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.drive ol {
+  margin-left: calc(26px * var(--size));
+}
+
+.drive small {
+  display: block;
+  font-size: max(11px, 13px * var(--type));
+  color: var(--color-muted);
+}
+
+@media (min-width: 820px) {
+  .sides {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-height: 501px) {
+  :global([data-look='future']) .card {
+    border-radius: 18px;
+  }
+}

@@ -1,6 +1,5 @@
 import { ArrowLeft, Pencil, Printer, Scale, Wand2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { SideTabs } from '../../components/SideTabs/SideTabs'
@@ -22,7 +21,9 @@ import { Answers } from './Answers'
 import styles from './CallSheet.module.css'
 import { PickPlays } from './PickPlays'
 import { SheetPart } from './SheetPart'
-import { SheetPrint, type Paper } from './SheetPrint'
+import { PrintWindow } from './PrintWindow'
+import { SheetPrint } from './SheetPrint'
+import type { Half, Paper } from './paper'
 
 // The coach's plan for the game: what to call in each situation, by number.
 export function CallSheet() {
@@ -37,7 +38,8 @@ export function CallSheet() {
   const [isEditing, setIsEditing] = useState(false)
   const [picking, setPicking] = useState<SheetSection>()
   const [failed, setFailed] = useState(false)
-  const [paper, setPaper] = useState<Paper>('sheet')
+  // What the print window is showing. Closed, the browser's own print button gives the sheet.
+  const [printing, setPrinting] = useState<Paper>()
 
   const plays = useMemo(() => playsFor(playersPerSide, drafts.map(draftToPlay), format), [drafts, playersPerSide, format])
   const id = sheetIdOf(league)
@@ -68,16 +70,10 @@ export function CallSheet() {
   const fill = () => change(fillCalls(calls, { plays, side, starred, own: drafts.map((draft) => draft.id), results, firstDown }))
   const hasGaps = sections.some(({ section }) => (calls.sections[section] ?? []).length === 0)
 
-  // Back to the coach's sheet after the wristbands, for the browser's own print button.
-  useEffect(() => {
-    const reset = () => setPaper('sheet')
-    window.addEventListener('afterprint', reset)
-    return () => window.removeEventListener('afterprint', reset)
-  }, [])
-  function print(next: Paper) {
-    flushSync(() => setPaper(next))
-    window.print()
-  }
+  // This side first, then the other one if it has a sheet too.
+  const halves: Half[] = [side, side === 'offense' ? ('defense' as const) : ('offense' as const)]
+    .filter((one) => hasCalls(sheet, one))
+    .map((one) => ({ side: one, calls: withoutMissing(sheet[one], plays), sections: sectionsFor(one, firstDown) }))
 
   const tabs = (
     <SideTabs
@@ -175,10 +171,10 @@ export function CallSheet() {
                     </>
                   ) : (
                     <>
-                      <button type="button" className={ui.button} onClick={() => print('sheet')}>
+                      <button type="button" className={ui.button} onClick={() => setPrinting('sheet')}>
                         <Printer size={17} aria-hidden /> Print sheet
                       </button>
-                      <button type="button" className={ui.button} onClick={() => print('wrist')}>
+                      <button type="button" className={ui.button} onClick={() => setPrinting('wrist')}>
                         <Printer size={17} aria-hidden /> Print wristbands
                       </button>
                       {canCompare && (
@@ -228,7 +224,8 @@ export function CallSheet() {
           onClose={() => setPicking(undefined)}
         />
       )}
-      {isFilled && !isAnswers && <SheetPrint paper={paper} name={sheet.name} side={side} calls={calls} sections={sections} plays={plays} />}
+      {isFilled && !isAnswers && !printing && <SheetPrint paper="sheet" name={sheet.name} halves={halves} plays={plays} />}
+      {printing && <PrintWindow paper={printing} name={sheet.name} halves={halves} plays={plays} onPaper={setPrinting} onClose={() => setPrinting(undefined)} />}
     </>
   )
 }

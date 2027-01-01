@@ -46,11 +46,44 @@ export const switchSides = ({ side, now }: Moment, field: GameField): Moment => 
 // What the next snap looks like. After a score the other team starts over, and after a turnover or
 // a stop on 4th down they take it where it is.
 export function afterPlay({ side, now }: Moment, { yards, ending }: Pick<Result, 'yards' | 'ending'>, field: GameField): Moment {
-  if (ending === 'touchdown') return { side: otherSide(side), now: kickoff(field) }
+  // After a safety they kick it away too.
+  if (ending === 'touchdown' || ending === 'safety') return { side: otherSide(side), now: kickoff(field) }
   const ball = placeAt(field, now.spot + yards, 1, field.firstDown)
   if (ending === 'turnover' || (now.down === 4 && yards < now.distance)) return switchSides({ side, now: ball }, field)
   const { down, distance } = nextDown(now, { yards, ending }, field.firstDown)
   return { side, now: placeAt(field, ball.spot, down, distance) }
+}
+
+// Where a team starts when a kick goes into the end zone.
+const touchback = ({ length, start }: GameField) => (length >= 80 ? 20 : start)
+
+// `end` is where the other team got it, from the kicking team's side. In the end zone, it comes out.
+export function afterPunt({ side }: Moment, end: number, field: GameField): Moment {
+  const spot = end >= field.length ? touchback(field) : field.length - end
+  return { side: otherSide(side), now: placeAt(field, spot, 1, field.firstDown) }
+}
+
+// The other team starts over, after a score or when the ball is given up.
+export const startOver = ({ side }: Moment, field: GameField): Moment => ({ side: otherSide(side), now: kickoff(field) })
+
+// A miss from close doesn't pin them at their own goal. `back` is how far behind the line it was
+// kicked from, where that counts.
+export function afterMiss({ side, now }: Moment, back: number, field: GameField): Moment {
+  return { side: otherSide(side), now: placeAt(field, Math.max(touchback(field), field.length - now.spot + back), 1, field.firstDown) }
+}
+
+// The snap to the goal posts: the end zone, and the holder behind the line.
+export const kickLength = ({ spot }: Placed, { length }: GameField): number => length - spot + 17
+
+export type Penalty = { onOffense: boolean; yards: number; firstDown: boolean; losesDown: boolean }
+
+// Marked from where the play started. It never moves more than half the way to the goal line.
+export function afterPenalty({ side, now }: Moment, { onOffense, yards, firstDown, losesDown }: Penalty, field: GameField): Moment & { moved: number } {
+  const moved = Math.min(yards, Math.floor((onOffense ? now.spot : field.length - now.spot) / 2))
+  const placed = moveBall(now, now.spot + (onOffense ? -moved : moved), field)
+  if (!onOffense) return { side, moved, now: firstDown ? placeAt(field, placed.spot, 1, field.firstDown) : placed }
+  if (!losesDown) return { side, moved, now: placed }
+  return now.down === 4 ? { ...switchSides({ side, now: placed }, field), moved } : { side, moved, now: { ...placed, down: now.down + 1 } }
 }
 
 // "Our 25", from our side of things.

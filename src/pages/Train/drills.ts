@@ -1,5 +1,4 @@
 import type { Practice } from '../../store/practice'
-import type { Side } from '../../types/play'
 import type { DrillKind } from '../../types/rep'
 
 export const DRILLS: Record<DrillKind, { title: string; who: string; badge: string; about: string; prompt: string }> = {
@@ -52,12 +51,6 @@ export const DRILLS: Record<DrillKind, { title: string; who: string; badge: stri
     about: 'Watch one receiver and name the route as soon as you see the break.',
     prompt: 'Watch the receiver. What’s the route?',
   },
-}
-
-// A little of everything one side does.
-export const MIXES: Record<Side, { title: string; about: string }> = {
-  offense: { title: 'Offense, mixed', about: 'Your jobs, open receivers, coverages and blitzes, all in one set.' },
-  defense: { title: 'Defense, mixed', about: 'Your jobs, runs, passes and routes, all in one set.' },
 }
 
 export const POSITIONS: { who: Practice['who']; name: string }[] = [

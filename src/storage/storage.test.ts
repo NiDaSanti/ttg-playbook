@@ -16,7 +16,7 @@ test('things are still saved under the names people already have', () => {
   expect(KEYS).toMatchObject({
     plays: 'ttg-my-plays', formations: 'ttg-my-formations', routes: 'ttg-my-routes', results: 'ttg-results', reps: 'ttg-reps',
     badges: 'ttg-badges', league: 'ttg-league', starred: 'ttg-starred', unfinished: 'ttg-unfinished', mySpot: 'ttg-my-spot', theme: 'ttg-theme',
-    sheets: 'ttg-sheets', practice: 'ttg-practice', game: 'ttg-game', account: 'ttg-account', look: 'ttg-look', sky: 'ttg-sky', sound: 'ttg-sound',
+    sheets: 'ttg-sheets', teammates: 'ttg-teammates', games: 'ttg-games', gameEvents: 'ttg-game-events', tracking: 'ttg-tracking', deleted: 'ttg-deleted', practice: 'ttg-practice', game: 'ttg-game', print: 'ttg-print', account: 'ttg-account', look: 'ttg-look', sky: 'ttg-sky', sound: 'ttg-sound',
   })
   expect(new Set(Object.values(KEYS)).size).toBe(Object.keys(KEYS).length)
 })

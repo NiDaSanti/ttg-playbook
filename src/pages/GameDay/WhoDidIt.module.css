@@ -1,0 +1,84 @@
+.who {
+  display: grid;
+  gap: calc(10px * var(--size));
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--size));
+  align-items: end;
+}
+
+.how {
+  display: flex;
+  gap: calc(6px * var(--size));
+}
+
+.names > p,
+.thrower {
+  font-size: max(11px, 14px * var(--type));
+  color: var(--color-muted);
+}
+
+.thrower {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 130px;
+}
+
+.thrower select {
+  width: 100%;
+  min-height: calc(46px * var(--size));
+  padding: 0 calc(10px * var(--size));
+  border: 0;
+  border-radius: var(--radius);
+  font-size: max(13px, 15px * var(--type));
+  color: var(--color-text);
+  background: var(--well);
+  box-shadow: var(--pressed), 0 0 0 1px var(--rim);
+}
+
+.thrower option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.names > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--size));
+  margin-top: calc(6px * var(--size));
+}
+
+.who button,
+.names button {
+  min-width: calc(52px * var(--size));
+  max-width: 100%;
+  min-height: calc(46px * var(--size));
+  padding: 0 calc(12px * var(--size));
+  border: 0;
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: max(13px, 16px * var(--type));
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--face);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+}
+
+.who button[aria-pressed='true'],
+.names button[aria-pressed='true'] {
+  color: var(--color-on-selected);
+  background: var(--color-selected);
+  box-shadow: var(--pressed), var(--halo);
+}
+
+.names .more {
+  font-weight: 400;
+  color: var(--color-muted);
+}

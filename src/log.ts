@@ -35,6 +35,8 @@ export const MESSAGES = {
   pageFailed: [26, 'App', 'A page didn’t open', 'error'],
   signedIn: [27, 'App', 'Signed in'],
   signedOut: [28, 'App', 'Signed out'],
+  playerMoving: [29, 'Creator', 'Moving a player'],
+  playerMoved: [30, 'Creator', 'Moved a player'],
 } as const satisfies Record<string, readonly [number, Area, string, Level?]>
 
 const COLORS: Record<Area, string> = {

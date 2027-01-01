@@ -17,13 +17,35 @@ const NUMBERS_FROM_SIDELINE = 8
 const TURF = 14
 
 const yards = Array.from({ length: BACK + FRONT - 1 }, (_, i) => i + 1 - BACK)
-const lines = yards.filter((yard) => yard % 5 === 0)
-const ticks = yards.filter((yard) => yard % 5 !== 0)
-const numbers = lines
-  .map((yard) => ({ yard, number: 50 - Math.abs(50 - (BALL_ON + yard)) }))
-  .filter(({ number }) => number >= 10 && number % 10 === 0)
+const END_ZONE = 10
 const top = toSvg({ x: 0, y: FRONT }).y
 const height = FRONT + BACK
+
+// Where the ball really is. Then the field has its goal lines and end zones, and ends there.
+type Place = {
+  // Yards from the goal line behind the offense, and from one goal line to the other.
+  spot: number
+  length: number
+  // Whether the offense is us, for the names in the end zones.
+  isOurs: boolean
+}
+
+// The paint, in yards from the ball.
+function paintAt(place?: Place) {
+  const spot = place?.spot ?? BALL_ON
+  const length = place?.length ?? 100
+  const inPlay = place ? yards.filter((yard) => yard + spot > 0 && yard + spot < length) : yards
+  const lines = inPlay.filter((yard) => (yard + spot) % 5 === 0)
+  return {
+    lines,
+    ticks: inPlay.filter((yard) => (yard + spot) % 5 !== 0),
+    bands: lines.filter((yard) => (yard + spot) % 10 === 0),
+    numbers: lines
+      .map((yard) => ({ yard, number: Math.min(spot + yard, length - spot - yard) }))
+      .filter(({ number }) => number >= 10 && number % 10 === 0),
+  }
+}
+const PRACTICE = paintAt()
 
 type FieldProps = ComponentProps<'svg'> & {
   // The area that must be visible. The field fills its container around it.
@@ -34,11 +56,36 @@ type FieldProps = ComponentProps<'svg'> & {
   firstDown?: number
   // Yards from the sideline to the hash marks. Left out, they're the team's own.
   hashes?: number
+  // Where the ball is in a game. Left out, it's somewhere in the middle, like on a whiteboard.
+  place?: Place
   // Leaves out the small marks and sidelines, for small drawings.
   simple?: boolean
   // Whatever moves. It gets a layer of its own, so the browser doesn't paint the whole field again
   // for every frame.
   over?: ReactNode
+}
+
+// Both goal lines, the paint behind them, and nothing past that.
+function EndZones({ place: { spot, length, isOurs }, width }: { place: Place; width: number }) {
+  const at = (yard: number) => toSvg({ x: 0, y: yard }).y
+  return [
+    { goal: length - spot, isAhead: true },
+    { goal: -spot, isAhead: false },
+  ].map(({ goal, isAhead }) => {
+    const isUs = isOurs !== isAhead
+    // The line farther up the drawing comes first.
+    const from = at(isAhead ? goal + END_ZONE : goal)
+    return (
+      <g key={String(isAhead)}>
+        <rect className={isUs ? styles.us : styles.them} x={0} y={from} width={width} height={END_ZONE} />
+        <text className={styles.endName} x={width / 2} y={from + END_ZONE / 2} aria-hidden="true">
+          {isUs ? 'Us' : 'Them'}
+        </text>
+        <rect className={styles.past} x={-APRON} y={isAhead ? from - APRON : from + END_ZONE} width={width + APRON * 2} height={APRON} />
+        <path className={styles.goalLine} d={`M0 ${at(goal)}h${width}`} />
+      </g>
+    )
+  })
 }
 
 // Children are the players and routes, drawn on top of the field.
@@ -49,6 +96,7 @@ export function Field({
   simple = false,
   firstDown: ownFirstDown,
   hashes: ownHashes,
+  place,
   view,
   over,
   ...props
@@ -64,6 +112,7 @@ export function Field({
     ...(isFull ? [hash, fieldWidth - hash].map((x) => x - TICK / 2) : []),
     fieldWidth - 0.5 - TICK,
   ]
+  const { lines, ticks, bands, numbers } = place ? paintAt(place) : PRACTICE
   const lightId = useId()
   const turfId = useId()
   // Small drawings run edge to edge instead of showing out of bounds.
@@ -102,18 +151,10 @@ export function Field({
           <rect key={x} className={styles.outside} x={x} y={top} width={APRON} height={height} />
         ))}
       {/* Every other 5 yards is shaded, like a mowed field. */}
-      {lines
-        .filter((yard) => yard % 10 === 0)
-        .map((yard) => (
-          <rect
-            key={yard}
-            className={styles.band}
-            x={left}
-            y={toSvg({ x: 0, y: yard }).y}
-            width={width}
-            height={5}
-          />
-        ))}
+      {bands.map((yard) => (
+        <rect key={yard} className={styles.band} x={left} y={toSvg({ x: 0, y: yard }).y} width={width} height={5} />
+      ))}
+      {place && <EndZones place={place} width={fieldWidth} />}
       {!simple && (
         <>
           {/* Stadium light, brightest around the ball. */}
@@ -128,7 +169,7 @@ export function Field({
             <stop className={styles.light} offset="0.45" stopOpacity="0.06" />
             <stop className={styles.dusk} offset="1" stopOpacity="0.42" />
           </radialGradient>
-          {isFull && numbers.map(({ yard, number }) =>
+          {(isFull || place) && numbers.map(({ yard, number }) =>
             // Each number faces its own sideline.
             [NUMBERS_FROM_SIDELINE, fieldWidth - NUMBERS_FROM_SIDELINE].map((x, i) => (
               <text

@@ -91,3 +91,38 @@
   stroke-width: 1.8;
   opacity: 0.88;
 }
+
+/* The end zones, in the same colors as the field on Game Day. */
+.us,
+.them {
+  fill: #a84300;
+  opacity: 0.72;
+}
+
+.them {
+  fill: #1f5590;
+}
+
+.endName {
+  fill: #fff;
+  font-family: var(--font-heading);
+  font-size: 5.5px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  text-transform: uppercase;
+  opacity: 0.8;
+  user-select: none;
+}
+
+.past {
+  fill: #02060a;
+  opacity: 0.6;
+}
+
+.goalLine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.5;
+}

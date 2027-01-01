@@ -38,13 +38,15 @@ type DrillProps = {
   total: number
   // Another one, going by what was already asked.
   next: (done: Rep[]) => Rep
+  // Whose rep it is, when a player was picked.
+  playerId?: string
   onFinish: (answers: Answered[]) => void
   onClose: () => void
 }
 
 // Look, snap, decide. A question about your own job comes before the snap, and the play is the
 // answer. `flight` is while a throw is in the air, before we say if it was right.
-export function Drill({ first, total, next, onFinish, onClose }: DrillProps) {
+export function Drill({ first, total, next, playerId, onFinish, onClose }: DrillProps) {
   const [rep, setRep] = useState(first)
   const [phase, setPhase] = useState<'ready' | 'live' | 'flight' | 'done'>('ready')
   const [answers, setAnswers] = useState<Answered[]>([])
@@ -93,7 +95,7 @@ export function Drill({ first, total, next, onFinish, onClose }: DrillProps) {
     [play],
   )
 
-  function settle(verdict: Verdict, seconds?: number) {
+  function settle(verdict: Verdict, seconds?: number, said?: string) {
     const result = {
       id: newId('rep'),
       kind,
@@ -104,6 +106,13 @@ export function Drill({ first, total, next, onFinish, onClose }: DrillProps) {
       group: question && viewer.group,
       isRight: verdict.isRight,
       seconds,
+      playerId,
+      question: question?.text,
+      // In the throwing drill these are ids, which say nothing later.
+      said: rehearsal ? undefined : said,
+      answer: rep.answer,
+      choices: (question?.choices ?? rep.choices ?? CHOICES[kind])?.length,
+      isSlow: isSlow || undefined,
       at: new Date().toISOString(),
     }
     log('repAnswered', { drill: kind, play: offense.name, against: defense.name, isRight: verdict.isRight, seconds })
@@ -116,7 +125,7 @@ export function Drill({ first, total, next, onFinish, onClose }: DrillProps) {
     if (question) {
       if (phase !== 'ready') return
       setAnswer(value)
-      settle(judgeChoice(rep, value, 0))
+      settle(judgeChoice(rep, value, 0), undefined, value)
       return runAgain()
     }
     if (phase !== 'live') return
@@ -127,7 +136,7 @@ export function Drill({ first, total, next, onFinish, onClose }: DrillProps) {
     if (!verdict) return
     setAnswer(value)
     setPass(verdict.pass ?? pass)
-    settle(verdict, now)
+    settle(verdict, now, value)
   }
 
   function snap() {

@@ -5,6 +5,7 @@ import { Field } from '../../components/Field/Field'
 import { PlayerMarker } from '../../components/PlayerMarker/PlayerMarker'
 import { PlayerPaths } from '../../components/PlayerPaths/PlayerPaths'
 import { standardView } from '../../engine/coords'
+import type { GameField, Placed } from '../../engine/drive'
 import { playersToWatch } from '../../engine/facts'
 import { withLineWork } from '../../engine/line'
 import { isRun, matchUp } from '../../engine/matchup'
@@ -15,7 +16,8 @@ import styles from './GameDay.module.css'
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 // The call, big enough to show a player. It runs once when it comes up, and again with a tap.
-export function RunningPlay({ play, opponent }: { play: Play; opponent?: Play }) {
+// `now` puts it on the same part of the field as the ball above.
+export function RunningPlay({ play, opponent, field, now }: { play: Play; opponent?: Play; field: GameField; now: Placed }) {
   const matchup = useMemo(() => opponent && matchUp(play, opponent), [play, opponent])
   const shown = useMemo(() => matchup?.play ?? withLineWork(play, isRun(play)), [matchup, play])
   const watched = useMemo(() => playersToWatch(play), [play])
@@ -33,6 +35,8 @@ export function RunningPlay({ play, opponent }: { play: Play; opponent?: Play })
       <Field
         view={view}
         fieldWidth={play.fieldWidth}
+        firstDown={now.distance}
+        place={{ spot: now.spot, length: field.length, isOurs: play.category === 'offense' }}
         over={
           <>
             {shown.players.map((player) => (

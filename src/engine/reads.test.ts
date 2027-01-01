@@ -7,7 +7,7 @@ import { playSchema } from '../types/play'
 import { conceptsFor, runConcept } from './concepts'
 import { draftToPlay, newDraft, playToDraft } from './draft'
 import { explain } from './explain'
-import { describeOutcome, FAST_RUSH, matchUp, rehearse, runAlone } from './matchup'
+import { describeOutcome, FAST_RUSH, isRun, matchUp, offenseWins, rehearse, runAlone } from './matchup'
 import { canGetPass, isQuick, passOrder, pickHot, pickTarget, quickest, setOrder, targetOf } from './reads'
 
 const eleven = { teamSize: 11, fieldWidth: 53.3 }
@@ -158,14 +158,80 @@ test('a pass meant for the back is a pass, even when nobody else runs a route', 
   expect(runAlone(playOf(pickTarget(alone, back.id)))?.pass?.receiver.id).toBe(back.id)
 })
 
-test('the ball flies with nobody on defense, but only when someone is picked', () => {
+test('the ball flies with nobody on defense, to the one picked or else the first look', () => {
   for (const { id } of receivers) {
     const run = runAlone(playOf(pickTarget(called, id)))
     expect(run?.pass?.receiver.id).toBe(id)
     expect(run?.pass?.isMissed).toBeUndefined()
     expect(run?.ball).toBeDefined()
   }
-  expect(runAlone(playOf(called))).toBeUndefined()
+  for (const { id } of receivers) {
+    const order = [id, ...receivers.filter((other) => other.id !== id).map((other) => other.id)]
+    expect(runAlone(playOf(setOrder(called, order)))?.pass?.receiver.id).toBe(id)
+  }
+  expect(runAlone(playOf(called))?.pass).toBeDefined()
+  // A run has nobody to throw to.
+  expect(runAlone(plays.find(({ id }) => id === 'power')!)).toBeUndefined()
+})
+
+test('a pass play always shows a throw that lands, unless the rush gets there first', () => {
+  const passes = [...plays, ...startersFor(11)].filter((play) => play.category === 'offense' && !isRun(play))
+  let knockedDown = 0
+  for (const play of passes) {
+    for (const defense of [...defenses, ...looksFor('defense', eleven)]) {
+      const { pass, ball, outcome } = matchUp(play, defense)
+      const name = `${play.name} against ${defense.name}`
+      if (outcome?.type === 'sack' || outcome?.type === 'stopped') continue
+      expect(pass, name).toBeDefined()
+      expect(ball!.path.at(-1)!.time, name).toBeGreaterThanOrEqual(pass!.arrives)
+      expect(outcome?.type, name).toBe(pass!.isMissed ? 'covered' : 'open')
+      if (outcome?.type === 'covered' && outcome.tried) {
+        knockedDown++
+        expect(describeOutcome(outcome, 'A', 'B')).toBe(`Nobody gets open. The ball goes to ${outcome.tried.label}, ${outcome.taker ? `but ${outcome.taker.label} gets in front and picks it off` : 'and a defender knocks it down'}.`)
+      }
+    }
+  }
+  expect(knockedDown).toBeGreaterThan(0)
+})
+
+test('no throw leaves before the receiver has made his cut, unless it’s the hot route', () => {
+  const corner = plays.find(({ id }) => id === 'pistol-smash')!
+  for (const defense of defenses) {
+    const { pass } = matchUp(corner, defense)
+    if (!pass || pass.isHot || pass.receiver.label !== 'H') continue
+    expect(pass.arrives, defense.name).toBeGreaterThanOrEqual(pass.receiver.path[0].time)
+  }
+})
+
+test('the results look like football: about the right sacks and interceptions, and no sure things', () => {
+  const passes = [...plays, ...startersFor(11)].filter((play) => play.category === 'offense' && !isRun(play))
+  const runs = passes.flatMap((play) => [...defenses, ...looksFor('defense', eleven)].map((defense) => matchUp(play, defense))).filter(({ outcome }) => outcome && outcome.type !== 'stopped')
+  const share = (test: (run: (typeof runs)[number]) => boolean) => runs.filter(test).length / runs.length
+  const works = share(({ outcome }) => offenseWins(outcome!))
+  expect(works).toBeGreaterThan(0.45)
+  expect(works).toBeLessThan(0.7)
+  const sacks = share(({ outcome }) => outcome!.type === 'sack')
+  expect(sacks).toBeGreaterThan(0.03)
+  expect(sacks).toBeLessThan(0.1)
+  const picks = runs.filter(({ pass }) => pass?.taker)
+  expect(picks.length).toBeGreaterThan(0)
+  expect(picks.length / runs.length).toBeLessThan(0.03)
+  for (const { play, pass, ball, outcome } of picks) {
+    // The ball ends up with a defender who's really in the play.
+    const taker = play.players.find(({ id }) => id === pass!.taker!.id)!
+    expect(taker.side).toBe('defense')
+    const [end, spot] = [ball!.path.at(-1)!, taker.path.at(-1)!]
+    expect(Math.hypot(end.x - spot.x, end.y - spot.y)).toBeLessThan(1.5)
+    expect(describeOutcome(outcome!, 'A', 'B')).toContain('picks it off')
+  }
+})
+
+test('someone who finished the route and is standing there open still gets the ball', () => {
+  // Everyone stops after 5 yards, long before the quarterback is done with his drop.
+  const short = called.map((player) => (receivers.some(({ id }) => id === player.id) ? { ...player, points: [{ x: player.start.x, y: player.start.y + 5 }] } : { ...player, points: [] }))
+  const run = runAlone(playOf(short))
+  expect(run?.pass?.isMissed).toBeUndefined()
+  expect(run!.ball!.path.at(-1)!.time).toBeGreaterThanOrEqual(run!.pass!.arrives)
 })
 
 test('the words tell the quarterback who it goes to', () => {

@@ -3,7 +3,7 @@ import { fileFor } from './pages'
 
 const files = Object.keys(import.meta.glob('./**/*.tsx')).map((file) => file.replace('./', 'src/pages/'))
 
-test.each(['/', '/plays', '/plays/new', '/plays/slant', '/plays/slant/edit', '/train', '/train/open', '/step', '/game-day', '/call-sheet', '/settings', '/sign-in', '/account', '/nope'])(
+test.each(['/', '/plays', '/plays/new', '/plays/slant', '/plays/slant/edit', '/train', '/train/open', '/train/report', '/step', '/game-day', '/call-sheet', '/stats', '/settings', '/sign-in', '/account', '/nope'])(
   'the Developer look names a real file for %s',
   (address) => expect(files).toContain(fileFor(address)),
 )

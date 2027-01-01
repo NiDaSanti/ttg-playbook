@@ -1,8 +1,8 @@
 import { create } from 'zustand'
 import { resultSchema, type Result } from '../types/result'
-import { savedList } from '../storage/savedList'
+import { syncedList } from '../storage/syncedList'
 
-const saved = savedList('results', resultSchema)
+const saved = syncedList('results', resultSchema)
 
 type Results = {
   // Oldest first.
@@ -13,16 +13,15 @@ type Results = {
 }
 
 export const useResults = create<Results>()((set) => {
-  function change(update: (results: Result[]) => Result[]): boolean {
-    const results = saved.change(update)
+  function keep(results?: Result[]): boolean {
     if (results) set({ results })
     return results !== undefined
   }
 
   return {
     results: saved.read(),
-    add: (result) => change((results) => [...results, result]),
-    remove: (id) => change((results) => results.filter((result) => result.id !== id)),
+    add: (result) => keep(saved.put(result)),
+    remove: (id) => keep(saved.remove(id)),
   }
 })
 

@@ -206,6 +206,7 @@ export function verdictOf(outcome: Outcome): { winner: Side; title: string } {
     outcome.type === 'sack' ? 'Sacked!'
     : outcome.type === 'open' ? (outcome.yards >= 15 ? 'Big play!' : outcome.space > 5 ? 'Wide open!' : 'Open!')
     : outcome.type === 'run' ? (!outcome.tackled || outcome.yards >= 10 ? 'Breakaway!' : outcome.yards >= 4 ? 'Good run' : 'Stuffed!')
+    : outcome.type === 'covered' && outcome.taker ? 'Picked off!'
     : 'Lockdown!'
   return { winner, title }
 }

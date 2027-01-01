@@ -97,8 +97,11 @@ test('every one-tap route is called by its own name', () => {
 describe('reads', () => {
   test('are followed in order when they’re open', () => {
     const receivers = passPlay.players.filter(({ group }) => group === 'WR')
-    const first = receivers.map(({ id }) => matchUp({ ...passPlay, reads: [id] }, defensePlay).pass?.receiver.id)
-    expect(new Set(first).size).toBeGreaterThan(1)
+    // Three deep and a heavy front leave all of them some room.
+    const soft = formationsFor('defense', { teamSize: 11 }).find(({ name }) => name === '5-2 Cover 3')!
+    const against = draftToPlay({ ...newDraft('defense', undefined, 'defense'), players: lineUpIn([], soft) })
+    const first = receivers.map(({ id }) => matchUp({ ...passPlay, reads: [id] }, against).pass?.receiver.id)
+    expect(first).toEqual(receivers.map(({ id }) => id))
   })
 
   test('two players never share one', () => {

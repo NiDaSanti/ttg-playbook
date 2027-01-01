@@ -4,33 +4,32 @@ import { PageHeader } from '../../components/PageHeader/PageHeader'
 import { SideTabs } from '../../components/SideTabs/SideTabs'
 import ui from '../../components/ui/ui.module.css'
 import { DRILLS_ON, isGroupOf, sideOfDrill } from '../../engine/drill'
-import { habitOf, lately, tallyReps, toughest } from '../../engine/repStats'
-import { useReps } from '../../store/reps'
+import { habitOf, lately, tallyReps } from '../../engine/repStats'
+import { nextUp, skillsOf } from '../../engine/report'
 import type { RepResult } from '../../types/rep'
-import { DRILLS, MIXES, POSITIONS, REPS } from './drills'
+import { ToWorkOn } from './ToWorkOn'
+import { DRILLS, REPS } from './drills'
 import styles from './Train.module.css'
 import { usePracticePlays } from './usePlays'
-
-const HARDEST = 5
-const nameOf = (group?: string) => POSITIONS.find(({ who }) => who === group)?.name
+import { usePracticing } from './usePracticing'
 
 // Where a player picks what to practice, and sees how it's going.
 export function Train() {
-  const { plays, one, own, from, side, positions, asked, who, change, ready, repsIn } = usePracticePlays()
-  const reps = useReps((state) => state.reps)
-  const hardest = toughest(reps)
-    .filter(({ kind, group }) => (kind === 'job' ? group && isGroupOf(group, side) : sideOfDrill(kind) === side))
-    .slice(0, HARDEST)
+  const { plays, one, own, from, side, positions, asked, who, change, ready, mine, repsIn } = usePracticePlays()
+  const { teammates, player: picked, reps } = usePracticing()
+  // One play is for whoever opened it, so the position can still be changed.
+  const player = one ? undefined : picked
   const { today, days } = habitOf(reps)
   const recent = lately(reps)
   const search = one ? `?play=${one.id}` : ''
   // With one play, only what it has is worth showing. Reading a defense works with one play, but
   // reading the same offense every time doesn't.
-  const others = DRILLS_ON[side].filter((kind) => !one || (side === 'offense' && ready.has(kind)))
-  const canMix = !one && others.filter((kind) => ready.has(kind)).length > 0 && ready.has('job')
+  const others = DRILLS_ON[side].filter((kind) => (player ? mine.includes(kind) : !one) || (side === 'offense' && ready.has(kind)))
+  const hasJob = ready.has('job') && (!player || who === player.group)
+  const weakest = nextUp(skillsOf(reps, player?.group ?? asked).filter(({ kind }) => mine.includes(kind)))
   const hasGroups = !one && (own.starred.length > 0 || own.mine.length > 0)
   const jobReps = reps.filter((rep) => rep.kind === 'job' && rep.group && isGroupOf(rep.group, asked))
-  const tabs = !one && (
+  const tabs = !one && !player && (
     <SideTabs
       label="Side to practice"
       active={side}
@@ -51,7 +50,7 @@ export function Train() {
           </Link>
         }
         title="Practice"
-        subtitle={one ? `Only ${one.name}` : `Up to ${REPS} reps at a time`}
+        subtitle={one ? `Only ${one.name}${picked ? `, for ${picked.name}` : ''}` : `Up to ${REPS} reps at a time`}
         info={tabs}
       >
         {one && (
@@ -62,6 +61,26 @@ export function Train() {
       </PageHeader>
       <main className={styles.page}>
         {tabs && <div className={styles.topTabs}>{tabs}</div>}
+        {!one && (
+          <div className={styles.from} role="group" aria-label="Who’s practicing">
+            {teammates.length > 0 && (
+              <>
+                <button type="button" aria-pressed={!player} onClick={() => change({ playerId: undefined })}>
+                  You
+                </button>
+                {teammates.map(({ id, name, group }) => (
+                  <button key={id} type="button" aria-pressed={id === player?.id} onClick={() => change({ playerId: id })}>
+                    {name} <span>{group}</span>
+                  </button>
+                ))}
+              </>
+            )}
+            <Link className={ui.button} to="/train/report">
+              {teammates.length > 0 ? 'Player reports' : 'Your report, and add players'}
+            </Link>
+          </div>
+        )}
+
         {reps.length > 0 && !one && (
           <dl className={`night ${styles.stats}`}>
             <div>
@@ -98,38 +117,43 @@ export function Train() {
           </div>
         )}
 
-        {ready.has('job') && (
+        {!one && mine.length > 0 && (
+          <section className={`${styles.drill} ${styles.job}`} aria-labelledby="mine">
+            <div className={styles.start}>
+              <div>
+                <h2 id="mine">{player ? `${player.name}’s practice` : 'Your practice'}</h2>
+                <p className={styles.about}>
+                  A mix for {player || who !== 'all' ? 'this position' : `all of ${side}`}, with more of what gets missed.
+                  {weakest?.level && weakest.level !== 'strong' && ` Right now that’s “${DRILLS[weakest.kind].title}”.`}
+                </p>
+              </div>
+              <Link className={`${ui.button} ${ui.primary}`} to="/train/mine" aria-label={`Start: ${player ? `${player.name}’s practice` : 'Your practice'}`}>
+                Start
+              </Link>
+            </div>
+          </section>
+        )}
+
+        {hasJob && (
           <section className={`${styles.drill} ${styles.job}`} aria-labelledby="job">
             <div>
               <p className={styles.who}>{DRILLS.job.who}</p>
               <h2 id="job">{DRILLS.job.title}</h2>
               <p className={styles.about}>{DRILLS.job.about}</p>
             </div>
-            <div className={styles.positions} role="group" aria-label="Your position">
-              {positions.map(({ who: option, name }) => (
-                <button key={option} type="button" aria-pressed={who === option} onClick={() => change({ who: option })}>
-                  {name}
-                </button>
-              ))}
-            </div>
+            {!player && (
+              <div className={styles.positions} role="group" aria-label="Your position">
+                {positions.map(({ who: option, name }) => (
+                  <button key={option} type="button" aria-pressed={who === option} onClick={() => change({ who: option })}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className={styles.start}>
               <Score reps={jobReps} />
               <Link className={`${ui.button} ${ui.primary}`} to={`/train/job${search}`} aria-label={`Start: ${DRILLS.job.title}`}>
                 Start{repsIn('job') < REPS ? `, ${repsIn('job')} ${repsIn('job') === 1 ? 'question' : 'questions'}` : ''}
-              </Link>
-            </div>
-          </section>
-        )}
-
-        {canMix && (
-          <section className={`${styles.drill} ${styles.job}`} aria-labelledby="mix">
-            <div className={styles.start}>
-              <div>
-                <h2 id="mix">{MIXES[side].title}</h2>
-                <p className={styles.about}>{MIXES[side].about}</p>
-              </div>
-              <Link className={`${ui.button} ${ui.primary}`} to={`/train/${side}`} aria-label={`Start: ${MIXES[side].title}`}>
-                Start
               </Link>
             </div>
           </section>
@@ -171,24 +195,7 @@ export function Train() {
           </ul>
         )}
 
-        {hardest.length > 0 && !one && (
-          <section className={styles.panel} aria-labelledby="hardest">
-            <h2 id="hardest">To work on</h2>
-            <p className={styles.note}>These come up more often. Get one right twice in a row and it’s off the list.</p>
-            <ul>
-              {hardest.map(({ kind, group, id, name, tries, missed }) => (
-                <li key={`${kind} ${group} ${id}`}>
-                  <span>
-                    <strong>{name}</strong> {group ? nameOf(group) : DRILLS[kind].title}
-                  </span>
-                  <span>
-                    Missed {missed} of {tries}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {!one && <ToWorkOn reps={reps} counts={(kind, group) => (kind === 'job' ? group !== undefined && isGroupOf(group, asked) : sideOfDrill(kind) === side)} />}
         <p className={styles.note}>
           The players here follow simple rules, so some answers may differ from what your coach teaches. Your coach has the last
           word. Your reps are saved on this device only.

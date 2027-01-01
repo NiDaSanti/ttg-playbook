@@ -1,0 +1,196 @@
+.score {
+  display: grid;
+  gap: calc(8px * var(--size));
+  min-width: 0;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--radius);
+  font-family: var(--font-heading);
+  background: linear-gradient(#22323f, #0a131b);
+  box-shadow: var(--raised), 0 0 0 1px #02070b, 0 8px 22px rgb(0 0 0 / 30%);
+}
+
+.team {
+  display: flex;
+  gap: calc(12px * var(--size));
+  align-items: center;
+  min-width: 0;
+  min-height: calc(70px * var(--size));
+  padding: calc(6px * var(--size)) calc(16px * var(--size));
+  border: 0;
+  font-family: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.us {
+  background: linear-gradient(90deg, rgb(255 122 26 / 42%), transparent 75%);
+}
+
+/* The scores sit next to the middle, like on a real board. */
+.them {
+  flex-direction: row-reverse;
+  text-align: right;
+  background: linear-gradient(-90deg, rgb(53 200 255 / 34%), transparent 75%);
+}
+
+.name {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.name b {
+  overflow: hidden;
+  font-size: max(13px, 24px * var(--type));
+  font-weight: 800;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.timeouts {
+  display: flex;
+  gap: 4px;
+}
+
+.them .timeouts {
+  justify-content: flex-end;
+}
+
+.timeouts i {
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 20%);
+}
+
+.timeouts .left {
+  background: #ffd23f;
+}
+
+.team > strong {
+  font-size: max(26px, 50px * var(--type));
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ball,
+.noBall {
+  flex: none;
+  width: calc(24px * var(--type));
+  fill: #c8763a;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.noBall {
+  visibility: hidden;
+}
+
+.middle {
+  display: grid;
+  align-content: center;
+  min-width: calc(190px * var(--type));
+  padding: calc(4px * var(--size)) calc(14px * var(--size));
+  font-size: max(11px, 14px * var(--type));
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: #0b0f14;
+  background: linear-gradient(#ffe07a, #f7c321);
+}
+
+.middle strong {
+  font-size: max(16px, 29px * var(--type));
+  font-weight: 800;
+  line-height: 1.05;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.middle.red {
+  color: #fff;
+  background: linear-gradient(#e2402f, #a81a10);
+}
+
+.edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--size));
+  align-items: center;
+  padding: calc(8px * var(--size)) calc(12px * var(--size));
+  border-radius: var(--radius);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.edit input {
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 260px;
+  min-height: calc(44px * var(--size));
+  padding: 0 calc(10px * var(--size));
+  border: 0;
+  border-radius: var(--radius);
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--well);
+  box-shadow: var(--pressed), 0 0 0 1px var(--rim);
+}
+
+.fixes {
+  display: flex;
+  gap: calc(6px * var(--size));
+}
+
+.fixes button {
+  min-width: calc(46px * var(--size));
+  padding: 0 6px;
+}
+
+@media (max-width: 599px) {
+  .team {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+
+  .middle {
+    min-width: 0;
+    padding: 4px 8px;
+  }
+
+  .ball,
+  .noBall {
+    display: none;
+  }
+
+  /* No room for the ball, so a line shows who has it. */
+  .team:has(.ball) {
+    box-shadow: inset 0 -3px #ffd23f;
+  }
+
+  .edit > svg {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .team {
+    min-height: 40px;
+  }
+}
+
+:global([data-look='future']) .board {
+  border-radius: 18px;
+}

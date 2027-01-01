@@ -1,0 +1,137 @@
+.page {
+  display: grid;
+  gap: calc(18px * var(--size));
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 18px 16px calc(40px + var(--safe-bottom));
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(12px * var(--size));
+}
+
+.picks label {
+  display: grid;
+  flex: 1 1 200px;
+  gap: 4px;
+  max-width: 340px;
+  font-size: max(11px, 14px * var(--type));
+  color: var(--color-muted);
+}
+
+.picks select {
+  width: 100%;
+  min-height: calc(46px * var(--size));
+  padding: 0 calc(10px * var(--size));
+  border: 0;
+  border-radius: var(--radius);
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--well);
+  box-shadow: var(--pressed), 0 0 0 1px var(--rim);
+}
+
+.picks option {
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.panel {
+  min-width: 0;
+  padding: calc(16px * var(--size));
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--raised), 0 0 0 1px var(--rim);
+}
+
+.panel h2 {
+  margin-bottom: 6px;
+  font-size: max(13px, 20px * var(--type));
+}
+
+.panel > p,
+.note,
+.empty {
+  max-width: 70ch;
+  font-size: max(11px, 14px * var(--type));
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+
+.empty {
+  font-size: max(13px, 17px * var(--type));
+}
+
+.empty a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--size));
+  margin-top: calc(10px * var(--size));
+}
+
+/* Wide tables scroll by themselves, so the page doesn't. */
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: max(12px, 15px * var(--type));
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll :is(th, td) {
+  padding: calc(9px * var(--size)) calc(10px * var(--size));
+  border-top: 1px solid var(--color-border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.scroll :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.scroll thead th {
+  border-top: 0;
+  font-size: max(11px, 13px * var(--type));
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.scroll abbr {
+  text-decoration: none;
+}
+
+.scroll tfoot :is(th, td) {
+  border-top-width: 2px;
+  font-weight: 700;
+}
+
+.scroll button {
+  min-height: calc(32px * var(--size));
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  cursor: pointer;
+}
+
+@media (min-height: 501px) {
+  :global([data-look='future']) .panel {
+    border-radius: 22px;
+  }
+}

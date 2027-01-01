@@ -8,6 +8,15 @@ const WORK = {
   routes: 'ttg-my-routes',
   results: 'ttg-results',
   reps: 'ttg-reps',
+  // Who practices on this device.
+  teammates: 'ttg-teammates',
+  games: 'ttg-games',
+  // Kicks, penalties, timeouts and quarters.
+  gameEvents: 'ttg-game-events',
+  // Which player stats to keep.
+  tracking: 'ttg-tracking',
+  // What was deleted, so a server can be told. See syncedList.ts.
+  deleted: 'ttg-deleted',
   badges: 'ttg-badges',
   league: 'ttg-league',
   starred: 'ttg-starred',
@@ -24,6 +33,8 @@ const DEVICE = {
   practice: 'ttg-practice',
   // Where the game is up to, so leaving Game Day for a moment doesn't lose it.
   game: 'ttg-game',
+  // How the call sheet and wristbands were printed last time.
+  print: 'ttg-print',
   // index.html reads these two by name, before the app has loaded.
   theme: 'ttg-theme',
   look: 'ttg-look',

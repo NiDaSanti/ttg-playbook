@@ -10,6 +10,8 @@ const practiceSchema = z.object({
   who: z.union([groupSchema, z.literal('all')]),
   // Which plays: every one, the starred ones, or the coach's own.
   from: z.enum(['all', 'starred', 'mine']),
+  // Who's practicing, by id. Left out when nobody is picked.
+  playerId: z.string().optional(),
 })
 
 export type Practice = z.infer<typeof practiceSchema>
@@ -22,8 +24,8 @@ type PracticeStore = Practice & { change: (changes: Partial<Practice>) => void }
 export const usePractice = create<PracticeStore>()((set, get) => ({
   ...(saved.read() ?? { side: 'offense', who: 'WR', from: 'all' }),
   change: (changes) => {
-    const { side, who, from } = { ...get(), ...changes }
-    saved.write({ side, who, from })
-    set({ side, who, from })
+    const { side, who, from, playerId } = { ...get(), ...changes }
+    saved.write({ side, who, from, playerId })
+    set({ side, who, from, playerId })
   },
 }))

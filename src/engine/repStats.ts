@@ -4,10 +4,10 @@ import { GROUPS_ON, sideOfDrill } from './drill'
 
 export type RepTally = { tries: number; right: number; seconds?: number }
 
-// The average time counts right answers only, so fast guesses don't look good.
+// The average time counts right answers at full speed only, so fast guesses don't look good.
 export function tallyReps(reps: RepResult[]): RepTally {
   const right = reps.filter((rep) => rep.isRight)
-  const times = right.flatMap(({ seconds }) => seconds ?? [])
+  const times = right.flatMap(({ seconds, isSlow }) => (isSlow ? [] : (seconds ?? [])))
   return {
     tries: reps.length,
     right: right.length,

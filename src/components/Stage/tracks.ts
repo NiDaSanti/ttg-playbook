@@ -141,9 +141,11 @@ export function tracksOf(play: Play, ball?: Ball, thrown?: Pass): Tracks {
   const passer = thrown?.kick ? find(({ id }) => id === play.kick?.by) : thrown && last ? last.to : quarterback
   const line = players.filter(({ group, side }) => group === 'OL' && side === 'offense')
   const middle = [...line].sort((a, b) => Math.abs(a.start.x - fieldWidth / 2) - Math.abs(b.start.x - fieldWidth / 2)).at(0)
-  const receiver = thrown && find(({ id }) => id === thrown.receiver.id || id === `vs-${thrown.receiver.id}`)
+  // Whoever ends up with it. A defender who picks it off catches it like a receiver would.
+  const taker = thrown?.taker && find(({ id }) => id === thrown.taker!.id)
+  const receiver = taker ?? (thrown && find(({ id }) => id === thrown.receiver.id || id === `vs-${thrown.receiver.id}`))
   const pass = thrown && receiver !== undefined
-    ? { thrown: thrown.time, caught: thrown.arrives, to: thrown.to, receiver: thrown.kick && thrown.isMissed ? -1 : receiver, isMissed: thrown.isMissed ?? false, kick: thrown.kick }
+    ? { thrown: thrown.time, caught: thrown.arrives, to: thrown.to, receiver: thrown.kick && thrown.isMissed ? -1 : receiver, isMissed: (thrown.isMissed ?? false) && taker === undefined, kick: thrown.kick }
     : undefined
   const runner = pass
     ? pass.isMissed ? undefined : { index: pass.receiver, from: pass.caught }

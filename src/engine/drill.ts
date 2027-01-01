@@ -1,7 +1,7 @@
 import type { Group, Play, Player, Side } from '../types/play'
 import type { DrillKind } from '../types/rep'
 import { coverageOf } from './options'
-import { OPEN, isRun, matchUp, rehearse, type Ball, type Pass, type Rehearsal } from './matchup'
+import { isOpen, isRun, matchUp, rehearse, type Ball, type Pass, type Rehearsal } from './matchup'
 import { questionsFor, routesLike, runSide, type Question } from './quiz'
 import { routeName } from './routeName'
 
@@ -157,7 +157,8 @@ export function makeJobRep(ours: Play, theirs: Play, { viewer: drawn, question }
   return { kind: 'job', offense, defense, play, ball, pass, viewer, limit: Infinity, question, answer: question.answer }
 }
 
-export function makeRep(kind: Exclude<DrillKind, 'job'>, offense: Play, defense: Play, random = Math.random): Rep | undefined {
+// `eyes` is the position to see it from, when it's one that could make the call.
+export function makeRep(kind: Exclude<DrillKind, 'job'>, offense: Play, defense: Play, random = Math.random, eyes?: Group): Rep | undefined {
   if (kind === 'open') {
     // Those two were drawn so nobody gets open, so there's no right throw to find.
     if (defense.beats === offense.id) return undefined
@@ -182,8 +183,10 @@ export function makeRep(kind: Exclude<DrillKind, 'job'>, offense: Play, defense:
     const viewer = play.players.filter(({ group }) => group === 'DB').sort((a, b) => away(a) - away(b))[0]
     return viewer && { kind, offense, defense, play, ball, pass, viewer, limit, answer, target, choices: routesLike(answer, `${offense.id} ${target.id}`) }
   }
+  const own = eyes && GROUPS_ON[sideOfDrill(kind)].includes(eyes) ? inside(eyes) : undefined
   const viewer =
-    kind === 'run-pass' ? inside('LB')
+    own ? own
+    : kind === 'run-pass' ? inside('LB')
     : kind === 'run-way' ? inside('DL', 'LB')
     // Whoever stays in to protect.
     : kind === 'blitz' ? inside('RB', 'QB')
@@ -207,6 +210,8 @@ type Options = {
   again?: string[]
   // For knowing your job. Left out, it asks every position.
   who?: Who
+  // For the other drills: whose eyes to see it through.
+  eyes?: Group
   random?: () => number
 }
 
@@ -247,7 +252,7 @@ export function nextRep(
   options: Options = {},
 ): Rep | undefined {
   if (kind === 'job') return nextJob(plays, options)
-  const { only, done = [], again = [], random = Math.random } = options
+  const { only, done = [], again = [], eyes, random = Math.random } = options
   const last = done.at(-1)
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
   const { offense, defense } = playsForDrill(kind, plays)
@@ -269,7 +274,7 @@ export function nextRep(
     const pair = `${ours.id} ${theirs.id}`
     if (useless.has(pair)) continue
     if (wanted && spare && answerOf(kind, ours, theirs) !== wanted) continue
-    const rep = makeRep(kind, ours, theirs, random)
+    const rep = makeRep(kind, ours, theirs, random, eyes)
     if (!rep) {
       useless.add(pair)
       continue
@@ -302,10 +307,10 @@ export function judgeThrow(rehearsal: Rehearsal, receiverId: string, time: numbe
   const others = rehearsal.receivers
     .filter(({ id }) => id !== receiverId)
     .flatMap(({ id }) => rehearsal.tryThrow(id, time) ?? [])
-    .filter((other) => other.space >= OPEN && other.to.y >= 0)
+    .filter((other) => isOpen(other) && other.to.y >= 0)
     .sort((a, b) => b.score - a.score)
   const better = others[0] && others[0].score > score + CLOSE ? others[0] : undefined
-  if (space < OPEN) {
+  if (!isOpen(pass)) {
     const { best } = rehearsal
     const instead = others[0] ?? best
     const advice =
@@ -316,7 +321,7 @@ export function judgeThrow(rehearsal: Rehearsal, receiverId: string, time: numbe
     return {
       isRight: false,
       title: 'Covered',
-      text: `A defender was ${space < 1 ? 'right on' : `${yards(space)} from`} ${receiver.label}. ${advice}`,
+      text: `A defender ${space > 2.5 ? 'could get there on a throw that hard' : `could get ${space < 1 ? 'right on' : `within ${yards(space)} of`} ${receiver.label}`}. ${advice}`,
       pass,
       instead,
     }
